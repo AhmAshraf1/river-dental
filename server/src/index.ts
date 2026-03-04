@@ -119,7 +119,7 @@ app.use((_req, res) => {
 // ── 7. Centralised error handler (must be last) ──────────────────────────────
 app.use(errorHandler);
 
-app.listen(PORT, () => {
+app.listen(Number(PORT), '0.0.0.0' , () => {
   console.log(`✅  River Dental API [${process.env.NODE_ENV ?? "development"}]`);
   console.log(`    http://localhost:${PORT}/health`);
 });
