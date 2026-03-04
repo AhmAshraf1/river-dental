@@ -6,3 +6,8 @@
   NPM_FLAGS = "--legacy-peer-deps"
   NODE_ENV = "development"
   NPM_CONFIG_LEGACY_PEER_DEPS = "true"
+
+  [[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
