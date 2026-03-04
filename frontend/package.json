@@ -1,5 +1,5 @@
 {
-  "name": "@figma/my-make-file",
+  "name": "river-dental",
   "private": true,
   "version": "0.0.1",
   "type": "module",
@@ -8,6 +8,8 @@
     "dev": "vite"
   },
   "dependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
     "@mui/icons-material": "7.3.5",
