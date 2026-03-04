@@ -1,6 +1,4 @@
 [build]
-builder = "NIXPACKS"
-buildCommand = "npm run build"
 rootDirectory = "server"
 
 [deploy]
