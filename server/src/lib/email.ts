@@ -1,0 +1,106 @@
+import { Resend } from "resend";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+export interface EmailPayload {
+  to: string;
+  subject: string;
+  html: string;
+}
+
+export async function sendEmail(payload: EmailPayload) {
+  try {
+    const result = await resend.emails.send({
+      from: process.env.FROM_EMAIL ?? "no-reply@riverdental.com",
+      to: payload.to,
+      subject: payload.subject,
+      html: payload.html,
+    });
+    return result;
+  } catch (err) {
+    // Non-fatal — log but don't crash the request
+    console.error("[Email error]", err);
+    return null;
+  }
+}
+
+// ── Templates ──────────────────────────────
+
+export const templates = {
+
+  applicationReceived: (firstName: string, procedure: string) => ({
+    subject: "Your River Dental Application — Received",
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+        <h2 style="color:#0A1628;">Hi Dr. ${firstName},</h2>
+        <p style="color:#4B5563;line-height:1.7;">
+          Your application for <strong>${procedure}</strong> has been received successfully.
+        </p>
+        <p style="color:#4B5563;line-height:1.7;">
+          Our clinical team reviews all applications within <strong>48 hours</strong>.
+          You'll receive a follow-up at this email address with next steps.
+        </p>
+        <div style="background:#F5F7FA;border-radius:12px;padding:20px;margin:24px 0;">
+          <p style="margin:0;font-size:13px;color:#9CA3AF;">What happens next</p>
+          <ol style="color:#374151;font-size:14px;line-height:2;">
+            <li>Clinical team reviews your application (48hrs)</li>
+            <li>You receive a program proposal by email</li>
+            <li>Upon approval — payment & portal access instructions</li>
+          </ol>
+        </div>
+        <p style="color:#9CA3AF;font-size:12px;">— River Dental Education Team</p>
+      </div>
+    `,
+  }),
+
+  adminNewLead: (data: {
+    name: string;
+    email: string;
+    procedure: string;
+    destination: string;
+    experience: string;
+    type: string;
+    funded: string;
+    budget?: number;
+    currency?: string;
+    repCode?: string;
+  }) => ({
+    subject: `New Application — ${data.name} | ${data.procedure}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+        <h2 style="color:#0A1628;">New Application Received</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          ${Object.entries(data).map(([k, v]) => v ? `
+            <tr style="border-bottom:1px solid #F3F4F6;">
+              <td style="padding:8px 0;color:#9CA3AF;width:140px;">${k}</td>
+              <td style="padding:8px 0;color:#0A1628;font-weight:500;">${v}</td>
+            </tr>` : "").join("")}
+        </table>
+        <a href="${process.env.CLIENT_URL}/admin/leads"
+           style="display:inline-block;margin-top:24px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+          Review in Admin Panel →
+        </a>
+      </div>
+    `,
+  }),
+
+  dsoConsultationReceived: (orgName: string, contactName: string) => ({
+    subject: `New DSO Consultation Request — ${orgName}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+        <h2 style="color:#0A1628;">New DSO Consultation</h2>
+        <p style="color:#4B5563;">
+          <strong>${contactName}</strong> from <strong>${orgName}</strong> has submitted a consultation request.
+        </p>
+        <a href="${process.env.CLIENT_URL}/admin/leads"
+           style="display:inline-block;margin-top:24px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+          View in Admin Panel →
+        </a>
+      </div>
+    `,
+  }),
+
+};

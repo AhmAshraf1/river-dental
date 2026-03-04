@@ -1,0 +1,487 @@
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router";
+import {
+  Calendar, CreditCard, BookOpen,
+  CheckCircle2, Clock, AlertCircle, Download,
+  Award, Shield, Plane, Phone
+} from "lucide-react";
+import { DENTIST_PROFILE } from "../../data/mockData";
+import { supabase } from "../../../lib/supabase";
+
+const d   = DENTIST_PROFILE;
+const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
+
+const TABS = [
+  { id: "overview",    label: "Overview",            icon: Calendar  },
+  { id: "commitment",  label: "Clinical Commitment", icon: Shield    },
+  { id: "payment",     label: "Payment",             icon: CreditCard},
+  { id: "concierge",   label: "Concierge",           icon: Plane     },
+  { id: "materials",   label: "Materials",           icon: BookOpen  },
+  { id: "report",      label: "My Report",           icon: Award     },
+];
+
+export default function DentistDashboard() {
+  const location = useLocation();
+
+  const pathToTab: Record<string, string> = {
+    "/dentist":            "overview",
+    "/dentist/program":    "overview",
+    "/dentist/commitment": "commitment",
+    "/dentist/payment":    "payment",
+    "/dentist/concierge":  "concierge",
+    "/dentist/materials":  "materials",
+    "/dentist/report":     "report",
+  };
+
+  const [tab,         setTab        ] = useState(pathToTab[location.pathname] ?? "overview");
+  const [cert,        setCert       ] = useState<any>(null);
+  const [certLoading, setCertLoading] = useState(false);
+
+  useEffect(() => {
+    setTab(pathToTab[location.pathname] ?? "overview");
+  }, [location.pathname]);
+
+  // ── Fetch certificate once when the report tab is opened ──────────────
+  useEffect(() => {
+    if (tab !== "report") return;
+
+    // bookingId comes from DENTIST_PROFILE for now (replaced by API in Phase 4)
+    const bookingId = (d as any).id as string | undefined;
+    if (!bookingId) return;
+
+    setCertLoading(true);
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      const token = session?.access_token;
+      if (!token) { setCertLoading(false); return; }
+
+      try {
+        const res = await fetch(`${API}/certificates/booking/${bookingId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setCert(res.ok ? await res.json() : null);
+      } catch {
+        setCert(null);
+      } finally {
+        setCertLoading(false);
+      }
+    });
+  }, [tab]); // re-runs whenever the user switches to the report tab
+
+  const prog     = d.program;
+  const daysLeft = prog.daysUntil;
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      {/* Welcome Banner */}
+      <div
+        className="rounded-2xl p-6 mb-6 flex items-start justify-between gap-4"
+        style={{ background: "linear-gradient(135deg, #0C1B33 0%, #1A3A5C 100%)" }}
+      >
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "#C9A84C" }}>Welcome back</p>
+          <h2 className="text-white mb-1" style={{ fontSize: "1.3rem", fontWeight: 700 }}>{d.name}</h2>
+          <p className="text-sm" style={{ color: "rgba(255,255,255,0.65)" }}>
+            {prog.title} · {prog.destination}
+          </p>
+        </div>
+        <div className="text-right flex-shrink-0">
+          <div
+            className="px-4 py-1.5 rounded-full text-sm font-bold"
+            style={{ background: "#C9A84C", color: "#0C1B33" }}
+          >
+            {daysLeft} Days Until Program
+          </div>
+          <p className="text-xs mt-1.5" style={{ color: "rgba(255,255,255,0.5)" }}>{prog.dates}</p>
+        </div>
+      </div>
+
+      {/* Quick Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Program",    val: prog.title,         sub: prog.daysUntil ?? "5 Days",                      color: "#0E7490" }, // duration ->daysUntil
+          { label: "Location",   val: prog.destination,   sub: prog.clinic,                                    color: "#C9A84C" },
+          { label: "Instructor", val: prog.instructor,    sub: "Lead Instructor",                              color: "#7C3AED" },
+          { label: "Payment",    val: d.payment.status,   sub: `$${d.payment.remaining.toLocaleString()} remaining`, color: "#16A34A" },
+        ].map((s) => (
+          <div key={s.label} className="bg-white rounded-xl p-4 border" style={{ borderColor: "#E8EAED" }}>
+            <p className="text-xs mb-1 uppercase tracking-wider font-semibold" style={{ color: "#9CA3AF" }}>{s.label}</p>
+            <p className="text-sm font-bold truncate" style={{ color: s.color }}>{s.val}</p>
+            <p className="text-xs truncate" style={{ color: "#9CA3AF" }}>{s.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Tabs */}
+      <div className="bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
+        {/* Tab Bar */}
+        <div className="flex overflow-x-auto border-b" style={{ borderColor: "#E8EAED" }}>
+          {TABS.map((t) => {
+            const Icon   = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className="flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold whitespace-nowrap border-b-2 transition-all"
+                style={{
+                  borderBottomColor: active ? "#C9A84C" : "transparent",
+                  color:             active ? "#0C1B33" : "#9CA3AF",
+                  background:        active ? "#FFFDF5" : "transparent",
+                }}
+              >
+                <Icon size={13} />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="p-6">
+          {/* ── OVERVIEW ── */}
+          {tab === "overview" && (
+            <div className="space-y-5">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="p-5 rounded-xl border" style={{ background: "#F8F9FB", borderColor: "#E8EAED" }}>
+                  <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>Program Details</p>
+                  {[
+                    { label: "Program",     val: prog.title                          },
+                    { label: "Procedure",   val: prog.subtitle ?? "Full Arch Rehabilitation" },
+                    { label: "Destination", val: prog.destination                    },
+                    { label: "Clinic",      val: prog.clinic                         },
+                    { label: "Instructor",  val: prog.instructor                     },
+                    { label: "Dates",       val: prog.dates                          },
+                    { label: "Status",      val: prog.status                         },
+                  ].map((r) => (
+                    <div key={r.label} className="flex justify-between py-2 text-sm border-b" style={{ borderColor: "#F3F4F6" }}>
+                      <span style={{ color: "#9CA3AF" }}>{r.label}</span>
+                      <span style={{ color: "#0C1B33", fontWeight: 500 }}>{r.val}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-4">
+                  {/* Countdown */}
+                  <div
+                    className="p-5 rounded-xl text-center"
+                    style={{ background: "linear-gradient(135deg, #0C1B33, #1A3A5C)", color: "white" }}
+                  >
+                    <p className="text-xs uppercase tracking-wider mb-2" style={{ color: "#C9A84C" }}>Program Countdown</p>
+                    <p className="text-5xl font-bold" style={{ color: "#C9A84C" }}>{daysLeft}</p>
+                    <p className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.6)" }}>days until departure</p>
+                    <p className="text-xs mt-2" style={{ color: "rgba(255,255,255,0.4)" }}>{prog.dates}</p>
+                  </div>
+
+                  {/* Checklist status */}
+                  <div className="p-5 rounded-xl border" style={{ background: "#F8F9FB", borderColor: "#E8EAED" }}>
+                    <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>Checklist Progress</p>
+                    {[
+                      { label: "Deposit paid",              done: true  },
+                      { label: "Concierge checklist",       done: false },
+                      { label: "Pre-materials downloaded",  done: true  },
+                      { label: "Travel confirmed",          done: false },
+                    ].map((item) => (
+                      <div key={item.label} className="flex items-center gap-2 py-1.5 text-sm">
+                        {item.done
+                          ? <CheckCircle2 size={14} style={{ color: "#16A34A" }} />
+                          : <Clock        size={14} style={{ color: "#F59E0B" }} />
+                        }
+                        <span style={{ color: item.done ? "#374151" : "#9CA3AF" }}>{item.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── CLINICAL COMMITMENT ── */}
+          {tab === "commitment" && (
+            <div className="space-y-5">
+              <div className="p-5 rounded-xl border" style={{ background: "#F8F9FB", borderColor: "#E8EAED" }}>
+                <p className="text-xs font-semibold uppercase tracking-wider mb-4" style={{ color: "#9CA3AF" }}>Case Types Agreed</p>
+                <div className="flex flex-wrap gap-2">
+                  {d.clinicalCommitment.caseTypes.map((c) => (
+                    <span key={c} className="px-3 py-1 rounded-full text-sm font-semibold" style={{ background: "#0E749015", color: "#0E7490" }}>
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="p-5 rounded-xl border text-center" style={{ borderColor: "#E8EAED" }}>
+                  <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "#9CA3AF" }}>Minimum Case Guarantee</p>
+                  <p className="text-4xl font-bold" style={{ color: "#0C1B33" }}>{d.clinicalCommitment.minimumCases}</p>
+                  <p className="text-xs mt-1" style={{ color: "#9CA3AF" }}>cases (guaranteed in writing)</p>
+                </div>
+                <div className="p-5 rounded-xl border text-center" style={{ borderColor: "#E8EAED" }}>
+                  <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "#9CA3AF" }}>Expected Case Exposure</p>
+                  <p className="text-4xl font-bold" style={{ color: "#C9A84C" }}>{d.clinicalCommitment.expectedCases}</p>
+                  <p className="text-xs mt-1" style={{ color: "#9CA3AF" }}>cases (typical program)</p>
+                </div>
+              </div>
+
+              <div className="p-5 rounded-xl flex gap-3" style={{ background: "#FFF7ED", border: "1px solid #FED7AA" }}>
+                <AlertCircle size={16} className="flex-shrink-0 mt-0.5" style={{ color: "#D97706" }} />
+                <div>
+                  <p className="text-sm font-semibold mb-1" style={{ color: "#92400E" }}>Variability Disclaimer</p>
+                  <p className="text-sm" style={{ color: "#78350F" }}>{d.clinicalCommitment.disclaimer}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── PAYMENT ── */}
+          {tab === "payment" && (
+            <div className="space-y-5">
+              <div className="grid md:grid-cols-3 gap-4">
+                {[
+                  { label: "Program Total",      val: `$${d.payment.total.toLocaleString()}`,     color: "#0C1B33" },
+                  { label: "Deposit Paid",        val: `$${d.payment.deposit.toLocaleString()}`,   color: "#16A34A" },
+                  { label: "Balance Remaining",   val: `$${d.payment.remaining.toLocaleString()}`, color: "#D97706" },
+                ].map((s) => (
+                  <div key={s.label} className="p-5 rounded-xl border text-center" style={{ borderColor: "#E8EAED" }}>
+                    <p className="text-xs uppercase tracking-wider mb-2" style={{ color: "#9CA3AF" }}>{s.label}</p>
+                    <p className="text-2xl font-bold" style={{ color: s.color }}>{s.val}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-5 rounded-xl border" style={{ background: "#F8F9FB", borderColor: "#E8EAED" }}>
+                <p className="text-xs font-semibold uppercase tracking-wider mb-4" style={{ color: "#9CA3AF" }}>Payment Timeline</p>
+                {[
+                  { label: "Deposit paid", date: d.payment.depositDate, done: true,  amount: `$${d.payment.deposit.toLocaleString()}`   },
+                  { label: "Balance due",  date: d.payment.dueDate,     done: false, amount: `$${d.payment.remaining.toLocaleString()}` },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-4 py-3 border-b" style={{ borderColor: "#F3F4F6" }}>
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                      style={{ background: item.done ? "#16A34A15" : "#F59E0B15" }}>
+                      {item.done
+                        ? <CheckCircle2 size={16} style={{ color: "#16A34A" }} />
+                        : <Clock        size={16} style={{ color: "#F59E0B" }} />}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold" style={{ color: "#0C1B33" }}>{item.label}</p>
+                      <p className="text-xs"               style={{ color: "#9CA3AF" }}>{item.date}</p>
+                    </div>
+                    <p className="font-bold" style={{ color: item.done ? "#16A34A" : "#D97706" }}>{item.amount}</p>
+                  </div>
+                ))}
+              </div>
+
+              {d.payment.remaining > 0 && (
+                <div
+                  className="p-5 rounded-xl flex items-start justify-between gap-4"
+                  style={{ background: "#FFF7ED", border: "1px solid #FED7AA" }}
+                >
+                  <div>
+                    <p className="text-sm font-semibold mb-1" style={{ color: "#92400E" }}>Balance Payment Due</p>
+                    <p className="text-sm" style={{ color: "#78350F" }}>
+                      Your remaining balance of <strong>${d.payment.remaining.toLocaleString()}</strong> is due by{" "}
+                      <strong>{d.payment.dueDate}</strong>. Late payment may result in seat cancellation.
+                    </p>
+                  </div>
+                  <button className="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: "#D97706", color: "white" }}>
+                    Pay Now
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── CONCIERGE ── */}
+          {tab === "concierge" && (
+            <div className="space-y-5">
+              <div className="grid md:grid-cols-2 gap-4">
+                {/* Visa Checklist */}
+                <div className="p-5 rounded-xl border" style={{ background: "#F8F9FB", borderColor: "#E8EAED" }}>
+                  <p className="text-xs font-semibold uppercase tracking-wider mb-4" style={{ color: "#9CA3AF" }}>Visa & Travel Checklist</p>
+                  {d.concierge.visa.map((v) => (
+                    <div key={v.item} className="flex items-center gap-3 py-2.5 text-sm border-b" style={{ borderColor: "#F3F4F6" }}>
+                      <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
+                        style={{ background: v.done ? "#16A34A15" : "#E8EAED" }}>
+                        {v.done
+                          ? <CheckCircle2 size={12} style={{ color: "#16A34A" }} />
+                          : <span className="w-2 h-2 rounded-full block" style={{ background: "#D1D5DB" }} />}
+                      </div>
+                      <span style={{ color: v.done ? "#374151" : "#9CA3AF" }}>{v.item}</span>
+                      {!v.done && (
+                        <span className="ml-auto text-xs px-2 py-0.5 rounded-full" style={{ background: "#FEF3C7", color: "#D97706" }}>Pending</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Travel Info */}
+                <div className="space-y-4">
+                  <div className="p-5 rounded-xl border" style={{ borderColor: "#E8EAED" }}>
+                    <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>Accommodation</p>
+                    <p className="text-sm font-semibold" style={{ color: "#0C1B33" }}>{d.concierge.accommodation}</p>
+                    <div className="mt-2 space-y-1">
+                      <p className="text-xs" style={{ color: "#6B7280" }}>Check-in: <strong style={{ color: "#0C1B33" }}>{d.concierge.checkIn}</strong></p>
+                      <p className="text-xs" style={{ color: "#6B7280" }}>Check-out: <strong style={{ color: "#0C1B33" }}>{d.concierge.checkOut}</strong></p>
+                    </div>
+                  </div>
+
+                  <div className="p-5 rounded-xl border" style={{ borderColor: "#E8EAED" }}>
+                    <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "#9CA3AF" }}>Airport Transfer</p>
+                    <p className="text-sm flex items-start gap-2" style={{ color: "#374151" }}>
+                      <CheckCircle2 size={14} className="mt-0.5 flex-shrink-0" style={{ color: "#16A34A" }} />
+                      {d.concierge.transfer}
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-xl border" style={{ background: "#F0FDF4", borderColor: "#BBF7D0" }}>
+                    <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "#166534" }}>24/7 Concierge Line</p>
+                    <div className="flex items-center gap-2">
+                      <Phone size={16} style={{ color: "#16A34A" }} />
+                      <p className="text-sm font-semibold" style={{ color: "#15803D" }}>{d.concierge.whatsapp}</p>
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: "#166534" }}>WhatsApp — available before, during, and after program</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── MATERIALS ── */}
+          {tab === "materials" && (
+            <div className="space-y-3">
+              <p className="text-sm mb-4" style={{ color: "#6B7280" }}>
+                Pre-program reading materials are released progressively. Download and review all available documents before arrival.
+              </p>
+              {d.materials.map((m) => (
+                <div
+                  key={m.title}
+                  className="flex items-center gap-4 p-4 rounded-xl border transition-all"
+                  style={{
+                    borderColor: "#E8EAED",
+                    background:  m.released ? "white" : "#F8F9FB",
+                    opacity:     m.released ? 1 : 0.6,
+                  }}
+                >
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold flex-shrink-0"
+                    style={{ background: m.released ? "#0C1B3315" : "#E8EAED", color: m.released ? "#0C1B33" : "#9CA3AF" }}
+                  >
+                    PDF
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold" style={{ color: m.released ? "#0C1B33" : "#9CA3AF" }}>{m.title}</p>
+                    <p className="text-xs" style={{ color: "#9CA3AF" }}>{m.type} · {m.size}</p>
+                  </div>
+                  {m.released ? (
+                    <button className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-semibold" style={{ background: "#0C1B33", color: "white" }}>
+                      <Download size={12} /> Download
+                    </button>
+                  ) : (
+                    <span className="text-xs px-3 py-1.5 rounded-lg" style={{ background: "#E8EAED", color: "#9CA3AF" }}>Not yet available</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ── REPORT ── */}
+          {tab === "report" && (
+            <div>
+              {certLoading ? (
+                <div className="p-8 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading...</div>
+              ) : cert ? (
+                <>
+                  {/* Certificate issued */}
+                  <div
+                    className="p-8 rounded-xl text-center mb-5"
+                    style={{ background: "#F0FDF4", border: "2px solid #BBF7D0" }}
+                  >
+                    <Award size={40} className="mx-auto mb-3" style={{ color: "#C9A84C" }} />
+                    <h3 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700 }}>Certificate of Completion</h3>
+                    {(() => {
+                      const summary = cert.case_summary ? JSON.parse(cert.case_summary) : {};
+                      return (
+                        <>
+                          <p className="text-xs mb-1" style={{ color: "#9CA3AF" }}>
+                            Cert ID: {cert.id?.slice(0, 8).toUpperCase()} · {cert.ce_credits} CE Credits · {summary.actual_cases ?? "—"} Cases
+                          </p>
+                          <p className="text-xs mb-5" style={{ color: "#9CA3AF" }}>
+                            Issued{" "}
+                            {new Date(cert.issued_at).toLocaleDateString("en-US", {
+                              year: "numeric", month: "long", day: "numeric",
+                            })}
+                          </p>
+                        </>
+                      );
+                    })()}
+                    <a
+                      href={`${API}/certificates/${cert.id}/pdf`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold"
+                      style={{ background: "#0C1B33", color: "white" }}
+                    >
+                      <Download size={14} /> Download Certificate PDF
+                    </a>
+                  </div>
+
+                  {/* What you received */}
+                  <div className="p-5 rounded-xl border" style={{ borderColor: "#E8EAED", background: "#F8F9FB" }}>
+                    <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>What You Received</p>
+                    {[
+                      "Case log summary with procedure codes",
+                      `CE certificate (${cert.ce_credits} credits — ADA recognized)`,
+                      "Instructor evaluation & feedback",
+                      "Program completion letter (for credentialing)",
+                      "Digital badge for LinkedIn / website",
+                    ].map((item) => (
+                      <div key={item} className="flex items-start gap-2 py-2 text-sm" style={{ color: "#374151" }}>
+                        <CheckCircle2 size={14} className="mt-0.5 flex-shrink-0" style={{ color: "#C9A84C" }} />
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Not yet issued */}
+                  <div
+                    className="p-8 rounded-xl text-center mb-5"
+                    style={{ background: "#F8F9FB", border: "2px dashed #E8EAED" }}
+                  >
+                    <Award size={40} className="mx-auto mb-3" style={{ color: "#C9A84C" }} />
+                    <h3 className="mb-2" style={{ color: "#0C1B33", fontWeight: 700 }}>Post-Program Report</h3>
+                    <p className="text-sm" style={{ color: "#9CA3AF" }}>
+                      Your case log summary, CE documentation, and completion certificate will appear here within 72 hours of program completion.
+                    </p>
+                    <div
+                      className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full text-xs font-semibold"
+                      style={{ background: "#FEF3C7", color: "#D97706" }}
+                    >
+                      <Clock size={12} /> Program not yet completed — {daysLeft} days remaining
+                    </div>
+                  </div>
+
+                  <div className="p-5 rounded-xl border" style={{ borderColor: "#E8EAED", background: "#F8F9FB" }}>
+                    <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>What You'll Receive</p>
+                    {[
+                      "Case log summary with procedure codes",
+                      "CE certificate (40 credits — ADA recognized)",
+                      "Instructor evaluation & feedback",
+                      "Program completion letter (for credentialing)",
+                      "Digital badge for LinkedIn / website",
+                    ].map((item) => (
+                      <div key={item} className="flex items-start gap-2 py-2 text-sm" style={{ color: "#374151" }}>
+                        <CheckCircle2 size={14} className="mt-0.5 flex-shrink-0" style={{ color: "#C9A84C" }} />
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

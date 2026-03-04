@@ -1,0 +1,110 @@
+import { createBrowserRouter } from "react-router";
+import React from "react";
+
+// src/components/ — one level UP from src/app/
+import { ProtectedRoute }  from "../components/ProtectedRoute";
+
+// src/app/components/layout/ — same level as routes.ts
+import { PublicLayout }    from "./components/layout/PublicLayout";
+import { DashboardLayout } from "./components/layout/DashboardLayout";
+
+// src/app/pages/ — same level as routes.ts
+import Home         from "./pages/public/Home";
+import ForDentists  from "./pages/public/ForDentists";
+import ForDSOs      from "./pages/public/ForDSOs";
+import About        from "./pages/public/About";
+import Programs     from "./pages/public/Programs";
+import Destinations from "./pages/public/Destinations";
+import Apply        from "./pages/public/Apply";
+import Suppliers    from "./pages/public/Suppliers";
+
+import Login from "./pages/auth/Login";
+
+import DentistDashboard from "./pages/dentist/DentistDashboard";
+
+import DSODashboard from "./pages/dso/DSODashboard";
+
+import AdminOverview    from "./pages/admin/AdminOverview";
+import AdminLeads       from "./pages/admin/AdminLeads";
+import AdminPrograms    from "./pages/admin/AdminPrograms";
+import AdminCases       from "./pages/admin/AdminCases";
+import AdminRefunds     from "./pages/admin/AdminRefunds";
+import AdminCommissions from "./pages/admin/AdminCommissions";
+import AdminReps        from "./pages/admin/AdminReps";
+
+import ClinicPortal from "./pages/clinic/ClinicPortal";
+
+// Role-specific layout wrappers — React.createElement used instead of JSX (file is .ts not .tsx)
+function DentistLayout() { return React.createElement(DashboardLayout, { role: "dentist" }); }
+function DSOLayout()     { return React.createElement(DashboardLayout, { role: "dso" });     }
+function AdminLayout()   { return React.createElement(DashboardLayout, { role: "admin" });   }
+function ClinicLayout()  { return React.createElement(DashboardLayout, { role: "clinic" });  }
+
+// Helper to wrap a layout in ProtectedRoute without JSX
+function protect(roles: string[], layout: React.ReactElement) {
+  return React.createElement(ProtectedRoute, { allowedRoles: roles, children: layout });
+}
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    Component: PublicLayout,
+    children: [
+      { index: true,          Component: Home },
+      { path: "for-dentists", Component: ForDentists },
+      { path: "for-dsos",     Component: ForDSOs },
+      { path: "programs",     Component: Programs },
+      { path: "about",        Component: About },
+      { path: "suppliers",    Component: Suppliers },
+      { path: "destinations", Component: Destinations },
+      { path: "apply",        Component: Apply },
+    ],
+  },
+  {
+    path: "/login",
+    Component: Login,
+  },
+  {
+    path: "/dentist",
+    element: protect(["dentist"], React.createElement(DentistLayout)),
+    children: [
+      { index: true,        Component: DentistDashboard },
+      { path: "program",    Component: DentistDashboard },
+      { path: "commitment", Component: DentistDashboard },
+      { path: "payment",    Component: DentistDashboard },
+      { path: "concierge",  Component: DentistDashboard },
+      { path: "materials",  Component: DentistDashboard },
+      { path: "report",     Component: DentistDashboard },
+    ],
+  },
+  {
+    path: "/dso",
+    element: protect(["dso"], React.createElement(DSOLayout)),
+    children: [
+      { index: true,         Component: DSODashboard },
+      { path: "cohorts",     Component: DSODashboard },
+      { path: "completions", Component: DSODashboard },
+      { path: "reports",     Component: DSODashboard },
+    ],
+  },
+  {
+    path: "/admin",
+    element: protect(["admin"], React.createElement(AdminLayout)),
+    children: [
+      { index: true,         Component: AdminOverview },
+      { path: "leads",       Component: AdminLeads },
+      { path: "programs",    Component: AdminPrograms },
+      { path: "cases",       Component: AdminCases },
+      { path: "refunds",     Component: AdminRefunds },
+      { path: "commissions", Component: AdminCommissions },
+      { path: "reps",        Component: AdminReps },
+    ],
+  },
+  {
+    path: "/clinic",
+    element: protect(["clinic"], React.createElement(ClinicLayout)),
+    children: [
+      { index: true, Component: ClinicPortal },
+    ],
+  },
+]);
