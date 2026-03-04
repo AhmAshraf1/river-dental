@@ -6,7 +6,7 @@ import {
   AlertTriangle, UserCheck, ClipboardList, DollarSign, Building2, FlaskConical,
 } from "lucide-react";
 // FIX 4: Relative import path instead of hardcoded absolute path
-import { useAuth } from "/Users/ahmedashraf/Downloads/webapp_redesign/frontend/src/context/AuthContext.tsx";
+import { useAuth } from "../../../context/AuthContext.tsx";
 
 type Role = "dentist" | "dso" | "admin" | "clinic";
 

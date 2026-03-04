@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router";
 import { Shield, Eye, EyeOff } from "lucide-react";
-import { useAuth } from "/Users/ahmedashraf/Downloads/webapp_redesign/frontend/src/context/AuthContext.tsx";
+import { useAuth } from "../../../context/AuthContext.tsx";
 
 export default function Login() {
   const navigate = useNavigate();
