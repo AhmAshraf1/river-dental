@@ -48,7 +48,7 @@ export function PublicLayout() {
             >
               <div className="flex items-center flex-1">
               <img 
-                src="/src/app/pages/public/River-trans.png" 
+                src="/River-trans.png" 
                 alt="River Logo" 
                 className="h-auto w-auto object-contain group-hover:scale-105 transition-transform drop-shadow-lg"
               />
@@ -117,7 +117,7 @@ export function PublicLayout() {
           <div className="md:col-span-2">
             <div className="flex items-center flex-1">
               <img 
-                src="/src/app/pages/public/River-white.png" 
+                src="/River-white.png" 
                 alt="River Logo" 
                 className="h-42 w-42 object-contain transition-transform drop-shadow-lg"
               />

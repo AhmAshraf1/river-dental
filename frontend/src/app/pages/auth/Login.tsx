@@ -52,7 +52,7 @@ export default function Login() {
         <Link to="/" className="flex items-center gap-2.5">
         <div className="w-40 h-32 rounded-2xl flex items-center justify-center">
           <img 
-                src="/src/app/pages/public/River-trans.png" 
+                src="/River-trans.png" 
                 alt="River Logo" 
                 className="h-auto w-auto object-contain group-hover:scale-105 transition-transform drop-shadow-lg"
               />
