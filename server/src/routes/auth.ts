@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
-
+import { sendEmail, templates } from "../lib/email";
 export const authRouter = Router();
 
 // ── Login ──────────────────────────────────────────
@@ -95,6 +95,89 @@ const RegisterSchema = z.object({
   role:      z.enum(["dentist", "dso", "admin", "clinic"]),
   firstName: z.string().min(1),
   lastName:  z.string().min(1),
+});
+
+const SignUpSchema = z.object({
+  firstName: z.string().min(1,  "First name is required"),
+  lastName:  z.string().min(1,  "Last name is required"),
+  username:  z.string()
+    .min(3,  "Username must be at least 3 characters")
+    .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers and underscores"),
+  email:     z.string().email("Valid email address is required"),
+  phone:     z.string().min(1,  "Phone number is required"),
+  country:   z.string().min(1,  "Country is required"),
+  role:      z.enum(["dentist", "dso"], { error: "Role must be dentist or dso" }),
+  password:  z.string().min(8,  "Password must be at least 8 characters"),
+});
+
+// POST /auth/signup  — public, no authenticate middleware
+authRouter.post("/signup", async (req, res) => {
+  const parsed = SignUpSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error:   "Validation failed",
+      details: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  const d = parsed.data;
+
+  // 1. Check if username already taken
+  const { data: existingUsername } = await supabase
+    .from("users")
+    .select("id")
+    .eq("username", d.username.toLowerCase())
+    .single();
+
+  if (existingUsername) {
+    res.status(409).json({ error: "This username is already taken. Please choose another." });
+    return;
+  }
+
+  // 2. Create Supabase auth user
+  const { data, error: createError } = await supabase.auth.admin.createUser({
+    email:          d.email.toLowerCase(),
+    password:       d.password,
+    email_confirm:  true,   // auto-confirm — no email verification step
+    user_metadata: {
+      role:       d.role,
+      first_name: d.firstName,
+      last_name:  d.lastName,
+      username:   d.username.toLowerCase(),
+      phone:      d.phone,
+      country:    d.country,
+    },
+  });
+
+  if (createError) {
+    // Supabase returns "User already registered" when email is taken
+    if (createError.message.toLowerCase().includes("already")) {
+      res.status(409).json({ error: "An account with this email already exists." });
+    } else {
+      res.status(400).json({ error: createError.message });
+    }
+    return;
+  }
+
+  // 3. Update users table row (trigger already created it) with extra fields
+  await supabase
+    .from("users")
+    .update({
+      first_name: d.firstName,
+      last_name:  d.lastName,
+      username:   d.username.toLowerCase(),
+      phone:      d.phone,
+      country:    d.country,
+      role:       d.role,
+    })
+    .eq("id", data.user.id);
+
+  // 4. Send welcome email
+  const welcome = templates.welcomeEmail(d.firstName, d.role);
+  await sendEmail({ to: d.email, ...welcome });
+
+  res.status(201).json({ message: "Account created successfully. Please sign in." });
 });
 
 // POST /auth/register

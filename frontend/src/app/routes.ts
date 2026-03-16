@@ -19,6 +19,7 @@ import Apply        from "./pages/public/Apply";
 import Suppliers    from "./pages/public/Suppliers";
 
 import Login from "./pages/auth/Login";
+import SignUp from "./pages/auth/SignUp";
 
 import DentistDashboard from "./pages/dentist/DentistDashboard";
 
@@ -60,10 +61,9 @@ export const router = createBrowserRouter([
       { path: "apply",        Component: Apply },
     ],
   },
-  {
-    path: "/login",
-    Component: Login,
-  },
+  { path: "/login", Component: Login },
+  { path: "/signup", Component: SignUp },
+
   {
     path: "/dentist",
     element: protect(["dentist"], React.createElement(DentistLayout)),

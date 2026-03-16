@@ -140,4 +140,43 @@ export const templates = {
     `,
   }),
 
+
+  welcomeEmail: (firstName: string, role: string) => ({
+    subject: "Welcome to RIVER Dental — Your Account is Ready",
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+        <h2 style="color:#0A1628;margin-bottom:4px;">Welcome, ${firstName}! 👋</h2>
+        <p style="color:#4B5563;font-size:14px;margin-bottom:24px;">
+          Your RIVER Dental account has been created as a
+          <strong style="color:#1A3A6B;">${role === "dso" ? "DSO" : "Dentist"}</strong>.
+          You're now part of a global network of clinical education.
+        </p>
+
+        <div style="background:#EEF2FF;border-radius:12px;padding:20px;margin-bottom:24px;">
+          <p style="margin:0 0 12px;font-size:12px;color:#6B7280;font-weight:700;
+                    text-transform:uppercase;letter-spacing:0.08em;">What to do next</p>
+          <ol style="margin:0;padding-left:20px;color:#374151;font-size:14px;line-height:2;">
+            <li>Sign in to your portal at <a href="${process.env.CLIENT_URL}/login"
+                style="color:#1A3A6B;font-weight:600;">riverdental.com/login</a></li>
+            <li>Complete your profile</li>
+            <li>${role === "dso"
+              ? 'Book a DSO consultation to design your team training plan'
+              : 'Apply for a clinical training program'}</li>
+          </ol>
+        </div>
+
+        <a href="${process.env.CLIENT_URL}/login"
+           style="display:inline-block;padding:13px 28px;background:#1A3A6B;color:white;
+                  border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">
+          Sign In to Your Portal →
+        </a>
+
+        <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">
+          If you didn't create this account, please contact us at
+          <a href="mailto:hello@aplus-dentista.com" style="color:#1A3A6B;">hello@aplus-dentista.com</a>
+        </p>
+        <p style="color:#9CA3AF;font-size:12px;">— The RIVER Dental Team</p>
+      </div>
+    `,
+  }),
 };
