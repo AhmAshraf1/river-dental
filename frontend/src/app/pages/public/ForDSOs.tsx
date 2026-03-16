@@ -1,6 +1,6 @@
-import { useState } from "react";                                          // ✅ added
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import { ArrowRight, BarChart2, Users, FileText, Building2, TrendingUp } from "lucide-react"; // removed CheckCircle2 
+import { ArrowRight, BarChart2, Users, FileText, Building2, TrendingUp } from "lucide-react";
 import DSOConsultationModal from "./ForDSOsApply";
 
 const DSO_BENEFITS = [
@@ -28,7 +28,6 @@ export default function ForDSOs() {
       {showModal && <DSOConsultationModal onClose={() => setShowModal(false)} />}
       
       {/* Hero */}
-      {/* <section className="py-24 px-6" style={{ background: "linear-gradient(135deg, #0C1B33 0%, #1A3A5C 100%)" }}> */}
       <section className="py-24 px-6" style={{ background: "#F5F7FA" }}>
         <div className="max-w-5xl mx-auto text-center">
           <p className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: "#1A3A6B" }}>For DSOs & Group Practices</p>

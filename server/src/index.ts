@@ -18,6 +18,7 @@ import certificateRoutes from "./routes/certificates";
 import { publicLimiter, authLimiter, apiLimiter } from "./middleware/rateLimiter";
 import { sanitizeBody }   from "./middleware/sanitize";
 import { errorHandler }   from "./middleware/errorHandler";
+import { contactRouter } from "./routes/contact";
 
 dotenv.config();
 
@@ -104,6 +105,7 @@ app.use("/destinations",      publicLimiter, destinationsRouter);
 app.use("/programs",          publicLimiter, programsRouter);
 app.use("/applications",      publicLimiter, applicationsRouter);
 app.use("/dso-consultations", publicLimiter, dsoConsultationsRouter);
+app.use("/contact",           publicLimiter, contactRouter);
 
 // Auth — strictest limiter (brute-force protection)
 app.use("/auth", authLimiter, authRouter);

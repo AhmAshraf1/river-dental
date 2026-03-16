@@ -1,0 +1,52 @@
+import { Router } from "express";
+import { z } from "zod";
+import { supabase } from "../lib/supabase";
+import { sendEmail, templates } from "../lib/email";
+
+export const contactRouter = Router();
+
+const ContactSchema = z.object({
+  fullName: z.string().min(1, "Full name is required"),
+  email:    z.string().email("Valid email address is required"),
+  phone:    z.string().min(1, "Phone number is required"),
+  subject:  z.string().min(1, "Subject is required"),
+  message:  z.string().min(10, "Message must be at least 10 characters"),
+});
+
+// POST /contact
+contactRouter.post("/", async (req, res) => {
+  const parsed = ContactSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "Validation failed",
+      details: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  const d = parsed.data;
+
+  const { data: msg, error } = await supabase
+    .from("contact_messages")
+    .insert({
+      full_name: d.fullName,
+      email:     d.email.toLowerCase(),
+      phone:     d.phone,
+      subject:   d.subject,
+      message:   d.message,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error("[contact] insert error:", error);
+    res.status(500).json({ error: "Failed to save contact message" });
+    return;
+  }
+
+  // Notify admin
+  const adminEmail = templates.contactMessageReceived(d.fullName, d.email, d.subject, d.message);
+  await sendEmail({ to: process.env.ADMIN_EMAIL ?? "", ...adminEmail });
+
+  res.status(201).json({ id: msg.id });
+});

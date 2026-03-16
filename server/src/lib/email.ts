@@ -103,4 +103,41 @@ export const templates = {
     `,
   }),
 
+
+  contactMessageReceived: (
+    fullName: string,
+    email:    string,
+    subject:  string,
+    message:  string,
+  ) => ({
+    subject: `New Contact Message — ${subject} | ${fullName}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+        <h2 style="color:#0A1628;">New Contact Message</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:24px;">
+          <tr style="border-bottom:1px solid #F3F4F6;">
+            <td style="padding:8px 0;color:#9CA3AF;width:120px;">From</td>
+            <td style="padding:8px 0;color:#0A1628;font-weight:500;">${fullName}</td>
+          </tr>
+          <tr style="border-bottom:1px solid #F3F4F6;">
+            <td style="padding:8px 0;color:#9CA3AF;">Email</td>
+            <td style="padding:8px 0;color:#0A1628;font-weight:500;">${email}</td>
+          </tr>
+          <tr style="border-bottom:1px solid #F3F4F6;">
+            <td style="padding:8px 0;color:#9CA3AF;">Subject</td>
+            <td style="padding:8px 0;color:#0A1628;font-weight:500;">${subject}</td>
+          </tr>
+        </table>
+        <div style="background:#F5F7FA;border-radius:12px;padding:20px;margin-bottom:24px;">
+          <p style="margin:0 0 8px;font-size:12px;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.08em;">Message</p>
+          <p style="margin:0;font-size:14px;color:#374151;line-height:1.8;">${message}</p>
+        </div>
+        <a href="${process.env.CLIENT_URL}/admin/leads"
+           style="display:inline-block;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+          View in Admin Panel →
+        </a>
+      </div>
+    `,
+  }),
+
 };

@@ -1,9 +1,6 @@
-//import { useNavigate, Link } from "react-router";
 import { useNavigate } from "react-router";
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, Star, Shield, Globe, Award, Users } from "lucide-react";
-//import { ArrowRight, CheckCircle2, Star, ChevronRight, Shield, Globe, Award, Users } from "lucide-react";
-// import { BRAND, PROGRAMS, DESTINATIONS } from "../../data/mockData";
 import {DESTINATIONS } from "../../data/mockData";
 
 const PILLAR_DATA = [
@@ -18,7 +15,6 @@ const PILLAR_DATA = [
       "Supervised participation (not observation)",
       "Real patients in accredited facilities",
       "Case log completed and issued at completion",
-      // "Case logbook completed and issued at program completion"
     ],
   },
   {
@@ -33,7 +29,6 @@ const PILLAR_DATA = [
       "Visa & travel checklist per country",
       "24/7 concierge WhatsApp line",
       "Curated 1–2 day cultural experience",
-      // "Curated 1–2 day cultural experience in selected destinations"
     ],
   },
   {
@@ -43,10 +38,8 @@ const PILLAR_DATA = [
     bg: "#FFFBEB",
     description: "Every program is accredited, structured, and documented. CE credits, certificates, and verifiable case logs.",
     points: [
-      // "24–40 CE credits per program",
       "ADA-recognized CE documentation",
       "Digital certificate + case summary",
-      // "Instructor credentialing on file",
     ],
   },
 ];
@@ -88,10 +81,6 @@ const STATS = [
 const TRUST_ITEMS = [
   "ADA CE Provider",
   "ADA CERP"
-  // "PACE Accredited",
-  // "Live Case Guarantee",
-  // "HIPAA Compliant",
-  // "SOC 2 Certified",
 ];
 
 export default function Home() {
@@ -204,67 +193,10 @@ export default function Home() {
                   );
                 })}
               </div>
-
-              {/* Program cards */}
-              { /* {PROGRAMS.slice(0, 3).map((p, i) => (
-                <div
-                  key={p.id}
-                  className="rounded-2xl p-5 flex items-start justify-between cursor-pointer transition-all hover:-translate-y-0.5"
-                  style={{ background: "white", border: "1px solid #EAECF0", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}
-                  onClick={() => navigate("/programs")}
-                >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                      style={{ background: i === 0 ? "#EEF2FF" : i === 1 ? "#F0FDFA" : "#FFF7ED" }}
-                    >
-                      <span style={{ fontSize: "1rem" }}>🦷</span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold" style={{ color: "#0A1628" }}>{p.title}</p>
-                      <p className="text-xs mt-0.5" style={{ color: "#9CA3AF" }}>{p.destination} · {p.duration}</p>
-                    </div>
-                  </div>
-                  <div className="text-right flex-shrink-0 ml-4">
-                    <p className="font-bold text-sm" style={{ color: "#1A3A6B" }}>${p.price.toLocaleString()}</p>
-                    {p.badge && (
-                      <span className="text-xs px-2 py-0.5 rounded-full mt-1 inline-block" style={{ background: "#EEF2FF", color: "#1A3A6B" }}>
-                        {p.badge}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-
-              <button
-                onClick={() => navigate("/programs")}
-                className="text-sm text-center py-2.5 rounded-xl transition-all hover:bg-gray-50"
-                style={{ color: "#6B7280", border: "1px solid #E5E7EB" }}
-              >
-                View all {PROGRAMS.length} programs →
-              </button>  */}
             </div>
           </div>
         </div>
       </section>
-
-      {/* ── PARTNER LOGOS / TRUST STRIP ── */}
-      {/* <section className="py-10 px-6 border-b" style={{ borderColor: "#EAECF0", background: "white" }}>
-        <div className="max-w-7xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-center mb-6" style={{ color: "#9CA3AF" }}>
-            Trusted by Dentists &amp; DSOs Across North America
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-8">
-            // {["Bright Smile Group", "ADA CERP", "PACE Accredited", "OSHA Certified", "CE Broker Partner"].map((name) => ( 
-            {["ADA CERP"].map((name) => (
-              <div key={name} className="flex items-center gap-2 px-5 py-2.5 rounded-xl" style={{ background: "#F9FAFB", border: "1px solid #E5E7EB" }}>
-                <div className="w-5 h-5 rounded-full" style={{ background: "#1A3A6B", opacity: 0.15 }} />
-                <span className="text-sm font-semibold" style={{ color: "#374151" }}>{name}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section> */}
 
       {/* ── 3 PILLARS ── */}
       <section className="py-20 px-6" style={{ background: "white" }}>
@@ -351,71 +283,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* ── PROGRAMS PREVIEW ── */}
-      {/* <section className="py-20 px-6" style={{ background: "white" }}>
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-end justify-between mb-10">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-3" style={{ background: "#EEF2FF", color: "#1A3A6B" }}>
-                Programs
-              </div>
-              <h2 style={{ color: "#0A1628", fontSize: "clamp(1.5rem,3vw,2rem)", fontWeight: 800, letterSpacing: "-0.03em" }}>
-                Choose Your Clinical Focus
-              </h2>
-            </div>
-            <Link to="/programs" className="text-sm font-semibold flex items-center gap-1" style={{ color: "#1A3A6B" }}>
-              View All <ChevronRight size={15} />
-            </Link>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {PROGRAMS.map((p, i) => (
-              <div
-                key={p.id}
-                className="rounded-2xl border overflow-hidden transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer"
-                style={{ borderColor: "#EAECF0", background: "white" }}
-                onClick={() => navigate("/programs")}
-              >
-                // {/* Top color bar
-                <div className="h-1.5" style={{ background: i % 3 === 0 ? "#1A3A6B" : i % 3 === 1 ? "#0F766E" : "#B45309" }} />
-                <div className="p-6">
-                  {p.badge && (
-                    <span
-                      className="inline-block text-xs px-2.5 py-1 rounded-full mb-3 font-semibold"
-                      style={{ background: "#EEF2FF", color: "#1A3A6B" }}
-                    >
-                      {p.badge}
-                    </span>
-                  )}
-                  <h3 className="mb-1 font-bold" style={{ color: "#0A1628", fontSize: "1.05rem", letterSpacing: "-0.02em" }}>{p.title}</h3>
-                  <p className="text-sm mb-4" style={{ color: "#9CA3AF" }}>{p.subtitle}</p>
-                  <div className="flex flex-wrap gap-2 mb-5">
-                    {[
-                      // { emoji: "📍", val: p.destination },
-                      { emoji: "⏱", val: p.duration },
-                      { emoji: "🎓", val: p.level },
-                    ].map((tag) => (
-                      <span key={tag.val} className="text-xs px-2.5 py-1 rounded-lg" style={{ background: "#F9FAFB", color: "#4B5563", border: "1px solid #E5E7EB" }}>
-                        {tag.emoji} {tag.val}
-                      </span>
-                    ))}
-                  </div>
-                  // {/* <div className="flex items-center justify-between pt-4 border-t" style={{ borderColor: "#F3F4F6" }}>
-                  //  <div>
-                  //    <span className="text-xl font-extrabold" style={{ color: "#0A1628", letterSpacing: "-0.04em" }}>${p.price.toLocaleString()}</span>
-                  //    <span className="text-xs ml-1" style={{ color: "#9CA3AF" }}>USD</span>
-                  //  </div>
-                  //  <span className="text-xs px-2.5 py-1 rounded-lg" style={{ background: "#F0FDF4", color: "#16A34A", fontWeight: 600 }}>
-                  //    Min. {p.caseMinimum} cases
-                  //  </span>
-                  // </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section> */}
 
       {/* ── DESTINATIONS ── */}
 <section className="py-20 px-6" style={{ background: "white" }}> {/* #FAFBFF */}

@@ -1,6 +1,9 @@
 import { Section } from "../../components/ui/Section";
 import { FadeIn } from "../../components/ui/FadeIn";
-import { Link } from "react-router";
+import { useState } from "react";                                          // ✅ added
+import { Link, useNavigate} from "react-router";
+import { ArrowRight} from "lucide-react";
+import ContactFormModal from "./Contact";
 
 const Label = ({ children }: { children: React.ReactNode }) => (
   <div style={{
@@ -12,34 +15,31 @@ const Label = ({ children }: { children: React.ReactNode }) => (
 );
 
 export function About() {
+  const navigate = useNavigate();
+  const [showModal, setShowModal] = useState(false);
+
   return (
     <div>
-      {/* <div style={{ background: "white", borderBottom: "1px solid #C7D2FE", padding: "72px 24px 56px" }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-          <Label>About Us</Label>
-          <h1 style={{ maxWidth: 560, marginBottom: 16 }}>Institutional authority<br />in global clinical education.</h1>
-          <p style={{ fontSize: 17, color: "#6B7280", maxWidth: 520, lineHeight: 1.7 }}>
-            We are not a booking agent. We are the educators, the insurers, and the guarantors of your clinical experience.
-          </p>
-        </div>
-      </div> */}
+    {showModal && <ContactFormModal onClose={() => setShowModal(false)} />}
 
       <Section bg="white">
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, maxWidth: 1100, margin: "0 auto", alignItems: "start" }} className="grid-r2">
+        <div className="flex-wrap gap-3 mb-10">
           <FadeIn>
             <Label>Who We Are</Label>
-            <h2 style={{ marginBottom: 20, fontSize: "clamp(1.5rem, 2.5vw, 2rem)" }}>A Principal-Led Education Provider</h2>
+            <h2 style={{ marginBottom: 20, fontSize: "clamp(1.5rem, 2.5vw, 2rem)" }}>
+              Trusted Clinical Education Provider
+            </h2>
             <p style={{ fontSize: 15, color: "#6B7280", lineHeight: 1.8, marginBottom: 20 }}>
-              RIVER Dental is a Egypt-based principal education provider, not a travel agency or marketplace. We were founded by surgeons who identified a critical gap in dental education: the "volume void." Most dentists can learn the theory in a weekend, but it takes years of private practice to see enough cases to become truly competent.
+              Founded by dental surgeons, RIVER Dental addresses a critical gap in modern dental education: the clinical volume void. While theory can be learned in short courses, true clinical proficiency requires exposure to high numbers of real patient cases—something many dentists take years to achieve in private practice.
             </p>
             <p style={{ fontSize: 15, color: "#6B7280", lineHeight: 1.8, marginBottom: 36 }}>
-              We exist to compress that timeline. By partnering with university hospitals and large-scale public clinics globally, we provide ethical, supervised environments where dentists acquire skills rapidly while providing high-quality care to underserved populations.
+              We exist to compress that learning curve through customized clinical training programs delivered at our hubs in Cairo, Istanbul, São Paulo, Kuala Lumpur, and virtually worldwide.
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 36 }}>
               {[
-                { title: "Governance Model", desc: "All programs run on strict clinical governance protocols derived from UK NHS standards. Every patient screened, every procedure supervised." },
-                { title: "Ethical Framework", desc: "Patient welfare is paramount. Trainees are only permitted procedures commensurate with their skill level as assessed by our faculty." },
+                { title: "Our Mission", desc: "To compress the clinical learning curve by offering hands-on, specialist-supervised training programs that enable dentists worldwide to gain real procedural experience and clinical mastery at their convenience." },
+                { title: "Our Vision", desc: "A world where dentists and DSOs can design customized clinical training programs tailored to their educational goals, with the guarantee of achieving genuine clinical competence through real patient exposure." },
               ].map(item => (
                 <div key={item.title} style={{ background: "#F9FAFB", padding: 24, borderRadius: 12, border: "1px solid #E5E7EB" }}>
                   <h4 style={{ marginBottom: 8, fontSize: 14 }}>{item.title}</h4>
@@ -47,38 +47,15 @@ export function About() {
                 </div>
               ))}
             </div>
-
-            <Link to="/apply" style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              padding: "13px 24px", borderRadius: 8, background: "#1A3A6B",
-              color: "white", fontSize: 15, fontWeight: 600,
-            }}>Get In Touch →</Link>
           </FadeIn>
 
           <FadeIn delay={0.15}>
-            {/* Stats card */}
-            <div style={{ background: "#1A3A6B", borderRadius: 16, padding: 36, marginBottom: 20 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#EEF2FF", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 24 }}>By the numbers</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-                {[
-                  { value: "200+", label: "Dentists Trained" },
-                  { value: "5", label: "Global Destinations" },
-                  { value: "40", label: "Max CE Credits" },
-                  { value: "98%", label: "Satisfaction Rate" },
-                ].map(s => (
-                  <div key={s.label}>
-                    <div style={{ fontSize: 36, fontWeight: 900, color: "white", letterSpacing: "-0.04em" }}>{s.value}</div>
-                    <div style={{ fontSize: 13, color: "white", marginTop: 4 }}>{s.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Team values */}
+            {/* Value cards */}
             {[
-              { emoji: "🔬", title: "Evidence-Based Programs", desc: "Every curriculum is built on measurable clinical outcomes, not marketing claims." },
-              { emoji: "🤝", title: "Principal Accountability", desc: "You contract directly with a UK legal entity. Full transparency on pricing, outcomes, and governance." },
-              { emoji: "🛡", title: "Patient-First Ethics", desc: "Our clinical ethics board reviews every program location and patient selection protocol." },
+              { emoji: "🎓", title: "ADA Certified", desc: "All programs are ADA certified, ensuring the highest standard of continuing education recognized across the profession." },
+              { emoji: "✅", title: "100% Satisfaction Guaranteed", desc: "Every agreed clinical case is completed. We stand behind our programs with a full satisfaction guarantee." },
+              { emoji: "🤝", title: "One-on-One Mentoring", desc: "Every trainee works directly with a specialist mentor—no large groups, no shared supervision." },
+              { emoji: "🔬", title: "Evidence-Based Programs", desc: "Every curriculum is built on measurable clinical outcomes and real patient exposure, not marketing claims." },
             ].map(item => (
               <div key={item.title} style={{ display: "flex", gap: 14, marginBottom: 20 }}>
                 <div style={{ fontSize: 22, flexShrink: 0, width: 44, height: 44, background: "#EEF2FF", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>{item.emoji}</div>
@@ -89,9 +66,28 @@ export function About() {
               </div>
             ))}
           </FadeIn>
+
+          <div className="flex flex-wrap gap-3 mb-10">
+                <button
+                  onClick={() => navigate("/apply")}
+                  className="flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold transition-all hover:opacity-90 active:scale-95"
+                  style={{ background: "#1A3A6B", color: "white", fontSize: "0.95rem" }}
+                >
+                  Design My Training
+                  <ArrowRight size={16} />
+                </button>
+                <button
+                  onClick={() => setShowModal(true)}
+                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold border transition-all hover:bg-gray-50 active:scale-95"
+                  style={{ color: "#374151", borderColor: "#D1D5DB", fontSize: "0.95rem" }}
+                >
+                  Contact Us
+                </button>
+              </div>
         </div>
       </Section>
     </div>
   );
 }
+
 export default About;

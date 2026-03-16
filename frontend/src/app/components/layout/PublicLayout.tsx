@@ -1,13 +1,12 @@
 import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import { Menu, X } from "lucide-react";
-// import { BRAND } from "../../data/mockData";
 
 const NAV_LINKS = [
   { label: "For Dentists", href: "/for-dentists" },
   { label: "For DSOs", href: "/for-dsos" },
   { label: "Destinations", href: "/destinations" },
-  { label: "Suppliers", href: "/suppliers"},
+  // { label: "Suppliers", href: "/suppliers"},
   { label: "About", href: "/about" },
 ];
 
@@ -44,7 +43,6 @@ export function PublicLayout() {
           <Link to="/" className="flex items-center gap-2.5">
             <div
               className="w-32 h-16 flex items-center justify-center text-white font-bold text-sm"
-              // style={{ background: "linear-gradient(135deg, #1A3A6B 0%, #0A1628 100%)" }}
             >
               <div className="flex items-center flex-1">
               <img 
@@ -54,9 +52,6 @@ export function PublicLayout() {
               />
           </div>
             </div>
-            {/* <span style={{ color: "#0A1628", fontWeight: 700, fontSize: "1.05rem", letterSpacing: "-0.3px" }}>
-              RIVER
-            </span> */}
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">
