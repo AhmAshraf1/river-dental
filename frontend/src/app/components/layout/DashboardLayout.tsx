@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import {
   LayoutDashboard, Calendar, CreditCard, MapPin, BookOpen, FileText,
-  Users, BarChart2, Settings, LogOut, Menu, X, Bell, Layers,
+  Users, BarChart2, LogOut, Menu, Layers,
   AlertTriangle, UserCheck, ClipboardList, DollarSign, Building2, FlaskConical,
 } from "lucide-react";
-// FIX 4: Relative import path instead of hardcoded absolute path
 import { useAuth } from "../../../context/AuthContext.tsx";
 
 type Role = "dentist" | "dso" | "admin" | "clinic";
@@ -71,15 +70,12 @@ export function DashboardLayout({ role }: Props) {
   const navItems  = NAV_BY_ROLE[role];
   const roleColor = ROLE_COLORS[role];
 
-  // FIX 1: Brace was closed early — useAuth and all logic now properly inside the component
   const { user, logout } = useAuth();
 
-  // FIX 2: displayName is now used everywhere instead of the hardcoded ROLE_NAMES fallback
   const displayName = user
     ? `${user.firstName} ${user.lastName}`
     : "—";
 
-  // Initials derived from the real display name
   const initials = displayName
     .split(" ")
     .map(n => n[0])
@@ -153,16 +149,13 @@ export function DashboardLayout({ role }: Props) {
               className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
               style={{ background: roleColor, color: "white" }}
             >
-              {/* FIX 2: use computed initials from real name */}
               {initials}
             </div>
             <div className="flex-1 min-w-0">
-              {/* FIX 2: use displayName */}
               <p className="text-xs font-semibold truncate" style={{ color: "#0A1628" }}>{displayName}</p>
               <p className="text-xs truncate" style={{ color: "#9CA3AF" }}>{ROLE_LABELS[role]}</p>
             </div>
           </div>
-          {/* FIX 3: Sign Out now calls logout() before navigating */}
           <button
             onClick={async () => { await logout(); navigate("/login"); }}
             className="flex items-center gap-2 text-xs w-full px-3 py-2 rounded-xl transition-all hover:bg-red-50"
@@ -198,23 +191,18 @@ export function DashboardLayout({ role }: Props) {
               <p className="text-sm font-bold" style={{ color: "#0A1628", letterSpacing: "-0.02em" }}>
                 {ROLE_LABELS[role]}
               </p>
-              {/* FIX 2: use displayName for welcome message */}
               <p className="text-xs" style={{ color: "#9CA3AF" }}>
                 Welcome back, {displayName.split(" ")[0]}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button className="relative p-2 rounded-xl hover:bg-gray-50 transition-all">
-              <Bell size={18} style={{ color: "#6B7280" }} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full" style={{ background: "#EF4444" }}></span>
-            </button>
             <Link
               to="/"
               className="text-xs px-3 py-1.5 rounded-xl border transition-all hover:bg-gray-50"
               style={{ color: "#6B7280", borderColor: "#E5E7EB" }}
             >
-              ← Public Site
+              Home
             </Link>
           </div>
         </header>
