@@ -126,11 +126,11 @@ export const PROGRAMS = [
   },
 ];
 export const DESTINATIONS = [
-  { id: 1, country: "Egypt",    city: "Cairo",        flag: "🇪🇬", programs: 2, img: "https://images.unsplash.com/photo-1667765460178-db9eae077f00?q=80&w=800" },
-  { id: 2, country: "Morocco",  city: "Marrakech",    flag: "🇲🇦", programs: 3, img: "https://images.unsplash.com/photo-1714268752727-2b93526ece94?q=80&w=800" },
-  { id: 3, country: "Turkey",   city: "Istanbul",     flag: "🇹🇷", programs: 2, img: "https://images.unsplash.com/photo-1682599655712-bd7d7dd45699?q=80&w=800" },
-  { id: 4, country: "UAE",      city: "Dubai",        flag: "🇦🇪", programs: 2, img: "https://images.unsplash.com/photo-1689074016328-c5449fb50764?q=80&w=800" },
-  { id: 5, country: "Malaysia", city: "Kuala Lumpur", flag: "🇲🇾", programs: 2, img: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?q=80&w=800" },
+  { id: 1, country: "Egypt",    city: "Cairo",        flag: "🇪🇬", programs: 5, img: "https://images.unsplash.com/photo-1667765460178-db9eae077f00?q=80&w=800" },
+  { id: 2, country: "Brazil",  city: "Rio de Janeiro",    flag: "🇧🇷", programs: 2, img: "https://images.unsplash.com/photo-1700677866571-43199bcbc593?q=80&w=1930&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+  { id: 3, country: "Turkey",   city: "Istanbul",     flag: "🇹🇷", programs: 1, img: "https://images.unsplash.com/photo-1682599655712-bd7d7dd45699?q=80&w=800" },
+  { id: 4, country: "UAE",      city: "Dubai",        flag: "🇦🇪", programs: 3, img: "https://images.unsplash.com/photo-1689074016328-c5449fb50764?q=80&w=800" },
+  { id: 5, country: "Malaysia", city: "Kuala Lumpur", flag: "🇲🇾", programs: 1, img: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?q=80&w=800" },
 ]
 
 // export const DESTINATIONS = [
