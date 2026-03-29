@@ -17,6 +17,7 @@ import Programs     from "./pages/public/Programs";
 import Destinations from "./pages/public/Destinations";
 import Apply        from "./pages/public/Apply";
 import Suppliers    from "./pages/public/Suppliers";
+import UserAgreement  from "./pages/public/UserAgreement"; 
 
 import Login from "./pages/auth/Login";
 import SignUp from "./pages/auth/SignUp";
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
       { path: "suppliers",    Component: Suppliers },
       { path: "destinations", Component: Destinations },
       { path: "apply",        Component: Apply },
+      { path: "user-agreement",  Component: UserAgreement },
     ],
   },
   { path: "/login", Component: Login },
