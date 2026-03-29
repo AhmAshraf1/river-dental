@@ -173,7 +173,7 @@ export const templates = {
 
         <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">
           If you didn't create this account, please contact us at
-          <a href="mailto:hello@aplus-dentista.com" style="color:#1A3A6B;">hello@aplus-dentista.com</a>
+          <a href="mailto:team@aplus-dentista.com" style="color:#1A3A6B;">team@aplus-dentista.com</a>
         </p>
         <p style="color:#9CA3AF;font-size:12px;">— The RIVER Dental Team</p>
       </div>
