@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, Star, Shield, Globe, Award, Users } from "lucide-react";
-import {DESTINATIONS } from "../../data/mockData";
+import { destinations as DESTINATIONS } from "./Destinations";
 
 const PILLAR_DATA = [
   {
@@ -44,32 +44,32 @@ const PILLAR_DATA = [
   },
 ];
 
-const TESTIMONIALS = [
-  {
-    name: "Dr. Michael Torres",
-    title: "Implantologist, Texas",
-    quote: "I did 6 full-arch cases in 5 days. Nothing in the US comes close to this level of supervised hands-on exposure. River Dental is the real deal.",
-    stars: 5,
-    program: "Full Arch Rehabilitation",
-    initials: "MT",
-  },
-  {
-    name: "Dr. Priya Nair",
-    title: "General Dentist, Ontario",
-    quote: "The concierge team handled every detail. I showed up, placed 7 implants, and came home with 32 CE credits and total confidence. Life-changing.",
-    stars: 5,
-    program: "Implant Placement Intensive",
-    initials: "PN",
-  },
-  {
-    name: "Lisa Huang",
-    title: "VP Clinical Training, Bright Smile Group",
-    quote: "We sent 5 associates this year. The structured reporting and completion documentation made it easy to track ROI. We're booking a second cohort.",
-    stars: 5,
-    program: "DSO Cohort Program",
-    initials: "LH",
-  },
-];
+// const TESTIMONIALS = [
+//   {
+//     name: "Dr. Michael Torres",
+//     title: "Implantologist, Texas",
+//     quote: "I did 6 full-arch cases in 5 days. Nothing in the US comes close to this level of supervised hands-on exposure. River Dental is the real deal.",
+//     stars: 5,
+//     program: "Full Arch Rehabilitation",
+//     initials: "MT",
+//   },
+//   {
+//     name: "Dr. Priya Nair",
+//     title: "General Dentist, Ontario",
+//     quote: "The concierge team handled every detail. I showed up, placed 7 implants, and came home with 32 CE credits and total confidence. Life-changing.",
+//     stars: 5,
+//     program: "Implant Placement Intensive",
+//     initials: "PN",
+//   },
+//   {
+//     name: "Lisa Huang",
+//     title: "VP Clinical Training, Bright Smile Group",
+//     quote: "We sent 5 associates this year. The structured reporting and completion documentation made it easy to track ROI. We're booking a second cohort.",
+//     stars: 5,
+//     program: "DSO Cohort Program",
+//     initials: "LH",
+//   },
+// ];
 
 const STATS = [
   { value: "200+", label: "Dentists Trained", icon: Users },
@@ -131,6 +131,7 @@ export default function Home() {
                 Customized Clinical Training for Dentists {" "}
                 <span
                   style={{
+                    fontSize:"clamp(2rem, 4vw, 3rem)",
                     background: "linear-gradient(135deg, #1A3A6B, #3B5EA8)",
                     WebkitBackgroundClip: "text",
                     WebkitTextFillColor: "transparent",
@@ -285,7 +286,7 @@ export default function Home() {
       </section>
 
       {/* ── DESTINATIONS ── */}
-<section className="py-20 px-6" style={{ background: "white" }}> {/* #FAFBFF */}
+<section className="py-20 px-6" style={{ background: "white" }}>
   <div className="max-w-7xl mx-auto">
     <div className="text-center mb-12">
       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4"
@@ -302,7 +303,7 @@ export default function Home() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
         {Array.from({ length: 4 }, (_, i) => DESTINATIONS[(destIndex + i) % DESTINATIONS.length]).map((d, idx) => (
           <div
-            key={`${d.id}-${destIndex}-${idx}`}
+            key={`${d.city}-${destIndex}-${idx}`}
             className="relative rounded-2xl overflow-hidden cursor-pointer group h-52"
             style={{
               border: "1px solid rgba(255,255,255,0.08)",
@@ -334,15 +335,15 @@ export default function Home() {
             {/* Gradient overlay */}
             <div style={{
               position: "absolute", inset: 0,
-              background: "linear-gradient(to top, rgba(0,0,0,0.85) 40%, rgba(0,0,0,0.1) 100%)",
+              background: "linear-gradient(to top, rgba(34, 34, 34, 0.65) 80%, rgba(0,0,0,0.1) 100%)",
             }} />
 
             {/* Text */}
             <div className="absolute bottom-0 left-0 right-0 p-5">
               <p className="text-2xl mb-1">{d.flag}</p>
               <p className="text-white font-bold text-base" style={{ letterSpacing: "-0.02em" }}>{d.city}</p>
-              <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.5)" }}>
-                {d.country} · {d.programs} Program{d.programs > 1 ? "s" : ""}
+              <p className="text-xs mt-0.5" style={{ color: "white" }}>
+                {d.country} · {d.programs.length} Program{d.programs.length > 1 ? "s" : ""}
               </p>
             </div>
 
@@ -417,7 +418,7 @@ export default function Home() {
 </section>
 
       {/* ── TESTIMONIALS ── */}
-      <section className="py-20 px-6" style={{ background: "#FAFBFF" }}>
+    {/* { <section className="py-20 px-6" style={{ background: "#FAFBFF" }}>
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4" style={{ background: "#EEF2FF", color: "#1A3A6B" }}>
@@ -461,7 +462,7 @@ export default function Home() {
             ))}
           </div>
         </div>
-      </section>
+      </section> } */}
 
       {/* ── CTA ── */}
       <section className="py-20 px-6" style={{ background: "white", borderTop: "1px solid #EAECF0" }}>
