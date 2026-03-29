@@ -1,18 +1,68 @@
 import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Facebook, Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
+import ContactFormModal from "../../pages/public/Contact";
+import {TiktokIcon, XLogoIcon} from "./SocialIcons"
 
 const NAV_LINKS = [
   { label: "For Dentists", href: "/for-dentists" },
   { label: "For DSOs", href: "/for-dsos" },
   { label: "Destinations", href: "/destinations" },
   // { label: "Suppliers", href: "/suppliers"},
-  { label: "About", href: "/about" },
+  // { label: "About", href: "/about" },
+];
+
+const SOCIAL_LINKS = [
+  {
+    id: "facebook",
+    Icon: Facebook,
+    href: "https://www.facebook.com/profile.php?id=61577457095265",
+    hoverColor: "#1877F2",
+    label: "Facebook",
+  },
+  {
+    id: "instagram",
+    Icon: Instagram,
+    href: "https://www.instagram.com/river_dental_education?igsh=MTcwY3ZzMHFtemRsYQ%3D%3D&utm_source=qr",
+    hoverColor: "#E1306C",
+    label: "Instagram",
+  },
+  {
+    id: "tiktok",
+    Icon: TiktokIcon,
+    href: "https://www.tiktok.com/@riverdentaleducation?is_from_webapp=1&sender_device=pc",
+    hoverColor: "#FE2C55",
+    label: "TikTok",
+  },
+  {
+    id: "twitter",
+    Icon: XLogoIcon,
+    href: "https://x.com/river_dent_edu",
+    hoverColor: "#FFFFFF",
+    label: "X (Twitter)",
+  },
+  {
+    id: "youtube",
+    Icon: Youtube,
+    href: "https://www.youtube.com/@RiverDentalEducation",
+    hoverColor: "#FF0000",
+    label: "YouTube",
+  },
+];
+
+const COMPANY_LINKS = [
+  { label: "About Us",         href: "/about"           },
+  { label: "User Agreement",   href: "/user-agreement"  },
+  // { label: "Partners",         href: "/suppliers"       },
+  { label: "Contact Us",       href: null               },
 ];
 
 export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hoveredSocial,     setHoveredSocial    ] = useState<string | null>(null);
+  const [showContactModal,  setShowContactModal ] = useState(false);
+  
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -29,6 +79,11 @@ export function PublicLayout() {
         🎓 Q2 2026 Programs Now Open — Limited Spots Available &nbsp;
         <Link to="/apply" className="underline opacity-80 hover:opacity-100">Apply Now →</Link>
       </div> */}
+
+      {/* ── Contact Modal ── */}
+      {showContactModal && (
+        <ContactFormModal onClose={() => setShowContactModal(false)} />
+      )}
 
       {/* Navbar */}
       <header
@@ -109,33 +164,134 @@ export function PublicLayout() {
       {/* Footer */}
       <footer style={{ background: "#0A1628" }} className="text-white">
         <div className="max-w-7xl mx-auto px-6 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
+
+          {/* Brand column */}
           <div className="md:col-span-2">
-            <div className="flex items-center flex-1">
-              <img 
-                src="/River-white.png" 
-                alt="River Logo" 
+            <div className="flex items-center flex-1 mb-4">
+              <img
+                src="/River-white.png"
+                alt="River Logo"
                 className="h-42 w-42 object-contain transition-transform drop-shadow-lg"
               />
-          </div>
-            {/* <span className="font-bold text-base">RIVER Dental</span> */}
-            <p className="text-sm leading-relaxed mb-5" style={{ color: "rgba(255,255,255,0.5)", maxWidth: "300px" }}>
-              The premium dental training platform built on three pillars: Clinical Immersion · Concierge Experience · Certified Quality
+            </div>
+
+            <p
+              className="text-sm leading-relaxed mb-6"
+              style={{ color: "rgba(255,255,255,0.5)", maxWidth: "300px" }}
+            >
+              The premium dental training platform built on three pillars: Clinical
+              Immersion · Concierge Experience · Certified Quality
             </p>
+
+            {/* Social icons */}
+            <div className="flex items-center gap-3">
+              {SOCIAL_LINKS.map(({ id, Icon, href, hoverColor, label }) => (
+                <a
+                  key={id}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  onMouseEnter={() => setHoveredSocial(id)}
+                  onMouseLeave={() => setHoveredSocial(null)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: 36,
+                    height: 36,
+                    borderRadius: 8,
+                    background:
+                      hoveredSocial === id
+                        ? "rgba(255,255,255,0.12)"
+                        : "rgba(255,255,255,0.07)",
+                    border: "1px solid #E5E7EB",
+                    transition: "background 0.2s, transform 0.15s",
+                    transform: hoveredSocial === id ? "translateY(-2px)" : "none",
+                    textDecoration: "none",
+                  }}
+                >
+                  <Icon
+                    size={16}
+                    style={{
+                      color:
+                        hoveredSocial === id
+                          ? hoverColor
+                          : "#E5E7EB",
+                      transition: "color 0.2s",
+                    }}
+                  />
+                </a>
+              ))}
+            </div>
           </div>
+
+          {/* Platform links */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-4" style={{ color: "rgba(255,255,255,0.35)" }}>Platform</p>
+            <p
+              className="text-xs font-semibold uppercase tracking-wider mb-4"
+              style={{ color: "rgba(255,255,255,0.35)" }}
+            >
+              Platform
+            </p>
             {NAV_LINKS.map((l) => (
-              <Link key={l.href} to={l.href} className="block text-sm py-1.5" style={{ color: "rgba(255,255,255,0.55)" }}>{l.label}</Link>
+              <Link
+                key={l.href}
+                to={l.href}
+                className="block text-sm py-1.5 transition-colors hover:text-white"
+                style={{ color: "rgba(255,255,255,0.55)" }}
+              >
+                {l.label}
+              </Link>
             ))}
           </div>
+
+          {/* Company links */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-4" style={{ color: "rgba(255,255,255,0.35)" }}>Company</p>
-            {["About Us", "Accreditation", "Partners", "Contact"].map((item) => (
-              <span key={item} className="block text-sm py-1.5 cursor-pointer" style={{ color: "rgba(255,255,255,0.55)" }}>{item}</span>
-            ))}
+            <p
+              className="text-xs font-semibold uppercase tracking-wider mb-4"
+              style={{ color: "rgba(255,255,255,0.35)" }}
+            >
+              Company
+            </p>
+            {COMPANY_LINKS.map((item) =>
+              item.href ? (
+                <Link
+                  key={item.label}
+                  to={item.href}
+                  className="block text-sm py-1.5 transition-colors hover:text-white"
+                  style={{ color: "rgba(255,255,255,0.55)" }}
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <button
+                  key={item.label}
+                  onClick={() => setShowContactModal(true)}
+                  className="block w-full text-left text-sm py-1.5 transition-colors hover:text-white"
+                  style={{
+                    color: "rgba(255,255,255,0.55)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: "6px 0",
+                  }}
+                >
+                  {item.label}
+                </button>
+              )
+            )}
           </div>
         </div>
-        <div className="border-t px-6 py-4 text-center text-xs" style={{ borderColor: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.3)" }}>
+
+        {/* Bottom bar */}
+        <div
+          className="border-t px-6 py-4 text-center text-xs"
+          style={{
+            borderColor: "rgba(255,255,255,0.08)",
+            color: "rgba(255,255,255,0.3)",
+          }}
+        >
           © 2026 River Dental. All rights reserved. · CE credits through accredited partners.
         </div>
       </footer>
