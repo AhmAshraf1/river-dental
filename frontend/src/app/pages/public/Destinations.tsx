@@ -1,26 +1,15 @@
 import { Section } from "../../components/ui/Section";
 import { FadeIn } from "../../components/ui/FadeIn";
-import { Shield, Users } from "lucide-react";
-// import React from "react";
 
-// const Label = ({ children }: { children: React.ReactNode }) => (
-//   <div style={{
-//     display: "inline-flex", alignItems: "center",
-//     padding: "5px 12px", borderRadius: 100,
-//     background: "#EEF2FF", border: "1px solid #C7D2FE",
-//     fontSize: 12, fontWeight: 600, color: "#1A3A6B", marginBottom: 16,
-//   }}>{children}</div>
-// );
+export const destinations = [
+  { country: "Egypt", city: "Cairo", flag: "🇪🇬", focus: "High Volume Implantology", desc: "Our primary clinical training hub offering comprehensive dental education for both individual dentists and groups. Access to the latest facilities and expert supervision from leading dental specialists. ADA CE Certification - All programs accredited. Our Primary Hub - Dedicated clinical infrastructure. All Specialities Available - Complete clinical program portfolio. Flexible Options - Individual or group training at your convenience.", img: "https://images.unsplash.com/photo-1667765460178-db9eae077f00?q=80&w=800", programs: ["Implant Immersion", "Perio Certification"] },
+  { country: "Brazil", city: "Rio de Janeiro", flag: "🇧🇷", focus: "Advanced Esthetics & Zygomatics", desc: "Access to vibrant clinical community with state-of-the-art training infrastructure and renowned specialists.", img: "https://images.unsplash.com/photo-1700677866571-43199bcbc593?q=80&w=1930&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D", programs: ["Full-Arch Rehabilitation", "Sinus Lift Intensive", "Implant Immersion"] },
+  { country: "Turkey", city: "Istanbul", flag: "🇹🇷", focus: "Sinus Lift & Soft Tissue", desc: "Strategic location bridging continents with modern clinical facilities and expert instructor support.", img: "https://images.unsplash.com/photo-1682599655712-bd7d7dd45699?q=80&w=800", programs: ["Sinus Lift Intensive", "Soft Tissue Management"] },
+  { country: "UAE", city: "Dubai", flag: "🇦🇪", focus: "Digital Dentistry & Planning", desc: "Premium training destination featuring world-class infrastructure and internationally recognized clinical specialists.", img: "https://images.unsplash.com/photo-1689074016328-c5449fb50764?q=80&w=800", programs: ["Digital Workflow Mastery", "Custom Programs"] },
+  { country: "Malaysia", city: "Kuala Lumpur", flag: "🇲🇾", focus: "Digital Dentistry & Planning", desc: "Cutting-edge clinical facilities with multicultural learning environment and experienced dental professionals.", img: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?q=80&w=800", programs: ["Digital Workflow Mastery", "Custom Programs"] },
+];
 
 export function Destinations() {
-  const destinations = [
-    { country: "Egypt", city: "Cairo", flag: "🇪🇬", focus: "High Volume Implantology", desc: "Our primary hub for volume. The regulatory framework allows for extensive patient treatment, making it ideal for foundational immersion weeks.", img: "https://images.unsplash.com/photo-1667765460178-db9eae077f00?q=80&w=800", programs: ["Implant Immersion", "Perio Certification"] },
-    { country: "Morocco", city: "Marrakech", flag: "🇲🇦", focus: "Advanced Esthetics & Zygomatics", desc: "Home to some of the world's finest cosmetic dentists. Focuses on full-arch rehabilitation, zygomatic implants, and advanced bone grafting.", img: "https://images.unsplash.com/photo-1714268752727-2b93526ece94?q=80&w=800", programs: ["Full-Arch Rehabilitation", "Sinus Lift Intensive", "Implant Immersion"] },
-    { country: "Turkey", city: "Istanbul", flag: "🇹🇷", focus: "Sinus Lift & Soft Tissue", desc: "A bridge between Europe and Asia. Our Istanbul facility is state-of-the-art and focuses on sinus lifts and soft tissue management.", img: "https://images.unsplash.com/photo-1682599655712-bd7d7dd45699?q=80&w=800", programs: ["Sinus Lift Intensive", "Soft Tissue Management"] },
-    { country: "UAE", city: "Dubai", flag: "🇦🇪", focus: "Digital Dentistry & Planning", desc: "Our center of excellence for digital workflows. Learn exocad, photogrammetry, and 3D printing in a futuristic clinical setting.", img: "https://images.unsplash.com/photo-1689074016328-c5449fb50764?q=80&w=800", programs: ["Digital Workflow Mastery", "Custom Programs"] },
-    { country: "Malaysia", city: "Kuala Lumpur", flag: "🇲🇾", focus: "Digital Dentistry & Planning", desc: "Our center of excellence for digital workflows. Learn exocad, photogrammetry, and 3D printing in a futuristic clinical setting.", img: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?q=80&w=800", programs: ["Digital Workflow Mastery", "Custom Programs"] },
-  ];
-
   return (
     <div>
       <Section bg="white">
@@ -34,7 +23,7 @@ export function Destinations() {
                 <div style={{ direction: "ltr" }}>
                   <div style={{ borderRadius: 14, overflow: "hidden", boxShadow: "0 12px 40px rgba(0,0,0,0.1)", aspectRatio: "16/9", position: "relative" }}>
                     <img src={dest.img} alt={dest.country} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    <div style={{ position: "absolute", top: 14, left: 14, background: "white", borderRadius: 8, padding: "6px 14px", display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "#111827", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}>
+                    <div style={{ position: "absolute", top: 14, left: 14, background: "white", borderRadius: 8, padding: "6px 14px", display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "#111827", boxShadow: "0 2px 8px rgb(0,0,0,0.1)" }}>
                       <span style={{ fontSize: 18 }}>{dest.flag}</span> {dest.city}
                     </div>
                   </div>
@@ -59,15 +48,6 @@ export function Destinations() {
                           border: "1px solid #C7D2FE",
                         }}>{p}</span>
                       ))}
-                    </div>
-                  </div>
-
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "#F9FAFB", borderRadius: 8, border: "1px solid #E5E7EB", fontSize: 13, color: "#374151" }}>
-                      <Shield size={15} color="#1A3A6B" /> Regulated Facility
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "#F9FAFB", borderRadius: 8, border: "1px solid #E5E7EB", fontSize: 13, color: "#374151" }}>
-                      <Users size={15} color="#1A3A6B" /> University Affiliated
                     </div>
                   </div>
                 </div>
