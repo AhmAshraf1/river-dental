@@ -38,7 +38,7 @@ export function Destinations() {
                   <p style={{ fontSize: 15, color: "#6B7280", lineHeight: 1.75, marginBottom: 24 }}>{dest.desc}</p>
 
                   {/* Programs offered */}
-                  <div style={{ marginBottom: 24 }}>
+                  {/* <div style={{ marginBottom: 24 }}>
                     <div style={{ fontSize: 11, fontWeight: 700, color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Programs Available</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                       {dest.programs.map(p => (
@@ -49,7 +49,7 @@ export function Destinations() {
                         }}>{p}</span>
                       ))}
                     </div>
-                  </div>
+                  </div> */}
                 </div>
               </div>
             </FadeIn>
