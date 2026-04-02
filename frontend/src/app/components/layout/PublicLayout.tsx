@@ -139,13 +139,13 @@ export function PublicLayout() {
           <div className="hidden md:flex items-center gap-2">
             {user ? (
               <>
-              /* ── Logged-in: Go to Portal ── */
+              {/* ── Logged-in: Go to Portal ── */}
               <Link
                 to={portalHref}
                 className="text-sm px-5 py-2.5 rounded-xl font-semibold transition-all hover:opacity-90 active:scale-95"
-                style={{ background: "#1A3A6B", color: "white" }}
+                style={{ borderColor: "#1A3A6B", color: "4B5563" }}
               >
-                Go to Portal →
+                Go to Portal
               </Link>
               <button
               onClick={() => navigate("/apply")}
@@ -161,7 +161,7 @@ export function PublicLayout() {
                 <Link
                   to="/login"
                   className="text-sm px-4 py-2 rounded-lg hover:bg-gray-50 transition-all"
-                  style={{ color: "#4B5563", fontWeight: 500 }}
+                  style={{ color: "#4B5563", fontWeight: 500, borderColor:"1A3A6B" }}
                 >
                   Sign In
                 </Link>
