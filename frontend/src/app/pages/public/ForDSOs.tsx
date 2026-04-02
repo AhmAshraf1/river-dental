@@ -107,8 +107,8 @@ export default function ForDSOs() {
           </div>
           <div className="bg-white rounded-2xl border overflow-hidden shadow-sm" style={{ borderColor: "#E8EAED" }}>
             <div className="p-5 border-b flex items-center justify-between" style={{ borderColor: "#E8EAED", background: "#0C1B33" }}>
-              <p className="text-white text-sm font-semibold">Bright Smile Group — Associate Tracker</p>
-              <span className="text-xs px-3 py-1 rounded-full" style={{ background: "#EEF2FF", color: "#1A3A6B" }}>Mock Data</span>
+              <p className="text-white text-sm font-semibold">DSO Name — Associate Tracker</p>
+              <span className="text-sm px-3 py-2.5 rounded-full" style={{ background: "#EEF2FF", color: "#1A3A6B" }}>Mock Data</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
