@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import { Menu, X, Facebook, Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
 import ContactFormModal from "../../pages/public/Contact";
 import {TiktokIcon, XLogoIcon} from "./SocialIcons"
+import { useAuth } from "../../../context/AuthContext"
 
 const NAV_LINKS = [
   { label: "For Dentists", href: "/for-dentists" },
@@ -11,6 +12,13 @@ const NAV_LINKS = [
   // { label: "Suppliers", href: "/suppliers"},
   // { label: "About", href: "/about" },
 ];
+
+const ROLE_HOME: Record<string, string> = {
+  admin:   "/admin",
+  dentist: "/dentist",
+  dso:     "/dso",
+  clinic:  "/clinic",
+};
 
 const SOCIAL_LINKS = [
   {
@@ -38,7 +46,7 @@ const SOCIAL_LINKS = [
     id: "twitter",
     Icon: XLogoIcon,
     href: "https://x.com/river_dent_edu",
-    hoverColor: "#FFFFFF",
+    hoverColor: "#000000",
     label: "X (Twitter)",
   },
   {
@@ -62,7 +70,7 @@ export function PublicLayout() {
   const [scrolled, setScrolled] = useState(false);
   const [hoveredSocial,     setHoveredSocial    ] = useState<string | null>(null);
   const [showContactModal,  setShowContactModal ] = useState(false);
-  
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -71,6 +79,8 @@ export function PublicLayout() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const portalHref = user ? (ROLE_HOME[user.role] ?? "/") : "/login";
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "#FFFFFF" }}>
@@ -127,23 +137,42 @@ export function PublicLayout() {
           </nav>
 
           <div className="hidden md:flex items-center gap-2">
-            <Link to="/login" className="text-sm px-4 py-2 rounded-lg hover:bg-gray-50 transition-all" style={{ color: "#4B5563", fontWeight: 500 }}>
-              Sign In
-            </Link>
-            <button
-              onClick={() => navigate("/apply")}
-              className="text-sm px-5 py-2.5 rounded-xl font-semibold transition-all hover:opacity-90 active:scale-95"
-              style={{ background: "#1A3A6B", color: "white" }}
-            >
-              Apply Now
-            </button>
+            {user ? (
+              /* ── Logged-in: Go to Portal ── */
+              <Link
+                to={portalHref}
+                className="text-sm px-5 py-2.5 rounded-xl font-semibold transition-all hover:opacity-90 active:scale-95"
+                style={{ background: "#1A3A6B", color: "white" }}
+              >
+                Go to Portal →
+              </Link>
+            ) : (
+              /* ── Logged-out: Sign In + Apply Now ── */
+              <>
+                <Link
+                  to="/login"
+                  className="text-sm px-4 py-2 rounded-lg hover:bg-gray-50 transition-all"
+                  style={{ color: "#4B5563", fontWeight: 500 }}
+                >
+                  Sign In
+                </Link>
+                <button
+                  onClick={() => navigate("/apply")}
+                  className="text-sm px-5 py-2.5 rounded-xl font-semibold transition-all hover:opacity-90 active:scale-95"
+                  style={{ background: "#1A3A6B", color: "white" }}
+                >
+                  Apply Now
+                </button>
+              </>
+            )}
           </div>
 
           <button className="md:hidden p-2" onClick={() => setMobileOpen(!mobileOpen)} style={{ color: "#0A1628" }}>
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
-
+        
+        {/* Mobile Menu */}
         {mobileOpen && (
           <div className="md:hidden border-t px-6 py-5 flex flex-col gap-1 bg-white" style={{ borderColor: "#EAECF0" }}>
             {NAV_LINKS.map((l) => (
@@ -152,8 +181,35 @@ export function PublicLayout() {
               </Link>
             ))}
             <div className="flex flex-col gap-2 pt-3 mt-2 border-t" style={{ borderColor: "#EAECF0" }}>
-              <Link to="/login" className="text-sm py-2 px-3 rounded-lg text-center border" style={{ color: "#4B5563", borderColor: "#E5E7EB" }} onClick={() => setMobileOpen(false)}>Sign In</Link>
-              <Link to="/apply" className="text-sm px-5 py-2.5 rounded-xl font-semibold text-center" style={{ background: "#1A3A6B", color: "white" }} onClick={() => setMobileOpen(false)}>Apply Now</Link>
+              {user ? (
+                <Link
+                  to={portalHref}
+                  className="text-sm px-5 py-2.5 rounded-xl font-semibold text-center"
+                  style={{ background: "#1A3A6B", color: "white" }}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Go to Portal →
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    className="text-sm py-2 px-3 rounded-lg text-center border"
+                    style={{ color: "#4B5563", borderColor: "#E5E7EB" }}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/apply"
+                    className="text-sm px-5 py-2.5 rounded-xl font-semibold text-center"
+                    style={{ background: "#1A3A6B", color: "white" }}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    Apply Now
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}
