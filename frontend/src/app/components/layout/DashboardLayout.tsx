@@ -114,7 +114,6 @@ export function DashboardLayout({ role }: Props) {
         {/* Role badge */}
         <div className="mx-4 mt-4 mb-2 px-3 py-2 rounded-xl" style={{ background: `${roleColor}10`, border: `1px solid ${roleColor}20` }}>
           <p className="text-xs font-semibold" style={{ color: roleColor }}>{ROLE_LABELS[role]}</p>
-          {/* FIX 2: use displayName */}
           <p className="text-xs mt-0.5 truncate" style={{ color: "#6B7280" }}>{displayName}</p>
         </div>
 
@@ -159,7 +158,7 @@ export function DashboardLayout({ role }: Props) {
           <button
             onClick={async () => { await logout(); navigate("/login"); }}
             className="flex items-center gap-2 text-xs w-full px-3 py-2 rounded-xl transition-all hover:bg-red-50"
-            style={{ color: "#9CA3AF" }}
+            style={{ color: "white", background:"#1A3A6B" }}
           >
             <LogOut size={13} />
             Sign Out
@@ -200,7 +199,7 @@ export function DashboardLayout({ role }: Props) {
             <Link
               to="/"
               className="text-xs px-3 py-1.5 rounded-xl border transition-all hover:bg-gray-50"
-              style={{ color: "#6B7280", borderColor: "#E5E7EB" }}
+              style={{ color: "white", borderColor: "#1A3A6B" }}
             >
               Home
             </Link>
