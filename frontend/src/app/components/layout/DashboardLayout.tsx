@@ -199,7 +199,7 @@ export function DashboardLayout({ role }: Props) {
             <Link
               to="/"
               className="text-xs px-3 py-1.5 rounded-xl border transition-all hover:bg-gray-50"
-              style={{ color: "white", borderColor: "#1A3A6B" }}
+              style={{ color: "white", background: "#1A3A6B" }}
             >
               Home
             </Link>
