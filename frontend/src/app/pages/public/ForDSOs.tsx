@@ -108,7 +108,7 @@ export default function ForDSOs() {
           <div className="bg-white rounded-2xl border overflow-hidden shadow-sm" style={{ borderColor: "#E8EAED" }}>
             <div className="p-5 border-b flex items-center justify-between" style={{ borderColor: "#E8EAED", background: "#0C1B33" }}>
               <p className="text-white text-sm font-semibold">Bright Smile Group — Associate Tracker</p>
-              <span className="text-xs px-3 py-1 rounded-full" style={{ background: "#EEF2FF", color: "#1A3A6B" }}>Live Demo</span>
+              <span className="text-xs px-3 py-1 rounded-full" style={{ background: "#EEF2FF", color: "#1A3A6B" }}>Mock Data</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -121,10 +121,10 @@ export default function ForDSOs() {
                 </thead>
                 <tbody>
                   {[
-                    { name: "Dr. Alex Rivera", prog: "Implant Placement", dest: "Medellín", dates: "Jan 20–23", cases: 8,   status: "Certified", color: "#16A34A" },
-                    { name: "Dr. Priya Nair",  prog: "Implant Placement", dest: "Medellín", dates: "Jan 20–23", cases: 7,   status: "Certified", color: "#16A34A" },
-                    { name: "Dr. Sarah Chen",  prog: "Full Arch Rehab",   dest: "Monterrey", dates: "Mar 10–14", cases: "—", status: "Booked",    color: "#C9A84C" },
-                    { name: "Dr. Kevin Park",  prog: "Full Arch Rehab",   dest: "Monterrey", dates: "Mar 10–14", cases: "—", status: "Booked",    color: "#C9A84C" },
+                    { name: "Dr. ", prog: "", dest: "Dubai", dates: "Jan 20–23", cases: "—",   status: "Certified", color: "#16A34A" },
+                   // { name: "Dr. Priya Nair",  prog: "Implant Placement", dest: "Medellín", dates: "Jan 20–23", cases: 7,   status: "Certified", color: "#16A34A" },
+                   // { name: "Dr. Sarah Chen",  prog: "Full Arch Rehab",   dest: "Monterrey", dates: "Mar 10–14", cases: "—", status: "Booked",    color: "#C9A84C" },
+                    { name: "Dr. ",  prog: "",   dest: "Cairo", dates: "Mar 10–14", cases: "—", status: "Booked",    color: "#C9A84C" },
                   ].map((row) => (
                     <tr key={row.name} className="border-t" style={{ borderColor: "#F3F4F6" }}>
                       <td className="px-5 py-3.5 font-medium" style={{ color: "#0C1B33" }}>{row.name}</td>
