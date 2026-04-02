@@ -143,7 +143,7 @@ export function PublicLayout() {
               <Link
                 to={portalHref}
                 className="text-sm px-5 py-2.5 rounded-xl font-semibold transition-all hover:opacity-90 active:scale-95"
-                style={{ borderColor: "#1A3A6B", color: "4B5563" }}
+                style={{ background: "#EEF2FF", color: "4B5563" }}
               >
                 Go to Portal
               </Link>
