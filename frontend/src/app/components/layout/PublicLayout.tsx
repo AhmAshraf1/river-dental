@@ -138,6 +138,7 @@ export function PublicLayout() {
 
           <div className="hidden md:flex items-center gap-2">
             {user ? (
+              <>
               /* ── Logged-in: Go to Portal ── */
               <Link
                 to={portalHref}
@@ -146,6 +147,14 @@ export function PublicLayout() {
               >
                 Go to Portal →
               </Link>
+              <button
+              onClick={() => navigate("/apply")}
+              className="text-sm px-5 py-2.5 rounded-xl font-semibold transition-all hover:opacity-90 active:scale-95"
+              style={{ background: "#1A3A6B", color: "white" }}
+            >
+              Apply Now
+            </button>
+            </>
             ) : (
               /* ── Logged-out: Sign In + Apply Now ── */
               <>
