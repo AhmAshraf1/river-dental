@@ -343,7 +343,8 @@ export default function Home() {
               <p className="text-2xl mb-1">{d.flag}</p>
               <p className="text-white font-bold text-base" style={{ letterSpacing: "-0.02em" }}>{d.city}</p>
               <p className="text-xs mt-0.5" style={{ color: "white" }}>
-                {d.country} · {d.programs.length} Program{d.programs.length > 1 ? "s" : ""}
+              {d.country}
+              {/* {d.country} · {d.programs.length} Program{d.programs.length > 1 ? "s" : ""} */}
               </p>
             </div>
 
