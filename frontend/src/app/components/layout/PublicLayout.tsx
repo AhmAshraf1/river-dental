@@ -197,7 +197,7 @@ export function PublicLayout() {
                   style={{ background: "#1A3A6B", color: "white" }}
                   onClick={() => setMobileOpen(false)}
                 >
-                  Go to Portal →
+                  Go to Portal
                 </Link>
               ) : (
                 <>

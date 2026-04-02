@@ -157,7 +157,7 @@ export function DashboardLayout({ role }: Props) {
           </div>
           <button
             onClick={async () => { await logout(); navigate("/login"); }}
-            className="flex items-center gap-2 text-xs w-full px-3 py-2 rounded-xl transition-all hover:bg-red-50"
+            className="flex items-center gap-2 text-sm w-full px-5 py-2.5 rounded-xl transition-all hover:bg-red-50"
             style={{ color: "white", background:"#1A3A6B" }}
           >
             <LogOut size={13} />
@@ -198,7 +198,7 @@ export function DashboardLayout({ role }: Props) {
           <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="text-xs px-3 py-1.5 rounded-xl border transition-all hover:bg-gray-50"
+              className="text-sm px-5 py-2.5 rounded-xl font-semibold border transition-all hover:bg-gray-50"
               style={{ color: "white", background: "#1A3A6B" }}
             >
               Home
