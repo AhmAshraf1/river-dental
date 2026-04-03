@@ -1,37 +1,46 @@
 import { useState } from "react";
-import { CheckCircle2, Clock, AlertTriangle, DollarSign } from "lucide-react";
-import { COMMISSIONS, REPS } from "../../data/mockData";
+import { useApi, apiCall } from "../../../hooks/useApi";
 
 const STATUS_STYLES: Record<string, { bg: string; text: string }> = {
-  "Approved": { bg: "#16A34A15", text: "#16A34A" },
-  "Pending": { bg: "#FEF3C7", text: "#D97706" },
-  "Held — Refund Review": { bg: "#FEF2F2", text: "#DC2626" },
+  approved:             { bg: "#16A34A15", text: "#16A34A" },
+  pending:              { bg: "#FEF3C7",   text: "#D97706" },
+  held_refund_review:   { bg: "#FEF2F2",   text: "#DC2626" },
 };
 
 export default function AdminCommissions() {
-  const [statuses, setStatuses] = useState<Record<string, string>>({});
-  const [activeTab, setActiveTab] = useState<"commissions" | "reps">("commissions");
+  const [activeTab,  setActiveTab ] = useState<"commissions" | "reps">("commissions");
+  const [processing, setProcessing] = useState<string | null>(null);
 
-  const getStatus = (c: typeof COMMISSIONS[0]) => statuses[c.id] ?? c.status;
+  const { data: commissions, loading: cl, refetch: refetchC } = useApi<any[]>("/admin/commissions");
+  const { data: reps,        loading: rl                     } = useApi<any[]>("/admin/reps");
 
-  const totalPending = COMMISSIONS.filter((c) => (statuses[c.id] ?? c.status) === "Pending").reduce((s, c) => s + c.commissionAmount, 0);
-  const totalApproved = COMMISSIONS.filter((c) => (statuses[c.id] ?? c.status) === "Approved").reduce((s, c) => s + c.commissionAmount, 0);
+  const changeStatus = async (id: string, status: string) => {
+    setProcessing(id);
+    const res = await apiCall("PUT", `/admin/commissions/${id}/status`, { status });
+    if (res.ok) refetchC();
+    setProcessing(null);
+  };
+
+  const loading = cl || rl;
+  if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading commissions…</div>;
+
+  const totalAll      = (commissions ?? []).reduce((s, c) => s + (c.amount ?? 0), 0);
+  const totalApproved = (commissions ?? []).filter(c => c.status === "approved").reduce((s, c) => s + (c.amount ?? 0), 0);
+  const totalPending  = (commissions ?? []).filter(c => c.status === "pending").reduce((s, c) => s + (c.amount ?? 0), 0);
 
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-6">
         <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Commission Tracker</h2>
-        <p className="text-sm" style={{ color: "#9CA3AF" }}>
-          Track rep commissions manually. Assign status: Pending, Approved, or Held.
-        </p>
+        <p className="text-sm" style={{ color: "#9CA3AF" }}>Track rep commissions and manage approval status.</p>
       </div>
 
       {/* Summary */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
-          { label: "Total Commissions", val: `$${COMMISSIONS.reduce((s, c) => s + c.commissionAmount, 0).toLocaleString()}`, color: "#0C1B33" },
-          { label: "Approved / Paid", val: `$${totalApproved.toLocaleString()}`, color: "#16A34A" },
-          { label: "Pending Approval", val: `$${totalPending.toLocaleString()}`, color: "#D97706" },
+          { label: "Total Commissions", val: `$${totalAll.toLocaleString()}`,      color: "#0C1B33" },
+          { label: "Approved / Paid",   val: `$${totalApproved.toLocaleString()}`, color: "#16A34A" },
+          { label: "Pending Approval",  val: `$${totalPending.toLocaleString()}`,  color: "#D97706" },
         ].map((s) => (
           <div key={s.label} className="bg-white rounded-xl p-4 border" style={{ borderColor: "#E8EAED" }}>
             <p className="text-xs uppercase tracking-wider mb-1 font-semibold" style={{ color: "#9CA3AF" }}>{s.label}</p>
@@ -43,15 +52,12 @@ export default function AdminCommissions() {
       {/* Tabs */}
       <div className="flex border-b mb-5" style={{ borderColor: "#E8EAED" }}>
         {(["commissions", "reps"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setActiveTab(t)}
+          <button key={t} onClick={() => setActiveTab(t)}
             className="px-5 py-3 text-sm font-semibold border-b-2 transition-all capitalize"
             style={{
               borderBottomColor: activeTab === t ? "#C9A84C" : "transparent",
               color: activeTab === t ? "#0C1B33" : "#9CA3AF",
-            }}
-          >
+            }}>
             {t === "commissions" ? "Commission Records" : "Rep Summary"}
           </button>
         ))}
@@ -63,61 +69,50 @@ export default function AdminCommissions() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ background: "#F8F9FB" }}>
-                  {["Rep", "Code", "Dentist/DSO", "Program", "Sale", "Rate", "Commission", "Status", "Actions"].map((h) => (
+                  {["Rep", "Code", "Booking", "Amount", "Status", "Actions"].map((h) => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "#9CA3AF" }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {COMMISSIONS.map((c) => {
-                  const status = getStatus(c);
-                  const ss = STATUS_STYLES[status] ?? { bg: "#F3F4F6", text: "#9CA3AF" };
+                {(commissions ?? []).map((c: any) => {
+                  const ss   = STATUS_STYLES[c.status] ?? { bg: "#F3F4F6", text: "#9CA3AF" };
+                  const busy = processing === c.id;
                   return (
                     <tr key={c.id} className="border-t" style={{ borderColor: "#F3F4F6" }}>
-                      <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>{c.rep}</td>
+                      <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>{c.reps?.name ?? "—"}</td>
                       <td className="px-4 py-3.5">
-                        <span className="text-xs px-2 py-0.5 rounded font-mono" style={{ background: "#F3F4F6", color: "#6B7280" }}>{c.repCode}</span>
+                        <span className="text-xs px-2 py-0.5 rounded font-mono" style={{ background: "#F3F4F6", color: "#6B7280" }}>{c.reps?.code ?? "—"}</span>
                       </td>
-                      <td className="px-4 py-3.5 text-xs max-w-32 truncate" style={{ color: "#6B7280" }}>{c.dentist}</td>
-                      <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{c.program}</td>
-                      <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>${c.saleAmount.toLocaleString()}</td>
-                      <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{c.commissionPct}%</td>
-                      <td className="px-4 py-3.5 font-bold" style={{ color: "#C9A84C" }}>${c.commissionAmount}</td>
+                      <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{c.bookings?.id?.slice(0, 8).toUpperCase() ?? "—"}</td>
+                      <td className="px-4 py-3.5 font-bold" style={{ color: "#C9A84C" }}>${(c.amount ?? 0).toLocaleString()}</td>
                       <td className="px-4 py-3.5">
                         <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ background: ss.bg, color: ss.text }}>
-                          {status}
+                          {c.status?.replace(/_/g, " ")}
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        <div className="flex gap-1">
-                          {status === "Pending" && (
-                            <button
-                              onClick={() => setStatuses((p) => ({ ...p, [c.id]: "Approved" }))}
-                              className="text-xs px-2.5 py-1 rounded-lg font-semibold"
-                              style={{ background: "#16A34A15", color: "#16A34A" }}
-                            >
-                              Approve
-                            </button>
-                          )}
-                          {status === "Approved" && (
-                            <button
-                              onClick={() => setStatuses((p) => ({ ...p, [c.id]: "Pending" }))}
-                              className="text-xs px-2.5 py-1 rounded-lg font-semibold"
-                              style={{ background: "#FEF3C7", color: "#D97706" }}
-                            >
-                              Revert
-                            </button>
-                          )}
-                          {status === "Held — Refund Review" && (
-                            <button
-                              onClick={() => setStatuses((p) => ({ ...p, [c.id]: "Approved" }))}
-                              className="text-xs px-2.5 py-1 rounded-lg font-semibold"
-                              style={{ background: "#EFF6FF", color: "#2563EB" }}
-                            >
-                              Release
-                            </button>
-                          )}
-                        </div>
+                        {c.status === "pending" && (
+                          <button disabled={busy} onClick={() => changeStatus(c.id, "approved")}
+                            className="text-xs px-2.5 py-1 rounded-lg font-semibold"
+                            style={{ background: "#16A34A15", color: "#16A34A" }}>
+                            {busy ? "…" : "Approve"}
+                          </button>
+                        )}
+                        {c.status === "approved" && (
+                          <button disabled={busy} onClick={() => changeStatus(c.id, "pending")}
+                            className="text-xs px-2.5 py-1 rounded-lg font-semibold"
+                            style={{ background: "#FEF3C7", color: "#D97706" }}>
+                            {busy ? "…" : "Revert"}
+                          </button>
+                        )}
+                        {c.status === "held_refund_review" && (
+                          <button disabled={busy} onClick={() => changeStatus(c.id, "approved")}
+                            className="text-xs px-2.5 py-1 rounded-lg font-semibold"
+                            style={{ background: "#EFF6FF", color: "#2563EB" }}>
+                            {busy ? "…" : "Release"}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -130,32 +125,26 @@ export default function AdminCommissions() {
 
       {activeTab === "reps" && (
         <div className="space-y-4">
-          {REPS.map((r) => (
+          {(reps ?? []).map((r: any) => (
             <div key={r.id} className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold" style={{ background: "#C9A84C20", color: "#C9A84C" }}>
-                    {r.name.split(" ").map((n) => n[0]).join("")}
+                  <div className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold"
+                    style={{ background: "#C9A84C20", color: "#C9A84C" }}>
+                    {r.name?.split(" ").map((n: string) => n[0]).join("") ?? "?"}
                   </div>
                   <div>
                     <p className="font-bold" style={{ color: "#0C1B33" }}>{r.name}</p>
                     <p className="text-xs" style={{ color: "#9CA3AF" }}>{r.email}</p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-xs font-mono px-2 py-1 rounded" style={{ background: "#F3F4F6", color: "#6B7280" }}>{r.code}</span>
-                  <span className="ml-2 text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: r.status === "Active" ? "#16A34A15" : "#C9A84C20", color: r.status === "Active" ? "#16A34A" : "#C9A84C" }}>
-                    {r.status}
-                  </span>
-                </div>
+                <span className="text-xs font-mono px-2 py-1 rounded" style={{ background: "#F3F4F6", color: "#6B7280" }}>{r.code}</span>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {[
-                  { label: "Leads", val: r.leads, color: "#0E7490" },
-                  { label: "Conversions", val: r.conversions, color: "#16A34A" },
-                  { label: "Rate", val: `${r.commission * 100}%`, color: "#7C3AED" },
-                  { label: "Total Earned", val: `$${r.earned.toLocaleString()}`, color: "#C9A84C" },
-                  { label: "Pending", val: `$${r.pending.toLocaleString()}`, color: r.pending > 0 ? "#D97706" : "#9CA3AF" },
+                  { label: "Commission Rate", val: `${((r.commission_rate ?? 0) * 100).toFixed(0)}%`, color: "#7C3AED" },
+                  { label: "Leads",           val: r.leads_count ?? 0,                                 color: "#0E7490" },
+                  { label: "Created",         val: r.created_at ? new Date(r.created_at).toLocaleDateString() : "—", color: "#9CA3AF" },
                 ].map((s) => (
                   <div key={s.label} className="p-3 rounded-xl border text-center" style={{ background: "#F8F9FB", borderColor: "#F3F4F6" }}>
                     <p className="text-xs mb-1" style={{ color: "#9CA3AF" }}>{s.label}</p>
