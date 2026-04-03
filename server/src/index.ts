@@ -17,20 +17,19 @@ import { caseLogsRouter }         from "./routes/caseLogs";
 import { refundsRouter }          from "./routes/refunds";
 import certificateRoutes          from "./routes/certificates";
 import { publicLimiter, authLimiter, apiLimiter } from "./middleware/rateLimiter";
-import { sanitizeBody }   from "./middleware/sanitize";
-import { errorHandler }   from "./middleware/errorHandler";
+import { sanitizeBody }           from "./middleware/sanitize";
+import { errorHandler }           from "./middleware/errorHandler";
 
 dotenv.config();
 
 const app  = express();
 const PORT = process.env.PORT ?? 3001;
 
-// ── 1. CORS — locked to the exact frontend origin ──────────────────────────
+// ── 1. CORS ─────────────────────────────────────────────────────────────────
 const allowedOrigin = process.env.CLIENT_URL ?? "http://localhost:5173";
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow no-origin requests (Postman, Railway health checks, curl)
     if (!origin) return callback(null, true);
     if (origin === allowedOrigin) return callback(null, true);
     callback(new Error(`CORS: origin '${origin}' not allowed`));
@@ -40,19 +39,17 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization"],
 }));
 
-// ── 2. Logging ──────────────────────────────────────────────────────────────
-// "combined" → Apache-style logs captured by Railway
-// Use "dev" locally for coloured output
+// ── 2. Logging ───────────────────────────────────────────────────────────────
 const logFormat = process.env.NODE_ENV === "production" ? "combined" : "dev";
 app.use(morgan(logFormat));
 
-// ── 3. Body parsing ─────────────────────────────────────────────────────────
-app.use(express.json({ limit: "50kb" }));   // reject suspiciously large bodies
+// ── 3. Body parsing ──────────────────────────────────────────────────────────
+app.use(express.json({ limit: "50kb" }));
 
-// ── 4. Input sanitization (runs before every route) ─────────────────────────
+// ── 4. Input sanitization ────────────────────────────────────────────────────
 app.use(sanitizeBody);
 
-// ── 5. Routes with rate limiters ────────────────────────────────────────────
+// ── 5. Routes ────────────────────────────────────────────────────────────────
 
 // Public — strict limiter
 app.use("/health",            publicLimiter, healthRouter);
@@ -62,21 +59,26 @@ app.use("/applications",      publicLimiter, applicationsRouter);
 app.use("/dso-consultations", publicLimiter, dsoConsultationsRouter);
 app.use("/contact",           publicLimiter, contactRouter);
 
-// Auth — strictest limiter (brute-force protection)
+// Auth — strictest limiter
 app.use("/auth", authLimiter, authRouter);
 
-// Protected — generous limiter (JWT required inside each router)
-app.use("/admin", apiLimiter, adminRouter);
+// Protected — JWT required inside each router
+app.use("/admin",        apiLimiter, adminRouter);
+app.use("/bookings",     apiLimiter, bookingsRouter);
+app.use("/dso",          apiLimiter, dsoRouter);
+app.use("/case-logs",    apiLimiter, caseLogsRouter);
+app.use("/refunds",      apiLimiter, refundsRouter);
+app.use("/certificates", apiLimiter, certificateRoutes);
 
 // ── 6. 404 fallback ──────────────────────────────────────────────────────────
 app.use((_req, res) => {
   res.status(404).json({ error: "Route not found", code: "NOT_FOUND" });
 });
 
-// ── 7. Centralised error handler (must be last) ──────────────────────────────
+// ── 7. Centralised error handler ─────────────────────────────────────────────
 app.use(errorHandler);
 
-app.listen(Number(PORT), '0.0.0.0' , () => {
+app.listen(Number(PORT), "0.0.0.0", () => {
   console.log(`✅  River Dental API [${process.env.NODE_ENV ?? "development"}]`);
   console.log(`    http://localhost:${PORT}/health`);
 });
