@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Download } from "lucide-react";
+import { Download, AlertCircle } from "lucide-react";
 import { useApi } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
 
@@ -21,8 +21,8 @@ export default function DSODashboard() {
   const [tab,     setTab    ] = useState("Overview");
   const [certMap, setCertMap] = useState<CertMap>({});
 
-  const { data: profile, loading: profileLoading } = useApi<any>("/dso/profile");
-  const { data: cohorts, loading: cohortsLoading } = useApi<any[]>("/dso/cohorts");
+  const { data: profile, loading: profileLoading, error: profileError } = useApi<any>("/dso/profile");
+  const { data: cohorts, loading: cohortsLoading, error: cohortsError } = useApi<any[]>("/dso/cohorts");
 
   // Fetch cert IDs when Completions tab opens
   useEffect(() => {
@@ -61,8 +61,30 @@ export default function DSODashboard() {
 
   const loading = profileLoading || cohortsLoading;
 
-  if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading DSO portal…</div>;
-  if (!profile || !cohorts) return <div className="p-10 text-center text-sm" style={{ color: "#DC2626" }}>Could not load DSO data. Please refresh.</div>;
+  if (loading) return (
+    <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>
+      Loading DSO portal…
+    </div>
+  );
+  
+  if (!profile || !cohorts) return (
+    <div className="max-w-md mx-auto mt-20 p-6 rounded-2xl border text-center"
+      style={{ borderColor: "#FECACA", background: "#FEF2F2" }}>
+      <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
+        style={{ background: "#FEE2E2" }}>
+        <AlertCircle size={22} style={{ color: "#DC2626" }} />
+      </div>
+      <p className="font-semibold mb-1" style={{ color: "#0C1B33" }}>DSO profile not found</p>
+      <p className="text-sm mb-4" style={{ color: "#6B7280" }}>
+        {profileError === "404"
+          ? "No DSO organisation is linked to this account. Contact the admin team to set one up."
+          : "Could not connect to the server. Please check your connection and try again."}
+      </p>
+      <p className="text-xs font-mono p-2 rounded-lg" style={{ background: "#FEE2E2", color: "#DC2626" }}>
+        {profileError ?? cohortsError ?? "No DSO record linked to this account"}
+      </p>
+    </div>
+  );
 
   const allAssociates = cohorts.flatMap((c) => c.associates);
   const booked    = allAssociates.filter((a: any) => a.status === "Booked" || a.status === "Pending").length;

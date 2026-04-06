@@ -69,8 +69,30 @@ export default function DentistDashboard() {
     await apiCall("PUT", `/bookings/${bookingId}/checklist/${itemId}`, { is_done: done });
   };
 
-  if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading your portal…</div>;
-  if (error || !booking) return <div className="p-10 text-center text-sm" style={{ color: "#DC2626" }}>Could not load booking data. Please refresh.</div>;
+  if (loading) return (
+    <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>
+      Loading your portal…
+    </div>
+  );
+  
+  if (error || !booking) return (
+    <div className="max-w-md mx-auto mt-20 p-6 rounded-2xl border text-center"
+      style={{ borderColor: "#FECACA", background: "#FEF2F2" }}>
+      <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
+        style={{ background: "#FEE2E2" }}>
+        <AlertCircle size={22} style={{ color: "#DC2626" }} />
+      </div>
+      <p className="font-semibold mb-1" style={{ color: "#0C1B33" }}>No booking found</p>
+      <p className="text-sm mb-4" style={{ color: "#6B7280" }}>
+        {error === "404"
+          ? "Your account doesn't have an active booking yet. Please contact the admin team."
+          : "Could not connect to the server. Please check your connection and try again."}
+      </p>
+      <p className="text-xs font-mono p-2 rounded-lg" style={{ background: "#FEE2E2", color: "#DC2626" }}>
+        {error ?? "No active booking on this account"}
+      </p>
+    </div>
+  );
 
   const prog     = booking.program;
   const payment  = booking.payment;
