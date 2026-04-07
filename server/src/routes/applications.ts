@@ -2,8 +2,39 @@ import { Router } from "express";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
+import { authenticate, AuthRequest } from "../middleware/auth";
+import { requireRole } from "../middleware/requireRole";
 
 export const applicationsRouter = Router();
+
+// GET /applications/me
+// Returns the latest application for the authenticated dentist.
+applicationsRouter.get(
+  "/me",
+  authenticate as any,
+  requireRole("dentist") as any,
+  async (req: AuthRequest, res) => {
+    const { data, error } = await supabase
+      .from("applications")
+      .select("id, status, applied_at")
+      .eq("user_id", req.user!.id)
+      .order("applied_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    if (!data) {
+      res.status(404).json({ error: "No application found" });
+      return;
+    }
+
+    res.json(data);
+  }
+);
 
 // ── Validation schema (mirrors Apply.tsx FormData) ──
 const ApplicationSchema = z.object({
