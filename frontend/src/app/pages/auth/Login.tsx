@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router";
 import { Shield, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.tsx";
+import { isRequired, isValidEmail } from "../../../lib/validation";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -13,6 +14,7 @@ export default function Login() {
   const [showPw,   setShowPw]   = useState(false);
   const [error,    setError]    = useState<string | null>(null);
   const [loading,  setLoading]  = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
   // Show success banner if coming from sign-up
   const justRegistered = searchParams.get("registered") === "true";
@@ -28,6 +30,13 @@ export default function Login() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextErrors: { email?: string; password?: string } = {};
+    if (!isRequired(email)) nextErrors.email = "Email is required.";
+    else if (!isValidEmail(email)) nextErrors.email = "Enter a valid email address.";
+    if (!isRequired(password)) nextErrors.password = "Password is required.";
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
     setLoading(true);
     setError(null);
 
@@ -106,9 +115,10 @@ export default function Login() {
                   style={{ color: "#6B7280" }}>Email Address</label>
                 <input
                   type="email" className={inputClass} style={inputStyle}
-                  value={email} onChange={e => setEmail(e.target.value)}
+                  value={email} onChange={e => { setEmail(e.target.value); if (fieldErrors.email) setFieldErrors(p => ({ ...p, email: undefined })); }}
                   placeholder="you@example.com" required
                 />
+                {fieldErrors.email && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{fieldErrors.email}</p>}
               </div>
 
               {/* Password */}
@@ -120,7 +130,7 @@ export default function Login() {
                     type={showPw ? "text" : "password"}
                     className={inputClass}
                     style={{ ...inputStyle, paddingRight: "44px" }}
-                    value={password} onChange={e => setPassword(e.target.value)}
+                    value={password} onChange={e => { setPassword(e.target.value); if (fieldErrors.password) setFieldErrors(p => ({ ...p, password: undefined })); }}
                     placeholder="••••••••" required
                   />
                   <button type="button" onClick={() => setShowPw(p => !p)}
@@ -129,6 +139,7 @@ export default function Login() {
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
+                {fieldErrors.password && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{fieldErrors.password}</p>}
               </div>
 
               <button

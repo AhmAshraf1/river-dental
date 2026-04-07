@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, ArrowLeft, CheckCircle2, X } from "lucide-react";
+import { isRequired, isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
@@ -35,18 +36,77 @@ interface Props {
 export default function DSOConsultationModal({ onClose }: Props) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<DSOForm>(DSO_INITIAL);
+  const [errors, setErrors] = useState<Partial<Record<keyof DSOForm, string>>>({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting,  setSubmitting]  = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const set = (field: keyof DSOForm, val: string) =>
+  const set = (field: keyof DSOForm, val: string) => {
     setForm(p => ({ ...p, [field]: val }));
+    if (errors[field]) setErrors((p) => ({ ...p, [field]: "" }));
+  };
 
   const inputClass = "w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-all focus:border-[#C9A84C]";
   const inputStyle = { borderColor: "#E8EAED", background: "white", color: "#0C1B33" };
   const labelClass = "block text-sm font-semibold mb-1.5";
   const labelColor = { color: "#374151" };
 
+  const validateStep = (currentStep: number): boolean => {
+    const e: Partial<Record<keyof DSOForm, string>> = {};
+    if (currentStep === 0) {
+      if (!isRequired(form.orgName)) e.orgName = "Organization name is required.";
+      if (!isRequired(form.contactName)) e.contactName = "Contact name is required.";
+      else if (!isValidName(form.contactName)) e.contactName = "Contact name must use letters only.";
+      if (!isRequired(form.contactRole)) e.contactRole = "Contact role is required.";
+      if (!isRequired(form.email)) e.email = "Work email is required.";
+      else if (!isValidEmail(form.email)) e.email = "Enter a valid email address.";
+      if (!isRequired(form.phone)) e.phone = "Phone number is required.";
+      else if (!isValidPhone(form.phone)) e.phone = "Enter a valid phone number.";
+      if (!isRequired(form.locationCount)) e.locationCount = "Number of locations is required.";
+      else if (Number(form.locationCount) <= 0) e.locationCount = "Locations must be greater than 0.";
+    }
+    if (currentStep === 1) {
+      if (!isRequired(form.associateCount)) e.associateCount = "Associate count is required.";
+      if (!isRequired(form.specialtyFocus)) e.specialtyFocus = "Specialty focus is required.";
+      if (!isRequired(form.trainingGoal)) e.trainingGoal = "Training goal is required.";
+      else if (form.trainingGoal.trim().length < 10) e.trainingGoal = "Training goal must be at least 10 characters.";
+    }
+    if (currentStep === 2) {
+      if (!isRequired(form.timeline)) e.timeline = "Timeline is required.";
+      if (!isRequired(form.budget)) e.budget = "Budget is required.";
+      if (!isRequired(form.preferredDestination)) e.preferredDestination = "Preferred destination is required.";
+    }
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const validateAllRequired = (): boolean => {
+    const e: Partial<Record<keyof DSOForm, string>> = {};
+    if (!isRequired(form.orgName)) e.orgName = "Organization name is required.";
+    if (!isRequired(form.contactName)) e.contactName = "Contact name is required.";
+    else if (!isValidName(form.contactName)) e.contactName = "Contact name must use letters only.";
+    if (!isRequired(form.contactRole)) e.contactRole = "Contact role is required.";
+    if (!isRequired(form.email)) e.email = "Work email is required.";
+    else if (!isValidEmail(form.email)) e.email = "Enter a valid email address.";
+    if (!isRequired(form.phone)) e.phone = "Phone number is required.";
+    else if (!isValidPhone(form.phone)) e.phone = "Enter a valid phone number.";
+    if (!isRequired(form.locationCount)) e.locationCount = "Number of locations is required.";
+    else if (Number(form.locationCount) <= 0) e.locationCount = "Locations must be greater than 0.";
+    if (!isRequired(form.associateCount)) e.associateCount = "Associate count is required.";
+    if (!isRequired(form.specialtyFocus)) e.specialtyFocus = "Specialty focus is required.";
+    if (!isRequired(form.trainingGoal)) e.trainingGoal = "Training goal is required.";
+    else if (form.trainingGoal.trim().length < 10) e.trainingGoal = "Training goal must be at least 10 characters.";
+    if (!isRequired(form.timeline)) e.timeline = "Timeline is required.";
+    if (!isRequired(form.budget)) e.budget = "Budget is required.";
+    if (!isRequired(form.preferredDestination)) e.preferredDestination = "Preferred destination is required.";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
   const handleDSOSubmit = async () => {
+    if (!validateAllRequired()) {
+      setStep(0);
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
   
@@ -169,34 +229,40 @@ export default function DSOConsultationModal({ onClose }: Props) {
                 <label className={labelClass} style={labelColor}>Organization Name *</label>
                 <input className={inputClass} style={inputStyle} value={form.orgName}
                   onChange={e => set("orgName", e.target.value)} placeholder="Bright Smile Group" />
+                {errors.orgName && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.orgName}</p>}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={labelClass} style={labelColor}>Your Name *</label>
                   <input className={inputClass} style={inputStyle} value={form.contactName}
                     onChange={e => set("contactName", e.target.value)} placeholder="Full Name" />
+                  {errors.contactName && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.contactName}</p>}
                 </div>
                 <div>
                   <label className={labelClass} style={labelColor}>Your Role *</label>
                   <input className={inputClass} style={inputStyle} value={form.contactRole}
                     onChange={e => set("contactRole", e.target.value)} placeholder="e.g. Chief Clinical Officer" />
+                  {errors.contactRole && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.contactRole}</p>}
                 </div>
               </div>
               <div>
                 <label className={labelClass} style={labelColor}>Work Email *</label>
                 <input type="email" className={inputClass} style={inputStyle} value={form.email}
                   onChange={e => set("email", e.target.value)} placeholder="you@organization.com" />
+                {errors.email && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.email}</p>}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelClass} style={labelColor}>Phone</label>
+                  <label className={labelClass} style={labelColor}>Phone *</label>
                   <input className={inputClass} style={inputStyle} value={form.phone}
                     onChange={e => set("phone", e.target.value)} placeholder="+1 555 000 0000" />
+                  {errors.phone && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.phone}</p>}
                 </div>
                 <div>
-                  <label className={labelClass} style={labelColor}>No. of Locations</label>
+                  <label className={labelClass} style={labelColor}>No. of Locations *</label>
                   <input type="number" min={1} className={inputClass} style={inputStyle} value={form.locationCount}
                     onChange={e => set("locationCount", e.target.value)} placeholder="e.g. 12" />
+                  {errors.locationCount && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.locationCount}</p>}
                 </div>
               </div>
             </>
@@ -212,6 +278,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
                     <OptionBtn key={o} field="associateCount" val={o} label={o} />
                   ))}
                 </div>
+                {errors.associateCount && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.associateCount}</p>}
               </div>
               <div>
                 <label className={labelClass} style={labelColor}>Primary Clinical Specialty Focus *</label>
@@ -220,6 +287,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
                     <OptionBtn key={o} field="specialtyFocus" val={o} label={o} />
                   ))}
                 </div>
+                {errors.specialtyFocus && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.specialtyFocus}</p>}
               </div>
               <div>
                 <label className={labelClass} style={labelColor}>Current Training Setup</label>
@@ -237,6 +305,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
                   onChange={e => set("trainingGoal", e.target.value)}
                   placeholder="e.g. Bring all associates to independent implant placement within 6 months..."
                 />
+                {errors.trainingGoal && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.trainingGoal}</p>}
               </div>
             </>
           )}
@@ -251,6 +320,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
                     <OptionBtn key={o} field="timeline" val={o} label={o} />
                   ))}
                 </div>
+                {errors.timeline && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.timeline}</p>}
               </div>
               <div>
                 <label className={labelClass} style={labelColor}>Estimated Budget per Associate</label>
@@ -259,6 +329,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
                     <OptionBtn key={o} field="budget" val={o} label={o} />
                   ))}
                 </div>
+                {errors.budget && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.budget}</p>}
               </div>
               <div>
                 <label className={labelClass} style={labelColor}>Preferred Destination</label>
@@ -272,6 +343,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
+                {errors.preferredDestination && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.preferredDestination}</p>}
               </div>
               <div>
                 <label className={labelClass} style={labelColor}>Additional Notes</label>
@@ -332,7 +404,10 @@ export default function DSOConsultationModal({ onClose }: Props) {
           ) : <div />}
           {step < DSO_STEPS.length - 1 ? (
             <button
-              onClick={() => setStep(s => s + 1)}
+              onClick={() => {
+                if (!validateStep(step)) return;
+                setStep(s => s + 1);
+              }}
               className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
               style={{ background: "#C9A84C", color: "#0C1B33" }}
             >

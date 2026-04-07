@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router";
 import { Eye, EyeOff, Shield, UserCheck, Building2 } from "lucide-react";
+import { isRequired, isStrongPassword, isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
@@ -47,20 +48,22 @@ export default function SignUp() {
 
   const validate = (): boolean => {
     const e: SignUpErrors = {};
-    if (!form.firstName.trim())       e.firstName       = "First name is required.";
-    if (!form.lastName.trim())        e.lastName        = "Last name is required.";
+    if (!isRequired(form.firstName)) e.firstName = "First name is required.";
+    else if (!isValidName(form.firstName)) e.firstName = "Use letters only for first name.";
+    if (!isRequired(form.lastName)) e.lastName = "Last name is required.";
+    else if (!isValidName(form.lastName)) e.lastName = "Use letters only for last name.";
     if (!form.username.trim())        e.username        = "Username is required.";
     else if (form.username.length < 3) e.username       = "Username must be at least 3 characters.";
     else if (!/^[a-zA-Z0-9_]+$/.test(form.username))
                                       e.username        = "Username can only contain letters, numbers and underscores.";
-    if (!form.email.trim())           e.email           = "Email address is required.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-                                      e.email           = "Please enter a valid email address.";
-    if (!form.phone.trim())           e.phone           = "Phone number is required.";
+    if (!isRequired(form.email))      e.email = "Email address is required.";
+    else if (!isValidEmail(form.email)) e.email = "Please enter a valid email address.";
+    if (!isRequired(form.phone)) e.phone = "Phone number is required.";
+    else if (!isValidPhone(form.phone)) e.phone = "Please enter a valid phone number.";
     if (!form.country)                e.country         = "Please select your country.";
     if (!form.role)                   e.role            = "Please select your account type.";
     if (!form.password)               e.password        = "Password is required.";
-    else if (form.password.length < 8) e.password       = "Password must be at least 8 characters.";
+    else if (!isStrongPassword(form.password)) e.password = "Use 8+ chars with upper, lower, number, and symbol.";
     if (!form.confirmPassword)        e.confirmPassword = "Please confirm your password.";
     else if (form.password !== form.confirmPassword)
                                       e.confirmPassword = "Passwords do not match.";

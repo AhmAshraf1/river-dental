@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, CheckCircle2, Send } from "lucide-react";
+import { isRequired, isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
@@ -47,13 +48,14 @@ export default function ContactFormModal({ onClose }: Props) {
 
   const validate = (): boolean => {
     const e: Partial<ContactForm> = {};
-    if (!form.fullName.trim())          e.fullName = "Full name is required.";
-    if (!form.email.trim())             e.email    = "Email address is required.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-                                        e.email    = "Please enter a valid email address.";
-    if (!form.phone.trim())             e.phone    = "Phone number is required.";
+    if (!isRequired(form.fullName)) e.fullName = "Full name is required.";
+    else if (!isValidName(form.fullName)) e.fullName = "Name must contain letters only.";
+    if (!isRequired(form.email)) e.email = "Email address is required.";
+    else if (!isValidEmail(form.email)) e.email = "Please enter a valid email address.";
+    if (!isRequired(form.phone)) e.phone = "Phone number is required.";
+    else if (!isValidPhone(form.phone)) e.phone = "Please enter a valid phone number.";
     if (!form.subject)                  e.subject  = "Please select a subject.";
-    if (!form.message.trim())           e.message  = "Message is required.";
+    if (!isRequired(form.message))      e.message  = "Message is required.";
     else if (form.message.trim().length < 10)
                                         e.message  = "Message must be at least 10 characters.";
     setErrors(e);

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
+import { isRequired, isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
@@ -77,16 +78,88 @@ export default function Apply() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting,   setSubmitting]   = useState(false);
   const [submitError,  setSubmitError]  = useState<string | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
   const [calMonth, setCalMonth] = useState(new Date().getMonth());
   const [calYear, setCalYear]   = useState(new Date().getFullYear());
 
-  const set = (field: keyof FormData, value: string) =>
+  const set = (field: keyof FormData, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((p) => ({ ...p, [field]: "" }));
+  };
+
+  const validateStep = (currentStep: number): boolean => {
+    const e: Partial<Record<keyof FormData, string>> = {};
+    if (currentStep === 0) {
+      if (!isRequired(form.firstName)) e.firstName = "First name is required.";
+      else if (!isValidName(form.firstName)) e.firstName = "First name must contain letters only.";
+      if (!isRequired(form.lastName)) e.lastName = "Last name is required.";
+      else if (!isValidName(form.lastName)) e.lastName = "Last name must contain letters only.";
+      if (!isRequired(form.email)) e.email = "Email is required.";
+      else if (!isValidEmail(form.email)) e.email = "Enter a valid email address.";
+      if (!isRequired(form.phone)) e.phone = "Phone number is required.";
+      else if (!isValidPhone(form.phone)) e.phone = "Enter a valid phone number.";
+      if (!isRequired(form.country)) e.country = "Country is required.";
+      if (form.type === "DSO") {
+        if (!isRequired(form.dsoName)) e.dsoName = "Organization name is required.";
+        if (!isRequired(form.associateCount)) e.associateCount = "Associate count is required.";
+      }
+    }
+    if (currentStep === 1) {
+      if (!isRequired(form.experience)) e.experience = "Please select your experience.";
+    }
+    if (currentStep === 2) {
+      if (!isRequired(form.procedureInterest)) e.procedureInterest = "Procedure is required.";
+      if (!isRequired(form.caseDescription)) e.caseDescription = "Case description is required.";
+      else if (form.caseDescription.trim().length < 10) e.caseDescription = "Case description must be at least 10 characters.";
+      if (!isRequired(form.destination)) e.destination = "Destination is required.";
+    }
+    if (currentStep === 3) {
+      if (!isRequired(form.dateStart) || !isRequired(form.dateEnd)) e.timeline = "Select start and end dates.";
+      if (form.dateStart && form.dateEnd && new Date(form.dateEnd) < new Date(form.dateStart)) e.timeline = "End date must be after start date.";
+      if (!isRequired(form.funded)) e.funded = "Funding type is required.";
+      if (!isRequired(form.budget)) e.budget = "Budget is required.";
+      else if (Number(form.budget) <= 0) e.budget = "Budget must be greater than 0.";
+    }
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const validateAllRequired = (): { ok: boolean; firstInvalidStep: number } => {
+    const e: Partial<Record<keyof FormData, string>> = {};
+    let firstInvalidStep = -1;
+    const mark = (stepIdx: number) => { if (firstInvalidStep === -1) firstInvalidStep = stepIdx; };
+
+    if (!isRequired(form.firstName) || !isValidName(form.firstName)) { e.firstName = "Valid first name is required."; mark(0); }
+    if (!isRequired(form.lastName) || !isValidName(form.lastName)) { e.lastName = "Valid last name is required."; mark(0); }
+    if (!isRequired(form.email) || !isValidEmail(form.email)) { e.email = "Valid email is required."; mark(0); }
+    if (!isRequired(form.phone) || !isValidPhone(form.phone)) { e.phone = "Valid phone number is required."; mark(0); }
+    if (!isRequired(form.country)) { e.country = "Country is required."; mark(0); }
+    if (form.type === "DSO") {
+      if (!isRequired(form.dsoName)) { e.dsoName = "Organization name is required."; mark(0); }
+      if (!isRequired(form.associateCount)) { e.associateCount = "Associate count is required."; mark(0); }
+    }
+    if (!isRequired(form.experience)) { e.experience = "Experience is required."; mark(1); }
+    if (!isRequired(form.procedureInterest)) { e.procedureInterest = "Procedure is required."; mark(2); }
+    if (!isRequired(form.caseDescription) || form.caseDescription.trim().length < 10) { e.caseDescription = "Case description (10+ chars) is required."; mark(2); }
+    if (!isRequired(form.destination)) { e.destination = "Destination is required."; mark(2); }
+    if (!isRequired(form.dateStart) || !isRequired(form.dateEnd)) { e.timeline = "Start and end dates are required."; mark(3); }
+    if (form.dateStart && form.dateEnd && new Date(form.dateEnd) < new Date(form.dateStart)) { e.timeline = "End date must be after start date."; mark(3); }
+    if (!isRequired(form.funded)) { e.funded = "Funding type is required."; mark(3); }
+    if (!isRequired(form.budget) || Number(form.budget) <= 0) { e.budget = "Budget must be greater than 0."; mark(3); }
+
+    setErrors(e);
+    return { ok: Object.keys(e).length === 0, firstInvalidStep: firstInvalidStep === -1 ? 0 : firstInvalidStep };
+  };
 
   // const handleSubmit = () => {
   //   setSubmitted(true);
   // };
   const handleSubmit = async () => {
+    const all = validateAllRequired();
+    if (!all.ok) {
+      setStep(all.firstInvalidStep);
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
   
@@ -223,24 +296,29 @@ export default function Apply() {
                   <div className="flex-1">
                     <label className={labelClass()} style={labelColor}>First Name *</label>
                     <input className={inputClass} style={inputStyle} value={form.firstName} onChange={(e) => set("firstName", e.target.value)} placeholder="Dr. First" />
+                    {errors.firstName && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.firstName}</p>}
                   </div>
                   <div className="flex-1">
                     <label className={labelClass()} style={labelColor}>Last Name *</label>
                     <input className={inputClass} style={inputStyle} value={form.lastName} onChange={(e) => set("lastName", e.target.value)} placeholder="Last Name" />
+                    {errors.lastName && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.lastName}</p>}
                   </div>
                 </div>
                 <div>
                   <label className={labelClass()} style={labelColor}>Email Address *</label>
                   <input type="email" className={inputClass} style={inputStyle} value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@clinic.com" />
+                  {errors.email && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.email}</p>}
                 </div>
                 <div>
-                  <label className={labelClass()} style={labelColor}>Phone Number</label>
+                  <label className={labelClass()} style={labelColor}>Phone Number *</label>
                   <input className={inputClass} style={inputStyle} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+1 555 000 0000" />
+                  {errors.phone && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.phone}</p>}
                 </div>
                 <div className="flex gap-2">
                   <div className="flex-1">
                     <label className={labelClass()} style={labelColor}>Country *</label>
                     <input className={inputClass} style={inputStyle} value={form.country} onChange={(e) => set("country", e.target.value)} placeholder="USA" />
+                    {errors.country && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.country}</p>}
                   </div>
                   <div className="flex-1">
                     <label className={labelClass()} style={labelColor}>State / Province</label>
@@ -271,10 +349,12 @@ export default function Apply() {
                     <div className="flex-1">
                       <label className={labelClass()} style={labelColor}>Organization Name</label>
                       <input className={inputClass} style={inputStyle} value={form.dsoName} onChange={(e) => set("dsoName", e.target.value)} placeholder="Bright Smile Group" />
+                      {errors.dsoName && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.dsoName}</p>}
                     </div>
                     <div className="w-32">
                       <label className={labelClass()} style={labelColor}>No. of Associates</label>
                       <input className={inputClass} style={inputStyle} value={form.associateCount} onChange={(e) => set("associateCount", e.target.value)} placeholder="e.g. 5" />
+                      {errors.associateCount && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.associateCount}</p>}
                     </div>
                   </div>
                 )}
@@ -300,6 +380,7 @@ export default function Apply() {
                     {form.experience === opt ? "✓ " : ""}{opt}
                   </button>
                 ))}
+                {errors.experience && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.experience}</p>}
               </div>
             )}
 
@@ -326,6 +407,7 @@ export default function Apply() {
           </button>
         ))}
       </div>
+      {errors.procedureInterest && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.procedureInterest}</p>}
     </div>
 
     {/* Case Details — two-part mandatory field */}
@@ -356,6 +438,7 @@ export default function Apply() {
             onChange={(e) => set("caseDescription", e.target.value)}
             placeholder="e.g. Full arch implant placements, sinus lifts, bone grafting procedures..."
           />
+          {errors.caseDescription && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.caseDescription}</p>}
         </div>
       </div>
     </div>
@@ -371,6 +454,7 @@ export default function Apply() {
         <option value="">Select destination...</option>
         {DESTINATION_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
+      {errors.destination && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.destination}</p>}
     </div>
   </div>
 )}
@@ -498,6 +582,7 @@ export default function Apply() {
           </div>
         )}
       </div>
+      {errors.timeline && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.timeline}</p>}
     </div>
 
     {/* Funding Type */}
@@ -519,6 +604,7 @@ export default function Apply() {
           </button>
         ))}
       </div>
+      {errors.funded && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.funded}</p>}
     </div>
     {/* Budget & Currency */}
 <div>
@@ -560,6 +646,7 @@ export default function Apply() {
       ))}
     </select>
   </div>
+  {errors.budget && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{errors.budget}</p>}
 </div>
     {/* Additional Notes */}
     <div>
@@ -640,7 +727,10 @@ export default function Apply() {
   {/* RIGHT — Continue (steps 0–3) or Submit (step 4 only) */}
   {step < STEPS.length - 1 ? (
     <button
-      onClick={() => setStep((s) => s + 1)}
+      onClick={() => {
+        if (!validateStep(step)) return;
+        setStep((s) => s + 1);
+      }}
       className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
       style={{ background: "#1A3A5C", color: "white" }}
     >
