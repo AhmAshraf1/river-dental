@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
+import { supabase } from "../../../lib/supabase";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
@@ -90,9 +91,14 @@ export default function Apply() {
     setSubmitError(null);
   
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
       const res = await fetch(`${API}/applications`, {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body:    JSON.stringify(form),
       });
   

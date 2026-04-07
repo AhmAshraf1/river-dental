@@ -29,7 +29,8 @@ const pathToTab: Record<string, string> = {
   "/dentist/report":     "report",
 };
 
-function NoBookingState({ name }: { name: string }) {
+function NoBookingState({ name, applicationStatus }: { name: string; applicationStatus?: string }) {
+  const isApproved = applicationStatus === "approved";
   return (
     <div className="max-w-2xl mx-auto">
       <div className="rounded-2xl p-8 mb-6 text-center"
@@ -60,7 +61,7 @@ function NoBookingState({ name }: { name: string }) {
         <div className="grid grid-cols-3 gap-4 mb-6 text-left">
           {[
             { step: "01", label: "Apply",           desc: "Submit your application",      done: true  },
-            { step: "02", label: "Admin Approval",  desc: "Team reviews within 48hrs",    done: false },
+            { step: "02", label: "Admin Approval",  desc: "Team reviews within 48hrs",    done: isApproved },
             { step: "03", label: "Portal Unlocked", desc: "Booking details appear here",  done: false },
           ].map((s) => (
             <div key={s.step} className="p-4 rounded-xl border"
@@ -91,7 +92,8 @@ export default function DentistDashboard() {
   const location = useLocation();
   const [tab, setTab] = useState(pathToTab[location.pathname] ?? "overview");
   const { data: me } = useApi<any>("/auth/me");
-  const { data: booking, loading, error } = useApi<any>("/bookings/me");
+  const { data: booking, loading: bookingLoading, error } = useApi<any>("/bookings/me");
+  const { data: application, loading: applicationLoading } = useApi<any>("/applications/me");
 
   // Certificate — fetched only when report tab opens
   const [cert,        setCert       ] = useState<any>(null);
@@ -123,6 +125,7 @@ export default function DentistDashboard() {
     await apiCall("PUT", `/bookings/${bookingId}/checklist/${itemId}`, { is_done: done });
   };
 
+  const loading = bookingLoading || applicationLoading;
   if (loading) return (
     <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>
       Loading your portal…
@@ -132,7 +135,7 @@ export default function DentistDashboard() {
   // 404 = no booking yet → friendly empty state
   if (error === "404" || !booking) {
     const name = me ? `${me.firstName ?? ""} ${me.lastName ?? ""}`.trim() : "";
-    return <NoBookingState name={name} />;
+    return <NoBookingState name={name} applicationStatus={application?.status} />;
   }
   
   // Other error = network/server problem → show what went wrong
