@@ -29,10 +29,68 @@ const pathToTab: Record<string, string> = {
   "/dentist/report":     "report",
 };
 
+function NoBookingState({ name }: { name: string }) {
+  return (
+    <div className="max-w-2xl mx-auto">
+      <div className="rounded-2xl p-8 mb-6 text-center"
+        style={{ background: "linear-gradient(135deg, #0C1B33 0%, #1A3A5C 100%)" }}>
+        <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "#C9A84C" }}>
+          Welcome to RIVER Dental
+        </p>
+        <h2 className="text-white mb-2" style={{ fontSize: "1.4rem", fontWeight: 700 }}>
+          Welcome{name ? `, ${name}` : ""} 👋
+        </h2>
+        <p className="text-sm" style={{ color: "rgba(255,255,255,0.6)" }}>
+          Your portal is ready — you just need an active booking to unlock all features.
+        </p>
+      </div>
+
+      <div className="rounded-2xl border p-7 mb-5 text-center" style={{ background: "white", borderColor: "#E8EAED" }}>
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
+          style={{ background: "#FEF3C7" }}>
+          <Clock size={28} style={{ color: "#D97706" }} />
+        </div>
+        <h3 className="mb-2" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.1rem" }}>
+          No Active Booking Yet
+        </h3>
+        <p className="text-sm mb-6 max-w-md mx-auto" style={{ color: "#6B7280", lineHeight: 1.7 }}>
+          Once the admin approves your application and creates your booking, your full dashboard will appear here automatically.
+        </p>
+
+        <div className="grid grid-cols-3 gap-4 mb-6 text-left">
+          {[
+            { step: "01", label: "Apply",           desc: "Submit your application",      done: true  },
+            { step: "02", label: "Admin Approval",  desc: "Team reviews within 48hrs",    done: false },
+            { step: "03", label: "Portal Unlocked", desc: "Booking details appear here",  done: false },
+          ].map((s) => (
+            <div key={s.step} className="p-4 rounded-xl border"
+              style={{ borderColor: s.done ? "#BBF7D0" : "#E8EAED", background: s.done ? "#F0FDF4" : "#F8F9FB" }}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
+                  style={{ background: s.done ? "#16A34A" : "#E8EAED", color: s.done ? "white" : "#9CA3AF" }}>
+                  {s.done ? "✓" : s.step}
+                </span>
+                <p className="text-xs font-bold" style={{ color: s.done ? "#16A34A" : "#0C1B33" }}>{s.label}</p>
+              </div>
+              <p className="text-xs" style={{ color: "#9CA3AF" }}>{s.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        <a href="/apply"
+          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
+          style={{ background: "#1A3A6B", color: "white" }}>
+          Apply for a Program
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export default function DentistDashboard() {
   const location = useLocation();
   const [tab, setTab] = useState(pathToTab[location.pathname] ?? "overview");
-
+  const { data: me } = useApi<any>("/auth/me");
   const { data: booking, loading, error } = useApi<any>("/bookings/me");
 
   // Certificate — fetched only when report tab opens
@@ -44,23 +102,19 @@ export default function DentistDashboard() {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (tab !== "report" || !booking?.program) return;
-    // We need the booking id — the /bookings/me response doesn't expose it directly,
-    // so we re-use the certificates/booking/:id endpoint via the session
+    if (tab !== "report" || !booking?.bookingId) return;
     (async () => {
       setCertLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
       if (!token) { setCertLoading(false); return; }
       try {
-        // bookingId is not in /bookings/me shape — we derive it from the cert endpoint
-        // by calling /bookings/me/certificate directly (uses server-side user lookup)
-        const res = await fetch(`${API}/bookings/me/certificate`, {
+        const res = await fetch(`${API}/certificates/booking/${booking.bookingId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setCert(res.ok ? await res.json() : null);
       } catch { setCert(null); }
-      finally { setCertLoading(false); }
+      finally  { setCertLoading(false); }
     })();
   }, [tab, booking]);
 
@@ -75,25 +129,27 @@ export default function DentistDashboard() {
     </div>
   );
   
-  if (error || !booking) return (
+  // 404 = no booking yet → friendly empty state
+  if (error === "404" || !booking) {
+    const name = me ? `${me.firstName ?? ""} ${me.lastName ?? ""}`.trim() : "";
+    return <NoBookingState name={name} />;
+  }
+  
+  // Other error = network/server problem → show what went wrong
+  if (error) return (
     <div className="max-w-md mx-auto mt-20 p-6 rounded-2xl border text-center"
       style={{ borderColor: "#FECACA", background: "#FEF2F2" }}>
-      <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
-        style={{ background: "#FEE2E2" }}>
-        <AlertCircle size={22} style={{ color: "#DC2626" }} />
-      </div>
-      <p className="font-semibold mb-1" style={{ color: "#0C1B33" }}>No booking found</p>
-      <p className="text-sm mb-4" style={{ color: "#6B7280" }}>
-        {error === "404"
-          ? "Your account doesn't have an active booking yet. Please contact the admin team."
-          : "Could not connect to the server. Please check your connection and try again."}
+      <AlertCircle size={32} className="mx-auto mb-3" style={{ color: "#DC2626" }} />
+      <p className="font-semibold mb-1" style={{ color: "#0C1B33" }}>Connection error</p>
+      <p className="text-sm mb-3" style={{ color: "#6B7280" }}>
+        Could not reach the server. Please check your connection and try again.
       </p>
-      <p className="text-xs font-mono p-2 rounded-lg" style={{ background: "#FEE2E2", color: "#DC2626" }}>
-        {error ?? "No active booking on this account"}
+      <p className="text-xs font-mono p-2 rounded" style={{ background: "#FEE2E2", color: "#DC2626" }}>
+        {error}
       </p>
     </div>
   );
-
+  
   const prog     = booking.program;
   const payment  = booking.payment;
   const daysLeft = prog.daysUntil ?? "—";
