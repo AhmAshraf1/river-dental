@@ -48,6 +48,15 @@ applicationsRouter.post("/", async (req, res) => {
   }
 
   const d = parsed.data;
+  const authHeader = req.headers.authorization;
+  let authedUserId: string | null = null;
+
+  // If user applied while signed in, attach application to their user id.
+  if (authHeader?.startsWith("Bearer ")) {
+    const token = authHeader.split("Bearer ")[1];
+    const { data: authData } = await supabase.auth.getUser(token);
+    authedUserId = authData.user?.id ?? null;
+  }
 
   // 3. Resolve rep if code present
   let repId: string | null = null;
@@ -64,6 +73,7 @@ applicationsRouter.post("/", async (req, res) => {
   const { data: app, error } = await supabase
     .from("applications")
     .insert({
+      user_id:            authedUserId,
       first_name:         d.firstName,
       last_name:          d.lastName,
       email:              d.email.toLowerCase(),

@@ -82,7 +82,20 @@ adminRouter.put("/leads/:id/status", async (req, res) => {
 
   const { data: existing } = await supabase
     .from("applications")
-    .select("id")
+    .select(`
+      id,
+      status,
+      type,
+      user_id,
+      email,
+      first_name,
+      last_name,
+      procedure_interest,
+      destination,
+      date_start,
+      date_end,
+      budget
+    `)
     .eq("id", req.params.id)
     .single();
 
@@ -101,6 +114,69 @@ adminRouter.put("/leads/:id/status", async (req, res) => {
   if (error) {
     res.status(500).json({ error: error.message });
     return;
+  }
+
+  // On first dentist approval, auto-create a booking so Dentist Portal unlocks.
+  if (
+    parsed.data.status === "approved" &&
+    existing.type === "dentist"
+  ) {
+    let userId = existing.user_id as string | null;
+
+    // Backfill: old applications may not have user_id, so match via email.
+    if (!userId && existing.email) {
+      const { data: matchedUser } = await supabase
+        .from("users")
+        .select("id")
+        .ilike("email", existing.email)
+        .maybeSingle();
+      userId = matchedUser?.id ?? null;
+    }
+
+    if (userId) {
+      const { data: existingBooking } = await supabase
+        .from("bookings")
+        .select("id")
+        .eq("application_id", existing.id)
+        .maybeSingle();
+
+      if (!existingBooking) {
+        const startDate = existing.date_start ? new Date(existing.date_start) : null;
+        const today = new Date();
+        const daysUntil = startDate
+          ? Math.max(0, Math.ceil((startDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)))
+          : null;
+
+        const snapshotDates =
+          existing.date_start || existing.date_end
+            ? `${existing.date_start ?? "TBD"}${existing.date_end ? ` to ${existing.date_end}` : ""}`
+            : "TBD";
+
+        const { error: bookingError } = await supabase
+          .from("bookings")
+          .insert({
+            application_id: existing.id,
+            user_id: userId,
+            status: "active",
+            payment_status: "pending",
+            program_title: existing.procedure_interest ?? "Custom Program",
+            destination: existing.destination ?? "TBD",
+            dates: snapshotDates,
+            days_until: daysUntil,
+            total_price: existing.budget ?? null,
+            deposit_amount: existing.budget ? Number(existing.budget) * 0.2 : null,
+            minimum_cases: 0,
+            expected_cases: 0,
+            case_types: existing.procedure_interest ? [existing.procedure_interest] : [],
+          });
+
+        if (bookingError) {
+          console.error("[admin/approve] booking create failed:", bookingError.message);
+        }
+      }
+    } else {
+      console.warn(`[admin/approve] could not resolve user for application ${existing.id}`);
+    }
   }
 
   res.json(data);
