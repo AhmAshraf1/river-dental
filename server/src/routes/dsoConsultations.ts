@@ -4,22 +4,24 @@ import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
 
 export const dsoConsultationsRouter = Router();
+const nameRegex = /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
+const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
 
 const DSOConsultationSchema = z.object({
-  orgName:              z.string().min(1, "Organization name required"),
-  contactName:          z.string().min(1, "Contact name required"),
-  contactRole:          z.string().optional(),
-  email:                z.string().email("Valid email required"),
-  phone:                z.string().optional(),
-  locationCount:        z.coerce.number().optional(),
-  associateCount:       z.string().optional(),
-  specialtyFocus:       z.string().optional(),
-  currentTraining:      z.string().optional(),
-  trainingGoal:         z.string().optional(),
-  timeline:             z.string().optional(),
-  budget:               z.string().optional(),
-  preferredDestination: z.string().optional(),
-  additionalNotes:      z.string().optional(),
+  orgName:              z.string().trim().min(1, "Organization name required"),
+  contactName:          z.string().trim().min(1, "Contact name required").regex(nameRegex, "Contact name must contain letters only"),
+  contactRole:          z.string().trim().min(1, "Contact role required"),
+  email:                z.string().trim().email("Valid email required"),
+  phone:                z.string().trim().min(1, "Phone required").regex(phoneRegex, "Valid phone required"),
+  locationCount:        z.coerce.number().int().positive("Location count required"),
+  associateCount:       z.string().trim().min(1, "Associate count required"),
+  specialtyFocus:       z.string().trim().min(1, "Specialty focus required"),
+  currentTraining:      z.string().trim().optional(),
+  trainingGoal:         z.string().trim().min(10, "Training goal required"),
+  timeline:             z.string().trim().min(1, "Timeline required"),
+  budget:               z.string().trim().min(1, "Budget required"),
+  preferredDestination: z.string().trim().min(1, "Preferred destination required"),
+  additionalNotes:      z.string().trim().optional(),
 });
 
 // POST /dso-consultations

@@ -6,6 +6,8 @@ import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
 
 export const applicationsRouter = Router();
+const nameRegex = /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
+const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
 
 // GET /applications/me
 // Returns the latest application for the authenticated dentist.
@@ -38,26 +40,38 @@ applicationsRouter.get(
 
 // ── Validation schema (mirrors Apply.tsx FormData) ──
 const ApplicationSchema = z.object({
-  firstName:         z.string().min(1, "First name required"),
-  lastName:          z.string().min(1, "Last name required"),
-  email:             z.string().email("Valid email required"),
-  phone:             z.string().optional(),
-  country:           z.string().min(1, "Country required"),
+  firstName:         z.string().trim().min(1, "First name required").regex(nameRegex, "First name must contain letters only"),
+  lastName:          z.string().trim().min(1, "Last name required").regex(nameRegex, "Last name must contain letters only"),
+  email:             z.string().trim().email("Valid email required"),
+  phone:             z.string().trim().min(1, "Phone required").regex(phoneRegex, "Valid phone required"),
+  country:           z.string().trim().min(1, "Country required"),
   state:             z.string().optional(),
   type:              z.enum(["Dentist", "DSO"]),
   dsoName:           z.string().optional(),
   associateCount:    z.string().optional(),
-  experience:        z.string().min(1, "Experience level required"),
-  procedureInterest: z.string().min(1, "Procedure interest required"),
-  caseDescription:   z.string().optional(),
-  destination:       z.string().optional(),
-  dateStart:         z.string().optional(),
-  dateEnd:           z.string().optional(),
-  funded:            z.enum(["Self-funded", "Employer-funded"]).optional(),
-  budget:            z.coerce.number().positive().optional(),
+  experience:        z.string().trim().min(1, "Experience level required"),
+  procedureInterest: z.string().trim().min(1, "Procedure interest required"),
+  caseDescription:   z.string().trim().min(10, "Case description required"),
+  destination:       z.string().trim().min(1, "Destination required"),
+  dateStart:         z.string().min(1, "Start date required").refine((v) => !Number.isNaN(Date.parse(v)), "Start date is invalid"),
+  dateEnd:           z.string().min(1, "End date required").refine((v) => !Number.isNaN(Date.parse(v)), "End date is invalid"),
+  funded:            z.enum(["Self-funded", "Employer-funded"]),
+  budget:            z.coerce.number().positive(),
   currency:          z.string().default("USD"),
   additionalNotes:   z.string().optional(),
   repCode:           z.string().optional(), // from ?ref= query param
+}).superRefine((d, ctx) => {
+  if (d.type === "DSO") {
+    if (!d.dsoName?.trim()) {
+      ctx.addIssue({ code: "custom", path: ["dsoName"], message: "Organization name required" });
+    }
+    if (!d.associateCount?.trim()) {
+      ctx.addIssue({ code: "custom", path: ["associateCount"], message: "Associate count required" });
+    }
+  }
+  if (new Date(d.dateEnd) < new Date(d.dateStart)) {
+    ctx.addIssue({ code: "custom", path: ["dateEnd"], message: "End date must be after start date" });
+  }
 });
 
 // POST /applications

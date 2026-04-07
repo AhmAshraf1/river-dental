@@ -4,11 +4,13 @@ import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { sendEmail, templates } from "../lib/email";
 export const authRouter = Router();
+const nameRegex = /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
+const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
 
 // ── Login ──────────────────────────────────────────
 const LoginSchema = z.object({
-  email:    z.string().email(),
-  password: z.string().min(6),
+  email:    z.string().trim().email(),
+  password: z.string().trim().min(1),
 });
 
 // POST /auth/login
@@ -98,16 +100,23 @@ const RegisterSchema = z.object({
 });
 
 const SignUpSchema = z.object({
-  firstName: z.string().min(1,  "First name is required"),
-  lastName:  z.string().min(1,  "Last name is required"),
+  firstName: z.string().trim().min(1,  "First name is required").regex(nameRegex, "First name must contain letters only"),
+  lastName:  z.string().trim().min(1,  "Last name is required").regex(nameRegex, "Last name must contain letters only"),
   username:  z.string()
+    .trim()
     .min(3,  "Username must be at least 3 characters")
     .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers and underscores"),
-  email:     z.string().email("Valid email address is required"),
-  phone:     z.string().min(1,  "Phone number is required"),
-  country:   z.string().min(1,  "Country is required"),
+  email:     z.string().trim().email("Valid email address is required"),
+  phone:     z.string().trim().min(1,  "Phone number is required").regex(phoneRegex, "Valid phone number is required"),
+  country:   z.string().trim().min(1,  "Country is required"),
   role:      z.enum(["dentist", "dso"], { error: "Role must be dentist or dso" }),
-  password:  z.string().min(8,  "Password must be at least 8 characters"),
+  password:  z.string()
+    .trim()
+    .min(8,  "Password must be at least 8 characters")
+    .regex(/[a-z]/, "Password must contain a lowercase letter")
+    .regex(/[A-Z]/, "Password must contain an uppercase letter")
+    .regex(/[0-9]/, "Password must contain a number")
+    .regex(/[^A-Za-z0-9]/, "Password must contain a symbol"),
 });
 
 // POST /auth/signup  — public, no authenticate middleware
