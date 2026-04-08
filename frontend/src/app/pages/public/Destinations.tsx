@@ -33,9 +33,9 @@ export function Destinations() {
                   {/* <div style={{
                     display: "inline-flex", alignItems: "center", padding: "5px 12px", borderRadius: 100,
                     background: "#EEF2FF", border: "1px solid #C7D2FE", fontSize: 12, fontWeight: 600, color: "#1A3A6B", marginBottom: 16,
-                  }}>{dest.focus}</div>
+                  }}>{dest.focus}</div> */}
                   <h2 style={{ marginBottom: 14 }}>{dest.country}</h2>
-                  <p style={{ fontSize: 15, color: "#6B7280", lineHeight: 1.75, marginBottom: 24 }}>{dest.desc}</p> */}
+                  <p style={{ fontSize: 15, color: "#6B7280", lineHeight: 1.75, marginBottom: 24 }}>{dest.desc}</p>
 
                   {/* Programs offered */}
                   {/* <div style={{ marginBottom: 24 }}>
