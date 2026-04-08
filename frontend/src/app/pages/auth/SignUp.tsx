@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router";
 import { Eye, EyeOff, Shield, UserCheck, Building2 } from "lucide-react";
 import {
   isRequired, isStrongPassword, isValidEmail, isValidName,
-  isValidPhone, isValidLocation, isValidUsername,
+  isValidPhone,
 } from "../../../lib/validation";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
@@ -25,6 +25,46 @@ const COUNTRIES = [
   "United Arab Emirates","Saudi Arabia","Turkey","Germany","France",
   "Brazil","Malaysia","South Africa","India","Other",
 ];
+
+// ── Password strength helper ───────────────────────────────────────────────
+interface StrengthResult { score: number; label: string; color: string; }
+function getPasswordStrength(pw: string): StrengthResult {
+  if (!pw) return { score: 0, label: "", color: "#E8EAED" };
+  let score = 0;
+  if (pw.length >= 8)           score++;
+  if (/[a-z]/.test(pw))         score++;
+  if (/[A-Z]/.test(pw))         score++;
+  if (/[0-9]/.test(pw))         score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const map: StrengthResult[] = [
+    { score:0, label:"",          color:"#E8EAED" },
+    { score:1, label:"Very weak", color:"#DC2626" },
+    { score:2, label:"Weak",      color:"#F97316" },
+    { score:3, label:"Fair",      color:"#EAB308" },
+    { score:4, label:"Good",      color:"#22C55E" },
+    { score:5, label:"Strong",    color:"#16A34A" },
+  ];
+  return map[score] ?? map[0];
+}
+
+function PasswordStrengthBar({ password }: { password: string }) {
+  const { score, label, color } = getPasswordStrength(password);
+  if (!password) return null;
+  return (
+    <div className="mt-2">
+      <div className="flex gap-1 mb-1">
+        {[1,2,3,4,5].map(i => (
+          <div key={i} style={{
+            flex:1, height:3, borderRadius:99,
+            background: i <= score ? color : "#E8EAED",
+            transition:"background 0.25s",
+          }}/>
+        ))}
+      </div>
+      <p style={{ fontSize:11, color, fontWeight:500 }}>{label}</p>
+    </div>
+  );
+}
 
 // ── single-field validator ──────────────────────────────────────────────────
 function validateOne(field: keyof SignUpForm, value: string, form: SignUpForm): string {
@@ -83,13 +123,9 @@ export default function SignUp() {
   const set = (field: keyof SignUpForm, val: string) => {
     const updated = { ...form, [field]: val };
     setForm(updated);
-    if (touched[field]) {
-      setErrors(p => ({ ...p, [field]: validateOne(field, val, updated) }));
-    }
-    // live re-check confirmPassword when password changes
-    if (field === "password" && touched.confirmPassword) {
+    if (touched[field]) setErrors(p => ({ ...p, [field]: validateOne(field, val, updated) }));
+    if (field === "password" && touched.confirmPassword)
       setErrors(p => ({ ...p, confirmPassword: validateOne("confirmPassword", updated.confirmPassword, updated) }));
-    }
   };
 
   const touch = (field: keyof SignUpForm) => {
@@ -102,14 +138,14 @@ export default function SignUp() {
       "firstName","lastName","username","email","phone","country","role","password","confirmPassword",
     ];
     const newErrors: SignUpErrors = {};
-    let ok = true;
     const newTouched: Partial<Record<keyof SignUpForm,boolean>> = {};
+    let ok = true;
     fields.forEach(f => {
       newTouched[f] = true;
       const msg = validateOne(f, form[f] as string, form);
       if (msg) { newErrors[f] = msg; ok = false; }
     });
-    setTouched(t => ({ ...t, ...newTouched }));
+    setTouched(t => ({ ...t,...newTouched }));
     setErrors(newErrors);
     return ok;
   };
@@ -140,17 +176,16 @@ export default function SignUp() {
     }
   };
 
-  // ── shared styles ─────────────────────────────────────────────────────────
   const inputBase = "w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-all focus:border-[#1A3A6B]";
   const inputSty  = (f: keyof SignUpForm) => ({
     borderColor: touched[f] && errors[f] ? "#EF4444" : "#E8EAED",
     background:"white", color:"#0C1B33",
   });
-  const labelCls  = "block text-xs font-semibold mb-1.5 uppercase tracking-wide";
-  const labelSty  = { color:"#6B7280" };
+  const labelCls = "block text-xs font-semibold mb-1.5 uppercase tracking-wide";
+  const labelSty = { color:"#6B7280" };
   const Err = ({ field }: { field: keyof SignUpForm }) =>
     touched[field] && errors[field]
-      ? <p style={{ color:"#EF4444", fontSize:11, marginTop:4 }}>{errors[field]}</p>
+      ? <p style={{ color:"#EF4444",fontSize:11,marginTop:4 }}>{errors[field]}</p>
       : null;
 
   return (
@@ -165,21 +200,21 @@ export default function SignUp() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border overflow-hidden" style={{ borderColor:"#E8EAED" }}>
-          <div style={{ height:4, background:"linear-gradient(90deg,#1A3A6B,#4a90e2)" }}/>
+          <div style={{ height:4,background:"linear-gradient(90deg,#1A3A6B,#4a90e2)" }}/>
           <div className="px-8 py-8">
             <h1 style={{ color:"#0C1B33",fontWeight:800,fontSize:"1.35rem",marginBottom:4,letterSpacing:"-0.03em" }}>Create your account</h1>
             <p style={{ color:"#9CA3AF",fontSize:13,marginBottom:28 }}>Join RIVER Dental and start your clinical education journey.</p>
 
             <form onSubmit={handleSubmit} noValidate>
-              {/* Role picker */}
+              {/* Role */}
               <div className="mb-5">
                 <label className={labelCls} style={labelSty}>Account Type *</label>
                 <div className="grid grid-cols-2 gap-3">
                   {([
-                    { val:"dentist", label:"I'm a Dentist",  Icon:UserCheck, desc:"Individual practitioner" },
-                    { val:"dso",     label:"I'm a DSO",      Icon:Building2, desc:"Organisation / group" },
+                    { val:"dentist",label:"I'm a Dentist", Icon:UserCheck, desc:"Individual practitioner" },
+                    { val:"dso",    label:"I'm a DSO",     Icon:Building2, desc:"Organisation / group"   },
                   ] as const).map(({ val,label,Icon,desc }) => (
-                    <button key={val} type="button" onClick={()=>{ set("role",val); touch("role"); }}
+                    <button key={val} type="button" onClick={() => { set("role",val); touch("role"); }}
                       className="flex flex-col items-center gap-1.5 p-4 rounded-xl border text-center transition-all"
                       style={{ borderColor:form.role===val?"#1A3A6B":(touched.role&&errors.role?"#EF4444":"#E8EAED"), background:form.role===val?"#EEF2FF":"white", color:form.role===val?"#1A3A6B":"#6B7280" }}>
                       <Icon size={22} strokeWidth={form.role===val?2.5:1.8}/>
@@ -191,7 +226,7 @@ export default function SignUp() {
                 <Err field="role"/>
               </div>
 
-              {/* Name row */}
+              {/* Name */}
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div>
                   <label className={labelCls} style={labelSty}>First Name *</label>
@@ -257,6 +292,10 @@ export default function SignUp() {
                     {showPw?<EyeOff size={15}/>:<Eye size={15}/>}
                   </button>
                 </div>
+                {/* Strength bar — shown while typing, before touched error */}
+                {form.password && !(touched.password && errors.password) && (
+                  <PasswordStrengthBar password={form.password}/>
+                )}
                 <Err field="password"/>
               </div>
 
@@ -273,6 +312,10 @@ export default function SignUp() {
                     {showConfirm?<EyeOff size={15}/>:<Eye size={15}/>}
                   </button>
                 </div>
+                {/* Live match indicator */}
+                {form.confirmPassword && !errors.confirmPassword && form.password === form.confirmPassword && (
+                  <p style={{ fontSize:11,color:"#16A34A",marginTop:4 }}>✓ Passwords match</p>
+                )}
                 <Err field="confirmPassword"/>
               </div>
 
@@ -299,6 +342,7 @@ export default function SignUp() {
             </p>
           </div>
         </div>
+
         <p className="text-center text-xs mt-6" style={{ color:"#9CA3AF" }}>
           © {new Date().getFullYear()} RIVER Dental Education. All rights reserved.
         </p>
