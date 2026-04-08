@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, ArrowLeft, CheckCircle2, X } from "lucide-react";
-import { isRequired, isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
+import { isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
+import { CountryPicker, StatePicker } from "../../components/ui/CountrySelect";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
@@ -8,7 +9,10 @@ const DSO_STEPS = ["Organization Info", "Training Needs", "Logistics", "Review"]
 
 interface DSOForm {
   orgName: string; contactName: string; contactRole: string;
-  email: string; phone: string; locationCount: string;
+  email: string; phone: string;
+  country: string; countryCode: string;
+  state: string;  stateCode: string;
+  locationCount: string;
   associateCount: string; specialtyFocus: string; currentTraining: string;
   trainingGoal: string; timeline: string; budget: string;
   preferredDestination: string; additionalNotes: string;
@@ -16,14 +20,14 @@ interface DSOForm {
 
 const DSO_INITIAL: DSOForm = {
   orgName:"", contactName:"", contactRole:"", email:"", phone:"",
+  country:"", countryCode:"", state:"", stateCode:"",
   locationCount:"", associateCount:"", specialtyFocus:"", currentTraining:"",
   trainingGoal:"", timeline:"", budget:"", preferredDestination:"", additionalNotes:"",
 };
 
 interface Props { onClose: () => void; }
 
-// ── single-field validator ─────────────────────────────────────────────────
-function validateOne(field: keyof DSOForm, value: string): string {
+function validateOne(field: keyof DSOForm, value: string, form: DSOForm): string {
   const v = value.trim();
   switch (field) {
     case "orgName":     if (!v) return "Organization name is required."; break;
@@ -33,53 +37,62 @@ function validateOne(field: keyof DSOForm, value: string): string {
       break;
     case "contactRole": if (!v) return "Contact role is required."; break;
     case "email":
-      if (!v)                 return "Work email is required.";
-      if (!isValidEmail(v))   return "Enter a valid email (e.g. name@company.com).";
+      if (!v)               return "Work email is required.";
+      if (!isValidEmail(v)) return "Enter a valid email (e.g. name@company.com).";
       break;
     case "phone":
-      if (!v)                 return "Phone number is required.";
-      if (!isValidPhone(v))   return "Enter a valid phone number (8–15 digits).";
+      if (!v)               return "Phone number is required.";
+      if (!isValidPhone(v)) return "Enter a valid phone number (8–15 digits).";
       break;
+    case "country":     if (!v) return "Country is required."; break;
     case "locationCount":
-      if (!v)               return "Number of locations is required.";
-      if (Number(v) <= 0)   return "Locations must be greater than 0.";
+      if (!v)             return "Number of locations is required.";
+      if (Number(v) <= 0) return "Locations must be greater than 0.";
       break;
-    case "associateCount":  if (!v) return "Associate count is required."; break;
-    case "specialtyFocus":  if (!v) return "Specialty focus is required."; break;
+    case "associateCount":     if (!v) return "Associate count is required."; break;
+    case "specialtyFocus":     if (!v) return "Specialty focus is required."; break;
     case "trainingGoal":
       if (!v)          return "Training goal is required.";
       if (v.length<10) return "Training goal must be at least 10 characters.";
       break;
-    case "timeline":           if (!v) return "Timeline is required."; break;
-    case "budget":             if (!v) return "Budget is required."; break;
+    case "timeline":             if (!v) return "Timeline is required."; break;
+    case "budget":               if (!v) return "Budget is required."; break;
     case "preferredDestination": if (!v) return "Preferred destination is required."; break;
   }
   return "";
 }
 
 export default function DSOConsultationModal({ onClose }: Props) {
-  const [step,       setStep]       = useState(0);
-  const [form,       setForm]       = useState<DSOForm>(DSO_INITIAL);
-  const [errors,     setErrors]     = useState<Partial<Record<keyof DSOForm,string>>>({});
-  const [touched,    setTouched]    = useState<Partial<Record<keyof DSOForm,boolean>>>({});
-  const [submitted,  setSubmitted]  = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError,setSubmitError]= useState<string|null>(null);
+  const [step,        setStep]        = useState(0);
+  const [form,        setForm]        = useState<DSOForm>(DSO_INITIAL);
+  const [errors,      setErrors]      = useState<Partial<Record<keyof DSOForm,string>>>({});
+  const [touched,     setTouched]     = useState<Partial<Record<keyof DSOForm,boolean>>>({});
+  const [submitted,   setSubmitted]   = useState(false);
+  const [submitting,  setSubmitting]  = useState(false);
+  const [submitError, setSubmitError] = useState<string|null>(null);
 
   const set = (field: keyof DSOForm, val: string) => {
     setForm(p=>({ ...p,[field]:val }));
-    if (touched[field]) setErrors(p=>({ ...p,[field]:validateOne(field,val) }));
+    if (touched[field]) setErrors(p=>({ ...p,[field]:validateOne(field,val,form) }));
   };
 
   const touch = (field: keyof DSOForm) => {
     setTouched(p=>({ ...p,[field]:true }));
-    setErrors(p=>({ ...p,[field]:validateOne(field,form[field]) }));
+    setErrors(p=>({ ...p,[field]:validateOne(field,form[field],form) }));
   };
 
-  // step-level validation — marks fields as touched and shows all errors
+  const setCountry = (displayName: string, code: string) => {
+    setForm(p=>({ ...p, country:displayName, countryCode:code, state:"", stateCode:"" }));
+    if (touched.country) setErrors(p=>({ ...p, country: displayName?"":"Country is required." }));
+  };
+
+  const setStateField = (name: string, code: string) => {
+    setForm(p=>({ ...p, state:name, stateCode:code }));
+  };
+
   const validateStep = (s: number): boolean => {
     const stepFields: (keyof DSOForm)[][] = [
-      ["orgName","contactName","contactRole","email","phone","locationCount"],
+      ["orgName","contactName","contactRole","email","phone","country","locationCount"],
       ["associateCount","specialtyFocus","trainingGoal"],
       ["timeline","budget","preferredDestination"],
       [],
@@ -90,9 +103,8 @@ export default function DSOConsultationModal({ onClose }: Props) {
     let ok = true;
     fields.forEach(f => {
       newTouched[f] = true;
-      const msg = validateOne(f, form[f]);
-      if (msg) { newErrors[f] = msg; ok = false; }
-      else       newErrors[f] = "";
+      const msg = validateOne(f, form[f], form);
+      if (msg) { newErrors[f]=msg; ok=false; } else newErrors[f]="";
     });
     setTouched(newTouched);
     setErrors(newErrors);
@@ -100,13 +112,10 @@ export default function DSOConsultationModal({ onClose }: Props) {
   };
 
   const handleDSOSubmit = async () => {
-    // validate all steps before submit
     let allOk = true;
-    for (let s=0;s<3;s++) { if (!validateStep(s)) allOk=false; }
+    for (let s=0;s<3;s++) if (!validateStep(s)) allOk=false;
     if (!allOk) return;
-
-    setSubmitting(true);
-    setSubmitError(null);
+    setSubmitting(true); setSubmitError(null);
     try {
       const res = await fetch(`${API}/dso-consultations`, {
         method:"POST",
@@ -116,35 +125,32 @@ export default function DSOConsultationModal({ onClose }: Props) {
       const data = await res.json();
       if (!res.ok) { setSubmitError(data.error??"Something went wrong."); return; }
       setSubmitted(true);
-    } catch {
-      setSubmitError("Network error. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
+    } catch { setSubmitError("Network error. Please try again."); }
+    finally  { setSubmitting(false); }
   };
 
-  // ── shared styles ─────────────────────────────────────────────────────────
-  const inputBase  = "w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-all focus:border-[#C9A84C]";
-  const inputSty   = (f: keyof DSOForm) => ({
-    borderColor: touched[f] && errors[f] ? "#EF4444" : "#E8EAED",
+  // ── styles ────────────────────────────────────────────────────────────────
+  const inputBase = "w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-all focus:border-[#C9A84C]";
+  const inputSty  = (f: keyof DSOForm) => ({
+    borderColor: touched[f]&&errors[f] ? "#EF4444" : "#E8EAED",
     background:"white", color:"#0C1B33",
   });
   const labelCls = "block text-sm font-semibold mb-1.5";
   const labelClr = { color:"#374151" };
   const Err = ({ field }: { field: keyof DSOForm }) =>
-    touched[field] && errors[field]
+    touched[field]&&errors[field]
       ? <p className="text-xs mt-1" style={{ color:"#EF4444" }}>{errors[field]}</p>
       : null;
 
   const OptionBtn = ({ field, val, label }: { field: keyof DSOForm; val: string; label: string }) => (
     <button onClick={()=>{ set(field,val); touch(field); }}
       className="w-full text-left px-4 py-3 rounded-xl border text-sm transition-all"
-      style={{ borderColor:form[field]===val?"#C9A84C":(touched[field]&&errors[field]?"#EF4444":"#E8EAED"), background:form[field]===val?"#C9A84C10":"white", color:form[field]===val?"#0C1B33":"#374151", fontWeight:form[field]===val?600:400 }}>
+      style={{ borderColor:form[field]===val?"#C9A84C":(touched[field]&&errors[field]?"#EF4444":"#E8EAED"),background:form[field]===val?"#C9A84C10":"white",color:form[field]===val?"#0C1B33":"#374151",fontWeight:form[field]===val?600:400 }}>
       {form[field]===val?"✓ ":""}{label}
     </button>
   );
 
-  // ── success screen ─────────────────────────────────────────────────────────
+  // ── success ───────────────────────────────────────────────────────────────
   if (submitted) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background:"rgba(0,0,0,0.6)",backdropFilter:"blur(4px)" }}>
@@ -157,9 +163,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
             Thank you, <strong>{form.contactName}</strong>. A River Dental DSO specialist will contact you at{" "}
             <span style={{ color:"#0C1B33" }}>{form.email}</span> within <strong>24 hours</strong>.
           </p>
-          <p className="text-xs mb-6" style={{ color:"#9CA3AF" }}>
-            Organization: {form.orgName} · Associates: {form.associateCount}
-          </p>
+          <p className="text-xs mb-6" style={{ color:"#9CA3AF" }}>Organization: {form.orgName} · Associates: {form.associateCount}</p>
           <button onClick={onClose} className="px-6 py-2.5 rounded-lg text-sm font-semibold" style={{ background:"#0C1B33",color:"white" }}>Close</button>
         </div>
       </div>
@@ -171,6 +175,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
       style={{ background:"rgba(0,0,0,0.6)",backdropFilter:"blur(4px)" }}
       onClick={e=>{ if(e.target===e.currentTarget) onClose(); }}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
+
         {/* Header */}
         <div className="flex items-center justify-between px-7 py-5 border-b sticky top-0 bg-white z-10" style={{ borderColor:"#E8EAED" }}>
           <div>
@@ -180,7 +185,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
           <button onClick={onClose} style={{ background:"none",border:"none",cursor:"pointer",color:"#9CA3AF" }}><X size={20}/></button>
         </div>
 
-        {/* Progress bar */}
+        {/* Progress */}
         <div className="px-7 pt-4 pb-2">
           <div className="flex gap-1.5">
             {DSO_STEPS.map((s,i)=>(
@@ -193,11 +198,11 @@ export default function DSOConsultationModal({ onClose }: Props) {
           <p className="text-xs mt-2" style={{ color:"#9CA3AF" }}>Step {step+1} of {DSO_STEPS.length} — {DSO_STEPS[step]}</p>
         </div>
 
-        {/* Form body */}
+        {/* Body */}
         <div className="px-7 py-5 space-y-4">
 
-          {/* ── Step 0: Organization Info ── */}
-          {step===0 && (<>
+          {/* Step 0 */}
+          {step===0&&(<>
             <div>
               <label className={labelCls} style={labelClr}>Organization Name *</label>
               <input className={inputBase} style={inputSty("orgName")}
@@ -238,10 +243,34 @@ export default function DSOConsultationModal({ onClose }: Props) {
                 <Err field="locationCount"/>
               </div>
             </div>
+
+            {/* Country + State */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls} style={labelClr}>Country *</label>
+                <CountryPicker
+                  value={form.country}
+                  onChange={(name,code)=>{ setCountry(name,code); setTouched(p=>({...p,country:true})); }}
+                  onBlur={()=>touch("country")}
+                  hasError={!!(touched.country&&errors.country)}
+                />
+                <Err field="country"/>
+              </div>
+              <div>
+                <label className={labelCls} style={labelClr}>State / Province</label>
+                <StatePicker
+                  countryCode={form.countryCode}
+                  value={form.state}
+                  onChange={(name,code)=>setStateField(name,code)}
+                  onBlur={()=>touch("state")}
+                  hasError={!!(touched.state&&errors.state)}
+                />
+              </div>
+            </div>
           </>)}
 
-          {/* ── Step 1: Training Needs ── */}
-          {step===1 && (<>
+          {/* Step 1 */}
+          {step===1&&(<>
             <div>
               <label className={labelCls} style={labelClr}>Number of Associates to Train *</label>
               <div className="space-y-2 mt-1">
@@ -277,8 +306,8 @@ export default function DSOConsultationModal({ onClose }: Props) {
             </div>
           </>)}
 
-          {/* ── Step 2: Logistics ── */}
-          {step===2 && (<>
+          {/* Step 2 */}
+          {step===2&&(<>
             <div>
               <label className={labelCls} style={labelClr}>Preferred Timeline *</label>
               <div className="space-y-2 mt-1">
@@ -316,8 +345,8 @@ export default function DSOConsultationModal({ onClose }: Props) {
             </div>
           </>)}
 
-          {/* ── Step 3: Review ── */}
-          {step===3 && (<>
+          {/* Step 3 — Review */}
+          {step===3&&(<>
             <p className="text-sm" style={{ color:"#6B7280" }}>
               Please review your consultation request. A River Dental DSO specialist will reach out at{" "}
               <strong style={{ color:"#0C1B33" }}>{form.email}</strong> within 24 hours.
@@ -327,6 +356,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
                 { label:"Organization",     val:form.orgName },
                 { label:"Contact",          val:`${form.contactName} — ${form.contactRole}` },
                 { label:"Email",            val:form.email },
+                { label:"Country",          val:`${form.country}${form.state?`, ${form.state}`:""}` },
                 { label:"Locations",        val:form.locationCount },
                 { label:"Associates",       val:form.associateCount },
                 { label:"Specialty Focus",  val:form.specialtyFocus },
@@ -347,8 +377,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
           </>)}
         </div>
 
-        {/* Error banner */}
-        {submitError && (
+        {submitError&&(
           <div className="mx-7 mb-2 px-4 py-3 rounded-xl text-sm" style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>
             {submitError}
           </div>
@@ -356,28 +385,27 @@ export default function DSOConsultationModal({ onClose }: Props) {
 
         {/* Navigation */}
         <div className="flex justify-between px-7 py-5 border-t sticky bottom-0 bg-white" style={{ borderColor:"#F3F4F6" }}>
-          {step>0 ? (
-            <button onClick={()=>setStep(s=>s-1)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold border transition-all hover:bg-gray-50"
-              style={{ color:"#6B7280",borderColor:"#E8EAED" }}>
-              <ArrowLeft size={14}/> Back
-            </button>
-          ) : <div/>}
-
-          {step < DSO_STEPS.length-1 ? (
-            <button onClick={()=>{ if(validateStep(step)) setStep(s=>s+1); }}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-              style={{ background:"#C9A84C",color:"#0C1B33" }}>
-              Continue <ArrowRight size={14}/>
-            </button>
-          ) : (
-            <button onClick={handleDSOSubmit} disabled={submitting}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-              style={{ background:submitting?"#9CA3AF":"#16A34A",color:"white" }}>
-              {submitting?"Submitting...":"Submit Request"}
-              {!submitting && <CheckCircle2 size={14}/>}
-            </button>
-          )}
+          {step>0
+            ? <button onClick={()=>setStep(s=>s-1)}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold border transition-all hover:bg-gray-50"
+                style={{ color:"#6B7280",borderColor:"#E8EAED" }}>
+                <ArrowLeft size={14}/> Back
+              </button>
+            : <div/>
+          }
+          {step<DSO_STEPS.length-1
+            ? <button onClick={()=>{ if(validateStep(step)) setStep(s=>s+1); }}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
+                style={{ background:"#C9A84C",color:"#0C1B33" }}>
+                Continue <ArrowRight size={14}/>
+              </button>
+            : <button onClick={handleDSOSubmit} disabled={submitting}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
+                style={{ background:submitting?"#9CA3AF":"#16A34A",color:"white" }}>
+                {submitting?"Submitting...":"Submit Request"}
+                {!submitting&&<CheckCircle2 size={14}/>}
+              </button>
+          }
         </div>
       </div>
     </div>

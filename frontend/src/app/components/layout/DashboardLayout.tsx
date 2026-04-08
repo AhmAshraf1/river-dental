@@ -106,7 +106,7 @@ export function DashboardLayout({ role }: Props) {
             A
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-bold truncate" style={{ color: "#0A1628", letterSpacing: "-0.02em" }}>RIVER</p>
+            <p className="text-sm font-bold truncate" style={{ color: "#0A1628", letterSpacing: "-0.02em" }}>RIVER Dental</p>
             <p className="text-xs truncate" style={{ color: "#9CA3AF" }}>{ROLE_LABELS[role]}</p>
           </div>
         </div>
