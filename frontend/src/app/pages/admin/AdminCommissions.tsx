@@ -24,9 +24,9 @@ export default function AdminCommissions() {
   const loading = cl || rl;
   if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading commissions…</div>;
 
-  const totalAll      = (commissions ?? []).reduce((s, c) => s + (c.amount ?? 0), 0);
-  const totalApproved = (commissions ?? []).filter(c => c.status === "approved").reduce((s, c) => s + (c.amount ?? 0), 0);
-  const totalPending  = (commissions ?? []).filter(c => c.status === "pending").reduce((s, c) => s + (c.amount ?? 0), 0);
+  const totalAll      = (commissions ?? []).reduce((s, c) => s + (c.commission_amount ?? 0), 0);
+  const totalApproved = (commissions ?? []).filter(c => c.status === "approved").reduce((s, c) => s + (c.commissions_amount ?? 0), 0);
+  const totalPending  = (commissions ?? []).filter(c => c.status === "pending").reduce((s, c) => s + (c.commission_amount ?? 0), 0);
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -84,8 +84,11 @@ export default function AdminCommissions() {
                       <td className="px-4 py-3.5">
                         <span className="text-xs px-2 py-0.5 rounded font-mono" style={{ background: "#F3F4F6", color: "#6B7280" }}>{c.reps?.code ?? "—"}</span>
                       </td>
-                      <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{c.bookings?.id?.slice(0, 8).toUpperCase() ?? "—"}</td>
-                      <td className="px-4 py-3.5 font-bold" style={{ color: "#C9A84C" }}>${(c.amount ?? 0).toLocaleString()}</td>
+                      <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{c.dentist_name ?? "—"}</td>
+                      <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{c.program ?? "—"}</td>
+                      <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>${(c.sale_amount ?? 0).toLocaleString()}</td>
+                      <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{((c.commission_pct ?? 0) * 100).toFixed(0)}%</td>
+                      <td className="px-4 py-3.5 font-bold" style={{ color: "#C9A84C" }}>${(c.commission_amount ?? 0).toLocaleString()}</td>
                       <td className="px-4 py-3.5">
                         <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ background: ss.bg, color: ss.text }}>
                           {c.status?.replace(/_/g, " ")}
