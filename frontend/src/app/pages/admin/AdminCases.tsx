@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { CheckCircle2, Clock, AlertTriangle, Eye } from "lucide-react";
+import { CheckCircle2, Clock, AlertTriangle, Eye, HelpCircle } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
 
+// Added awaiting_submission
 const STATUS_STYLES: Record<string, { bg: string; text: string; icon: React.ElementType }> = {
+  awaiting_submission:  { bg: "#F3F4F6",   text: "#9CA3AF", icon: HelpCircle  },
   admin_confirmed:      { bg: "#16A34A15", text: "#16A34A", icon: CheckCircle2  },
   instructor_submitted: { bg: "#EFF6FF",   text: "#2563EB", icon: Eye           },
   refund_flagged:       { bg: "#FEF2F2",   text: "#DC2626", icon: AlertTriangle },
@@ -11,9 +13,7 @@ const STATUS_STYLES: Record<string, { bg: string; text: string; icon: React.Elem
 export default function AdminCases() {
   const [selected,   setSelected  ] = useState<string | null>(null);
   const [processing, setProcessing] = useState<string | null>(null);
-
   const { data: cases, loading, refetch } = useApi<any[]>("/case-logs");
-
   const selectedCase = (cases ?? []).find((c) => c.id === selected);
 
   const confirm = async (id: string) => {
