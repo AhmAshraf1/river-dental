@@ -62,9 +62,14 @@ export default function AdminOverview() {
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
-        {/* Chart */}
+        {/* Real chart data from /admin/monthly-stats */}
         <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
           <p className="text-sm font-semibold mb-4" style={{ color: "#0C1B33" }}>Lead & Enrollment Trend</p>
+          {(chartData ?? []).length === 0 ? (
+            <div className="h-[200px] flex items-center justify-center text-sm" style={{ color: "#9CA3AF" }}>
+              No data yet for the last 6 months.
+            </div>
+          ) : (
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={chartData} barGap={4}>
               <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
@@ -75,6 +80,7 @@ export default function AdminOverview() {
               <Bar dataKey="enrolled" name="Enrolled" fill="#C9A84C" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
+          )}
         </div>
 
         {/* Recent Leads */}
@@ -140,7 +146,7 @@ export default function AdminOverview() {
                 <p className="text-xs font-semibold" style={{ color: "#0C1B33" }}>{c.reps?.name ?? "—"}</p>
                 <p className="text-xs" style={{ color: "#9CA3AF" }}>{c.bookings?.id ?? "—"}</p>
               </div>
-              <p className="text-sm font-bold" style={{ color: "#D97706" }}>${c.amount?.toLocaleString() ?? "—"}</p>
+              <p className="text-sm font-bold" style={{ color: "#D97706" }}>${c.commission_amount?.toLocaleString() ?? "—"}</p>
             </div>
           ))}
           {(commissions ?? []).length === 0 && <p className="text-xs" style={{ color: "#9CA3AF" }}>No pending commissions.</p>}
