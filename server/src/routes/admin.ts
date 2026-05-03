@@ -38,6 +38,68 @@ adminRouter.get("/stats", async (_req, res) => {
 });
 
 // ─────────────────────────────────────────────
+// GET /admin/monthly-stats
+// Returns last 6 months of lead + booking counts for the overview chart.
+// ─────────────────────────────────────────────
+adminRouter.get("/monthly-stats", async (_req, res) => {
+  // Build the last 6 month buckets (newest last, for chart left→right)
+  const months: { year: number; month: number; label: string }[] = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({
+      year:  d.getFullYear(),
+      month: d.getMonth() + 1,                           // 1-indexed
+      label: d.toLocaleString("default", { month: "short" }),
+    });
+  }
+
+  // Fetch all applications and bookings created in the last 6 months
+  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString();
+
+  const [{ data: apps }, { data: bookings }] = await Promise.all([
+    supabase
+      .from("applications")
+      .select("applied_at")
+      .gte("applied_at", sixMonthsAgo),
+    supabase
+      .from("bookings")
+      .select("created_at")
+      .gte("created_at", sixMonthsAgo),
+  ]);
+
+  // Bucket counts per month
+  const countByMonth = (
+    rows: { applied_at?: string; created_at?: string }[],
+    field: "applied_at" | "created_at",
+  ) => {
+    const map: Record<string, number> = {};
+    for (const row of rows ?? []) {
+      const raw = row[field];
+      if (!raw) continue;
+      const d = new Date(raw);
+      const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+      map[key] = (map[key] ?? 0) + 1;
+    }
+    return map;
+  };
+
+  const leadMap    = countByMonth(apps     ?? [], "applied_at");
+  const bookingMap = countByMonth(bookings ?? [], "created_at");
+
+  const data = months.map(({ year, month, label }) => {
+    const key = `${year}-${month}`;
+    return {
+      month:    label,
+      leads:    leadMap[key]    ?? 0,
+      enrolled: bookingMap[key] ?? 0,
+    };
+  });
+
+  res.json(data);
+});
+
+// ─────────────────────────────────────────────
 // GET /admin/leads
 // Optional filters: status, country, procedure, rep, limit
 // ─────────────────────────────────────────────
@@ -395,7 +457,18 @@ adminRouter.get("/commissions", async (req, res) => {
   let query = supabase
     .from("commissions")
     .select(`
-      *,
+      id,
+      rep_id,
+      application_id,
+      booking_id,
+      dentist_name,
+      program,
+      sale_amount,
+      commission_pct,
+      commission_amount,
+      status,
+      approved_at,
+      created_at,
       reps     ( name, code ),
       bookings ( id, total_price )
     `)
