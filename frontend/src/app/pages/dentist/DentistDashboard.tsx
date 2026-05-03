@@ -95,6 +95,9 @@ export default function DentistDashboard() {
   const { data: booking, loading: bookingLoading, error } = useApi<any>("/bookings/me");
   const { data: application, loading: applicationLoading } = useApi<any>("/applications/me");
 
+  // Local checklist state for optimistic updates
+  const [checklist, setChecklist] = useState<{ id: string; item: string; done: boolean }[]>([]);
+
   // Certificate — fetched only when report tab opens
   const [cert,        setCert       ] = useState<any>(null);
   const [certLoading, setCertLoading] = useState(false);
@@ -102,6 +105,13 @@ export default function DentistDashboard() {
   useEffect(() => {
     setTab(pathToTab[location.pathname] ?? "overview");
   }, [location.pathname]);
+
+  // Sync checklist from API response into local state
+  useEffect(() => {
+    if (booking?.concierge?.visa) {
+      setChecklist(booking.concierge.visa);
+    }
+  }, [booking]);
 
   useEffect(() => {
     if (tab !== "report" || !booking?.bookingId) return;
@@ -118,11 +128,22 @@ export default function DentistDashboard() {
       } catch { setCert(null); }
       finally  { setCertLoading(false); }
     })();
-  }, [tab, booking]);
+  }, [tab, booking?.bookingId]);
 
-  // Checklist toggle
-  const toggleChecklist = async (bookingId: string, itemId: string, done: boolean) => {
-    await apiCall("PUT", `/bookings/${bookingId}/checklist/${itemId}`, { is_done: done });
+  // Optimistic checklist toggle — updates local state immediately, then calls API
+  const toggleChecklist = async (itemId: string, done: boolean) => {
+    if (booking?.bookingId) return;
+    // Update local state immediately for instant feedback
+    setChecklist(prev =>
+      prev.map(c => c.id === itemId ? { ...c, done: !done } : c)
+    );
+    const res = await apiCall("PUT", `/bookings/${booking.bookingId}/checklist/${itemId}`, { is_done: !done });
+    if (!res.ok) {
+      // Revert on error
+      setChecklist(prev => 
+        prev.map(c => c.id === itemId ? { ...c, done: done } : c)
+      );
+    }
   };
 
   const loading = bookingLoading || applicationLoading;
@@ -251,13 +272,16 @@ export default function DentistDashboard() {
 
                   <div className="p-5 rounded-xl border" style={{ background: "#F8F9FB", borderColor: "#E8EAED" }}>
                     <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>Checklist Progress</p>
-                    {(booking.concierge?.visa ?? []).map((item: any) => (
-                      <div key={item.id} className="flex items-center gap-2 py-1.5 text-sm">
+                    {/* Uses local checklist state */}
+                    {checklist.map((item) => (
+                      <button key={item.id}
+                        onClick={() => toggleChecklist(item.id, item.done)}
+                        className="flex items-center gap-2 py-1.5 text-sm w-full text-left hover:opacity-80 transition-opacity">
                         {item.done
-                          ? <CheckCircle2 size={14} style={{ color: "#16A34A" }} />
-                          : <Clock        size={14} style={{ color: "#F59E0B" }} />}
+                          ? <CheckCircle2 size={14} style={{ color: "#16A34A", flexShrink: 0 }} />
+                          : <Clock        size={14} style={{ color: "#F59E0B", flexShrink: 0 }} />}
                         <span style={{ color: item.done ? "#374151" : "#9CA3AF" }}>{item.item}</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -356,8 +380,12 @@ export default function DentistDashboard() {
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="p-5 rounded-xl border" style={{ background: "#F8F9FB", borderColor: "#E8EAED" }}>
                   <p className="text-xs font-semibold uppercase tracking-wider mb-4" style={{ color: "#9CA3AF" }}>Visa & Travel Checklist</p>
-                  {(booking.concierge?.visa ?? []).map((v: any) => (
-                    <div key={v.id} className="flex items-center gap-3 py-2.5 text-sm border-b" style={{ borderColor: "#F3F4F6" }}>
+                  {/* Uses local checklist state with optimistic toggle */}
+                  {checklist.map((v) => (
+                    <button key={v.id}
+                      onClick={() => toggleChecklist(v.id, v.done)}
+                      className="flex items-center gap-3 py-2.5 text-sm border-b w-full text-left hover:opacity-80 transition-opacity"
+                      style={{ borderColor: "#F3F4F6" }}>
                       <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
                         style={{ background: v.done ? "#16A34A15" : "#E8EAED" }}>
                         {v.done
@@ -365,8 +393,11 @@ export default function DentistDashboard() {
                           : <span className="w-2 h-2 rounded-full block" style={{ background: "#D1D5DB" }} />}
                       </div>
                       <span style={{ color: v.done ? "#374151" : "#9CA3AF" }}>{v.item}</span>
-                      {!v.done && <span className="ml-auto text-xs px-2 py-0.5 rounded-full" style={{ background: "#FEF3C7", color: "#D97706" }}>Pending</span>}
-                    </div>
+                      {!v.done && (
+                        <span className="ml-auto text-xs px-2 py-0.5 rounded-full"
+                          style={{ background: "#FEF3C7", color: "#D97706" }}>Pending</span>
+                      )}
+                    </button>
                   ))}
                 </div>
                 <div className="space-y-4">
