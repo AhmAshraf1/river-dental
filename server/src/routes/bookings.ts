@@ -18,10 +18,7 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
   // 1. Fetch the booking
   const { data: booking, error: bookingError } = await supabase
     .from("bookings")
-    .select(`
-      *,
-      programs ( subtitle )
-    `)
+    .select(`*, programs ( subtitle )`)
     .eq("user_id", req.user!.id)
     .in("status", ["pending", "booked", "active"])
     .order("created_at", { ascending: true })  // oldest first = correctly seeded booking
@@ -66,6 +63,7 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
   const remaining = (booking.total_price ?? 0) - (booking.deposit_amount ?? 0);
 
   res.json({
+    bookingId: booking.id,
     name:  `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim(),
     email: user?.email ?? "",
     program: {
