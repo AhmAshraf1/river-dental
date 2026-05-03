@@ -88,6 +88,7 @@ dsoRouter.get("/cohorts", async (req: AuthRequest, res) => {
     .select(`
       id,
       cohort_id,
+      booking_id,
       status,
       cases_completed,
       completion,
@@ -113,6 +114,7 @@ dsoRouter.get("/cohorts", async (req: AuthRequest, res) => {
         const user = Array.isArray(m.users) ? m.users[0] : m.users;
         return {
           id:         m.id,
+          bookingId:  m.booking_id ?? null,
           name:       `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim(),
           status:     m.status,
           cases:      m.cases_completed,
