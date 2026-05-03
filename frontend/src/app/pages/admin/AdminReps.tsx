@@ -1,9 +1,8 @@
-
 import { useState as useState2 } from "react";
 import { Copy, CheckCircle2 as CheckCircle2R, Plus, ExternalLink } from "lucide-react";
 import { useApi as useApi2, apiCall as apiCall2 } from "../../../hooks/useApi";
 
-export function AdminReps() {
+export default function AdminReps() {
   const [copied,     setCopied    ] = useState2<string | null>(null);
   const [showCreate, setShowCreate] = useState2(false);
   const [newRep,     setNewRep    ] = useState2({ name: "", email: "", commission: "7" });
