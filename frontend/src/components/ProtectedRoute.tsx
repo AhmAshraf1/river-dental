@@ -30,6 +30,7 @@ export function ProtectedRoute({ children, allowedRoles }: Props) {
       dentist: "/dentist",
       dso:     "/dso",
       clinic:  "/clinic",
+      provider: "/provider"
     };
     return <Navigate to={roleHome[user.role] ?? "/login"} replace />;
   }

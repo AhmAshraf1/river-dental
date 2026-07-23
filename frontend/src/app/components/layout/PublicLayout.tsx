@@ -18,6 +18,7 @@ const ROLE_HOME: Record<string, string> = {
   dentist: "/dentist",
   dso:     "/dso",
   clinic:  "/clinic",
+  provider: "/provider",
 };
 
 const SOCIAL_LINKS = [

@@ -4,10 +4,11 @@ import {
   LayoutDashboard, Calendar, CreditCard, MapPin, BookOpen, FileText,
   Users, BarChart2, LogOut, Menu, Layers,
   AlertTriangle, UserCheck, ClipboardList, DollarSign, Building2, FlaskConical,
+  Inbox, Briefcase, History, TrendingUp, ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.tsx";
 
-type Role = "dentist" | "dso" | "admin" | "clinic";
+type Role = "dentist" | "dso" | "admin" | "clinic" | "provider";
 
 interface NavItem {
   label: string;
@@ -43,6 +44,14 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   clinic: [
     { label: "Case Submission", href: "/clinic", icon: ClipboardList },
   ],
+  provider: [
+    { label: "Overview",         href: "/provider",             icon: LayoutDashboard },
+    { label: "New Requests",     href: "/provider/requests",    icon: Inbox },
+    { label: "Active Projects",  href: "/provider/projects",    icon: Briefcase },
+    { label: "History",          href: "/provider/history",     icon: History },
+    { label: "Earnings",         href: "/provider/earnings",    icon: TrendingUp },
+    { label: "Profile Status",   href: "/provider/profile",     icon: ShieldCheck },
+  ],
 };
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -50,6 +59,7 @@ const ROLE_LABELS: Record<Role, string> = {
   dso:     "DSO Portal",
   admin:   "HQ Admin",
   clinic:  "Clinic Portal",
+  provider: "Provider Portal",
 };
 
 const ROLE_COLORS: Record<Role, string> = {
@@ -57,6 +67,7 @@ const ROLE_COLORS: Record<Role, string> = {
   dso:     "#0F766E",
   admin:   "#6D28D9",
   clinic:  "#16A34A",
+  provider: "#B45309"
 };
 
 interface Props {

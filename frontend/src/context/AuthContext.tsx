@@ -11,7 +11,7 @@ import {
   export interface AuthUser {
     id:        string;
     email:     string;
-    role:      "dentist" | "dso" | "admin" | "clinic";
+    role:      "dentist" | "dso" | "admin" | "clinic" | "provider";
     firstName: string;
     lastName:  string;
   }

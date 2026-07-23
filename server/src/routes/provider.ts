@@ -1,0 +1,381 @@
+// src/routes/provider.ts
+//
+// Provider-facing endpoints. Mounted at /provider in index.ts.
+// All routes require an authenticated user with role "provider" and are
+// scoped to that provider's own row via providers.owner_id — no
+// cross-provider data exposure (mirrors dso.ts conventions exactly).
+//
+// NOTE on open product questions (see provider-dashboard-brief.md §7):
+// - Identity masking: applicant name/email are withheld on /requests
+//   until the matched proposal has been approved by admin. Flip
+//   `MASK_APPLICANT_UNTIL_APPROVED` below if product decides otherwise.
+// - Multi-seat institutions: one login per provider (owner_id), same
+//   pattern as `dsos`. Revisit if product asks for multiple staff seats.
+// - Proposal editing: providers may only withdraw + resubmit while a
+//   proposal sits at admin review — no in-place edit endpoint yet.
+import { Router } from "express";
+import { z } from "zod";
+import { supabase } from "../lib/supabase";
+import { authenticate, AuthRequest } from "../middleware/auth";
+import { requireRole } from "../middleware/requireRole";
+import { sendEmail, templates } from "../lib/email";
+
+export const providerRouter = Router();
+
+const MASK_APPLICANT_UNTIL_APPROVED = true;
+
+providerRouter.use(authenticate as any);
+providerRouter.use(requireRole("provider") as any);
+
+// Small helper — resolve the providers.id row for the authenticated user
+async function getOwnProviderId(userId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from("providers")
+    .select("id")
+    .eq("owner_id", userId)
+    .maybeSingle();
+  return data?.id ?? null;
+}
+
+// ─────────────────────────────────────────────
+// GET /provider/me
+// Profile, verification, and completion status
+// ─────────────────────────────────────────────
+providerRouter.get("/me", async (req: AuthRequest, res) => {
+  const { data, error } = await supabase
+    .from("providers")
+    .select("*")
+    .eq("owner_id", req.user!.id)
+    .single();
+
+  if (error || !data) {
+    res.status(404).json({ error: "Provider profile not found" });
+    return;
+  }
+
+  res.json({
+    id: data.id,
+    name: data.name,
+    type: data.type,
+    specialties: data.specialties ?? [],
+    country: data.country,
+    contactName: data.contact_name,
+    contactRole: data.contact_role,
+    email: data.email,
+    phone: data.phone,
+    verificationStatus: data.verification_status,
+    profileCompletion: data.profile_completion ?? {},
+    payoutDetailsStatus: data.payout_details_status,
+  });
+});
+
+// ─────────────────────────────────────────────
+// GET /provider/metrics
+// Summary numbers for the top KPI cards
+// ─────────────────────────────────────────────
+providerRouter.get("/metrics", async (req: AuthRequest, res) => {
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const [
+    { count: newRequests },
+    { count: activeProjects },
+    { data: allProposals },
+    { data: earnings },
+  ] = await Promise.all([
+    supabase.from("provider_requests").select("*", { count: "exact", head: true })
+      .eq("provider_id", providerId).eq("status", "routed"),
+    supabase.from("provider_projects").select("*", { count: "exact", head: true })
+      .eq("provider_id", providerId).in("status", ["awaiting_admin", "awaiting_applicant", "confirmed"]),
+    supabase.from("proposals").select("status").eq("provider_id", providerId),
+    supabase.from("provider_earnings").select("amount").eq("provider_id", providerId),
+  ]);
+
+  const decided = (allProposals ?? []).filter(p => p.status === "accepted" || p.status === "rejected_by_admin" || p.status === "withdrawn");
+  const accepted = (allProposals ?? []).filter(p => p.status === "accepted");
+  const acceptanceRate = decided.length > 0 ? Math.round((accepted.length / decided.length) * 100) : 0;
+  const totalEarned = (earnings ?? []).reduce((sum, e) => sum + (e.amount ?? 0), 0);
+
+  res.json({
+    newRequests: newRequests ?? 0,
+    activeProjects: activeProjects ?? 0,
+    proposalAcceptanceRate: acceptanceRate,
+    totalEarned,
+  });
+});
+
+// ─────────────────────────────────────────────
+// GET /provider/requests?status=new
+// Routed requests awaiting a proposal from this provider
+// ─────────────────────────────────────────────
+providerRouter.get("/requests", async (req: AuthRequest, res) => {
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const { status } = req.query;
+
+  let query = supabase
+    .from("provider_requests")
+    .select(`
+      id, application_id, specialty, country, format, status, routed_at,
+      applications ( first_name, last_name, email, case_description, date_start, date_end )
+    `)
+    .eq("provider_id", providerId)
+    .order("routed_at", { ascending: false });
+
+  if (status === "new") {
+    query = query.eq("status", "routed");
+  } else if (status) {
+    query = query.eq("status", status as string);
+  }
+
+  const { data, error } = await query;
+
+  if (error) { res.status(500).json({ error: error.message }); return; }
+
+  const shaped = (data ?? []).map((r: any) => {
+    const app = Array.isArray(r.applications) ? r.applications[0] : r.applications;
+    const proposalAlreadySubmitted = r.status !== "routed";
+    const showIdentity = !MASK_APPLICANT_UNTIL_APPROVED || proposalAlreadySubmitted;
+    return {
+      id: r.id,
+      applicationId: r.application_id,
+      specialty: r.specialty,
+      country: r.country,
+      format: r.format,
+      status: r.status,
+      submittedAt: r.routed_at,
+      caseDescription: app?.case_description ?? null,
+      dateStart: app?.date_start ?? null,
+      dateEnd: app?.date_end ?? null,
+      // Identity masked pre-approval per MASK_APPLICANT_UNTIL_APPROVED default
+      applicantName: showIdentity ? `${app?.first_name ?? ""} ${app?.last_name ?? ""}`.trim() : "Applicant (pending match)",
+      applicantEmail: showIdentity ? app?.email ?? null : null,
+    };
+  });
+
+  res.json(shaped);
+});
+
+// ─────────────────────────────────────────────
+// POST /provider/requests/:id/proposals
+// Submit a proposal in response to a routed request.
+// Also creates the linked provider_project row (status: awaiting_admin)
+// so the dashboard can immediately show it under "Active projects".
+// ─────────────────────────────────────────────
+const ProposalSchema = z.object({
+  pricing: z.number().positive(),
+  currency: z.string().default("USD"),
+  proposed_dates: z.string().min(1, "Proposed dates are required"),
+  terms: z.string().min(1, "Terms are required"),
+  notes: z.string().optional(),
+});
+
+providerRouter.post("/requests/:id/proposals", async (req: AuthRequest, res) => {
+  const parsed = ProposalSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  // Verify the request belongs to this provider and is still open
+  const { data: request } = await supabase
+    .from("provider_requests")
+    .select("id, status, application_id")
+    .eq("id", req.params.id)
+    .eq("provider_id", providerId)
+    .single();
+
+  if (!request) { res.status(404).json({ error: "Request not found" }); return; }
+  if (request.status !== "routed") {
+    res.status(409).json({ error: "A proposal has already been submitted for this request." });
+    return;
+  }
+
+  // Resolve applicant user id from the underlying application (if linked)
+  const { data: application } = await supabase
+    .from("applications")
+    .select("user_id")
+    .eq("id", request.application_id)
+    .maybeSingle();
+
+  const d = parsed.data;
+
+  const { data: proposal, error: proposalError } = await supabase
+    .from("proposals")
+    .insert({
+      request_id: request.id,
+      provider_id: providerId,
+      pricing: d.pricing,
+      currency: d.currency,
+      proposed_dates: d.proposed_dates,
+      terms: d.terms,
+      notes: d.notes ?? null,
+      status: "pending_admin_review",
+    })
+    .select()
+    .single();
+
+  if (proposalError || !proposal) {
+    res.status(500).json({ error: proposalError?.message ?? "Failed to submit proposal" });
+    return;
+  }
+
+  const { error: projectError } = await supabase
+    .from("provider_projects")
+    .insert({
+      proposal_id: proposal.id,
+      provider_id: providerId,
+      applicant_id: application?.user_id ?? null,
+      status: "awaiting_admin",
+      value: d.pricing,
+    });
+
+  if (projectError) {
+    console.error("[provider/proposals] project create failed:", projectError.message);
+  }
+
+  await supabase
+    .from("provider_requests")
+    .update({ status: "proposal_submitted", updated_at: new Date().toISOString() })
+    .eq("id", request.id);
+
+  res.status(201).json(proposal);
+});
+
+// ─────────────────────────────────────────────
+// GET /provider/projects?status=active
+// Active projects with their pipeline stage
+// ─────────────────────────────────────────────
+providerRouter.get("/projects", async (req: AuthRequest, res) => {
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const { status } = req.query;
+
+  let query = supabase
+    .from("provider_projects")
+    .select(`
+      id, status, start_date, value, created_at,
+      proposals ( id, pricing, proposed_dates, terms ),
+      users ( first_name, last_name )
+    `)
+    .eq("provider_id", providerId)
+    .order("created_at", { ascending: false });
+
+  if (status === "active") {
+    query = query.in("status", ["awaiting_admin", "awaiting_applicant", "confirmed"]);
+  } else if (status) {
+    query = query.eq("status", status as string);
+  }
+
+  const { data, error } = await query;
+
+  if (error) { res.status(500).json({ error: error.message }); return; }
+
+  const shaped = (data ?? []).map((p: any) => {
+    const applicant = Array.isArray(p.users) ? p.users[0] : p.users;
+    const proposal  = Array.isArray(p.proposals) ? p.proposals[0] : p.proposals;
+    return {
+      id: p.id,
+      status: p.status,
+      startDate: p.start_date,
+      value: p.value,
+      createdAt: p.created_at,
+      proposedDates: proposal?.proposed_dates ?? null,
+      terms: proposal?.terms ?? null,
+      applicantName: applicant ? `${applicant.first_name ?? ""} ${applicant.last_name ?? ""}`.trim() : null,
+    };
+  });
+
+  res.json(shaped);
+});
+
+// ─────────────────────────────────────────────
+// GET /provider/history
+// Completed / cancelled / declined / expired projects, with reasons
+// ─────────────────────────────────────────────
+providerRouter.get("/history", async (req: AuthRequest, res) => {
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const { data, error } = await supabase
+    .from("provider_projects")
+    .select(`
+      id, status, start_date, value, cancellation_reason, updated_at,
+      users ( first_name, last_name )
+    `)
+    .eq("provider_id", providerId)
+    .in("status", ["completed", "cancelled", "declined", "expired"])
+    .order("updated_at", { ascending: false });
+
+  if (error) { res.status(500).json({ error: error.message }); return; }
+
+  const outcomeMap: Record<string, string> = {
+    completed: "Completed",
+    cancelled: "Cancelled",
+    declined: "Declined",
+    expired: "Expired",
+  };
+
+  const shaped = (data ?? []).map((p: any) => {
+    const applicant = Array.isArray(p.users) ? p.users[0] : p.users;
+    return {
+      id: p.id,
+      outcome: outcomeMap[p.status] ?? p.status,
+      reason: p.cancellation_reason ?? null,
+      value: p.value,
+      date: p.updated_at,
+      applicantName: applicant ? `${applicant.first_name ?? ""} ${applicant.last_name ?? ""}`.trim() : null,
+    };
+  });
+
+  res.json(shaped);
+});
+
+// ─────────────────────────────────────────────
+// GET /provider/earnings?range=6m
+// Monthly earnings time series (confirmed/paid amounts)
+// ─────────────────────────────────────────────
+providerRouter.get("/earnings", async (req: AuthRequest, res) => {
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const rangeParam = (req.query.range as string) ?? "6m";
+  const months = rangeParam.endsWith("m") ? parseInt(rangeParam, 10) || 6 : 6;
+
+  const now = new Date();
+  const buckets: { key: string; label: string }[] = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    buckets.push({
+      key: `${d.getFullYear()}-${d.getMonth() + 1}`,
+      label: d.toLocaleString("default", { month: "short" }),
+    });
+  }
+
+  const earliestDate = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1).toISOString().split("T")[0];
+
+  const { data, error } = await supabase
+    .from("provider_earnings")
+    .select("amount, period")
+    .eq("provider_id", providerId)
+    .gte("period", earliestDate);
+
+  if (error) { res.status(500).json({ error: error.message }); return; }
+
+  const totalsByKey: Record<string, number> = {};
+  for (const row of data ?? []) {
+    if (!row.period) continue;
+    const d = new Date(row.period);
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+    totalsByKey[key] = (totalsByKey[key] ?? 0) + (row.amount ?? 0);
+  }
+
+  const series = buckets.map(b => ({ month: b.label, earnings: totalsByKey[b.key] ?? 0 }));
+
+  res.json(series);
+});

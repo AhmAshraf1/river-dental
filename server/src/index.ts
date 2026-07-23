@@ -16,6 +16,7 @@ import { dsoRouter }              from "./routes/dso";
 import { caseLogsRouter }         from "./routes/caseLogs";
 import { refundsRouter }          from "./routes/refunds";
 import certificateRoutes          from "./routes/certificates";
+import { providerRouter }         from "./routes/provider";
 import { publicLimiter, authLimiter, apiLimiter } from "./middleware/rateLimiter";
 import { sanitizeBody }           from "./middleware/sanitize";
 import { errorHandler }           from "./middleware/errorHandler";
@@ -69,6 +70,8 @@ app.use("/dso",          apiLimiter, dsoRouter);
 app.use("/case-logs",    apiLimiter, caseLogsRouter);
 app.use("/refunds",      apiLimiter, refundsRouter);
 app.use("/certificates", apiLimiter, certificateRoutes);
+app.use("/provider",     apiLimiter, providerRouter);
+
 
 // ── 6. 404 fallback ──────────────────────────────────────────────────────────
 app.use((_req, res) => {

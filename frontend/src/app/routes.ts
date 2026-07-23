@@ -36,11 +36,14 @@ import AdminReps        from "./pages/admin/AdminReps";
 
 import ClinicPortal from "./pages/clinic/ClinicPortal";
 
+import ProviderDashboard from "./pages/provider/ProviderDashboard";
+
 // Role-specific layout wrappers — React.createElement used instead of JSX (file is .ts not .tsx)
 function DentistLayout() { return React.createElement(DashboardLayout, { role: "dentist" }); }
 function DSOLayout()     { return React.createElement(DashboardLayout, { role: "dso" });     }
 function AdminLayout()   { return React.createElement(DashboardLayout, { role: "admin" });   }
 function ClinicLayout()  { return React.createElement(DashboardLayout, { role: "clinic" });  }
+function ProviderLayout() { return React.createElement(DashboardLayout, { role: "provider" }); }
 
 // Helper to wrap a layout in ProtectedRoute without JSX
 function protect(roles: string[], layout: React.ReactElement) {
@@ -107,6 +110,18 @@ export const router = createBrowserRouter([
     element: protect(["clinic"], React.createElement(ClinicLayout)),
     children: [
       { index: true, Component: ClinicPortal },
+    ],
+  },
+  {
+    path: "/provider",
+    element: protect(["provider"], React.createElement(ProviderLayout)),
+    children: [
+      { index: true,       Component: ProviderDashboard },
+      { path: "requests",  Component: ProviderDashboard },
+      { path: "projects",  Component: ProviderDashboard },
+      { path: "history",   Component: ProviderDashboard },
+      { path: "earnings",  Component: ProviderDashboard },
+      { path: "profile",   Component: ProviderDashboard },
     ],
   },
 ]);

@@ -179,4 +179,73 @@ export const templates = {
       </div>
     `,
   }),
+
+// ── Provider dashboard notifications ──────────────────────
+ 
+providerNewRequest: (providerName: string, specialty: string) => ({
+  subject: `New Training Request Routed to You — ${specialty}`,
+  html: `
+    <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+      <h2 style="color:#0A1628;">Hi ${providerName},</h2>
+      <p style="color:#4B5563;line-height:1.7;">
+        A new training request matching your specialty (<strong>${specialty}</strong>) has been
+        routed to you by the RIVER Dental admin team.
+      </p>
+      <p style="color:#4B5563;line-height:1.7;">
+        Log in to your provider dashboard to review the request and submit a proposal.
+      </p>
+      <a href="${process.env.CLIENT_URL}/provider"
+         style="display:inline-block;margin-top:24px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+        View Request →
+      </a>
+      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+    </div>
+  `,
+}),
+
+providerProposalDecision: (providerName: string, decision: "approved" | "rejected", note?: string) => ({
+  subject: decision === "approved"
+    ? "Your Proposal Was Approved — Sent to Applicant"
+    : "Update on Your Submitted Proposal",
+  html: `
+    <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+      <h2 style="color:#0A1628;">Hi ${providerName},</h2>
+      ${decision === "approved" ? `
+      <p style="color:#4B5563;line-height:1.7;">
+        Good news — your proposal has been approved by our admin team and has been sent on to
+        the applicant for their decision. We'll notify you as soon as they respond.
+      </p>` : `
+      <p style="color:#4B5563;line-height:1.7;">
+        Your proposal was not approved to move forward at this time.
+        ${note ? `<br/><br/><strong>Admin note:</strong> ${note}` : ""}
+      </p>`}
+      <a href="${process.env.CLIENT_URL}/provider"
+         style="display:inline-block;margin-top:24px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+        View in Provider Dashboard →
+      </a>
+      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+    </div>
+  `,
+}),
+
+providerProjectCancelled: (providerName: string, reason: string) => ({
+  subject: "Project Update — Cancelled",
+  html: `
+    <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+      <h2 style="color:#0A1628;">Hi ${providerName},</h2>
+      <p style="color:#4B5563;line-height:1.7;">
+        A project on your dashboard has been cancelled.
+      </p>
+      <div style="background:#FEF2F2;border-radius:12px;padding:16px 20px;margin:20px 0;border:1px solid #FECACA;">
+        <p style="margin:0;font-size:13px;color:#9CA3AF;">Reason</p>
+        <p style="margin:4px 0 0;font-size:14px;color:#374151;">${reason}</p>
+      </div>
+      <a href="${process.env.CLIENT_URL}/provider/history"
+         style="display:inline-block;margin-top:12px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+        View in Provider Dashboard →
+      </a>
+      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+    </div>
+  `,
+}),
 };
