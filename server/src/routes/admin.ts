@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
+import { sendEmail, templates } from "../lib/email";
 
 export const adminRouter = Router();
 
@@ -524,5 +525,295 @@ adminRouter.put("/commissions/:id/status", async (req, res) => {
     return;
   }
 
+  res.json(data);
+});
+// ═══════════════════════════════════════════════════════════
+// PROVIDER DASHBOARD — admin-side routing & approval endpoints
+// Added for the provider dashboard feature. Provider-facing reads
+// live in routes/provider.ts; these are the admin actions that
+// drive the state changes those endpoints read.
+// ═══════════════════════════════════════════════════════════
+ 
+// ─────────────────────────────────────────────
+// GET /admin/providers
+// All providers, optionally filtered by specialty/country — used to
+// pick recipients when routing an application.
+// ─────────────────────────────────────────────
+adminRouter.get("/providers", async (req, res) => {
+  const { specialty, country } = req.query;
+ 
+  let query = supabase.from("providers").select("*").order("created_at", { ascending: false });
+ 
+  if (specialty) query = query.contains("specialties", [specialty as string]);
+  if (country)   query = query.eq("country", country as string);
+ 
+  const { data, error } = await query;
+ 
+  if (error) { res.status(500).json({ error: error.message }); return; }
+ 
+  res.json(data);
+});
+ 
+// ─────────────────────────────────────────────
+// POST /admin/applications/:id/route-to-providers
+// Body: { provider_ids: string[] }
+// Creates one provider_requests row per provider, snapshotting
+// specialty/country/format from the application at routing time.
+// ─────────────────────────────────────────────
+const RouteToProvidersSchema = z.object({
+  provider_ids: z.array(z.string().uuid()).min(1, "Select at least one provider"),
+});
+ 
+adminRouter.post("/applications/:id/route-to-providers", async (req, res) => {
+  const parsed = RouteToProvidersSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+ 
+  const { data: application } = await supabase
+    .from("applications")
+    .select("id, procedure_interest, country, case_description")
+    .eq("id", req.params.id)
+    .single();
+ 
+  if (!application) { res.status(404).json({ error: "Application not found" }); return; }
+ 
+  const rows = parsed.data.provider_ids.map(providerId => ({
+    application_id: application.id,
+    provider_id: providerId,
+    specialty: application.procedure_interest ?? null,
+    country: application.country ?? null,
+    format: application.case_description ?? null,
+    status: "routed" as const,
+  }));
+ 
+  const { data, error } = await supabase.from("provider_requests").insert(rows).select();
+ 
+  if (error) { res.status(500).json({ error: error.message }); return; }
+ 
+  // Notify each routed provider (non-blocking)
+  const { data: providers } = await supabase
+    .from("providers")
+    .select("id, email, name")
+    .in("id", parsed.data.provider_ids);
+ 
+  for (const provider of providers ?? []) {
+    if (!provider.email) continue;
+    const tpl = templates.providerNewRequest(provider.name, application.procedure_interest ?? "New request");
+    sendEmail({ to: provider.email, ...tpl }).catch(err => console.error("[provider notify] error:", err));
+  }
+ 
+  res.status(201).json(data);
+});
+ 
+// ─────────────────────────────────────────────
+// GET /admin/proposals
+// All proposals, optional ?status= filter — admin review queue
+// ─────────────────────────────────────────────
+adminRouter.get("/proposals", async (req, res) => {
+  const { status } = req.query;
+ 
+  let query = supabase
+    .from("proposals")
+    .select(`
+      id, request_id, provider_id, pricing, currency, proposed_dates, terms, notes,
+      status, submitted_at, sent_to_applicant_at, admin_notes,
+      providers ( name, email ),
+      provider_requests ( specialty, country )
+    `)
+    .order("submitted_at", { ascending: false });
+ 
+  if (status) query = query.eq("status", status as string);
+ 
+  const { data, error } = await query;
+ 
+  if (error) { res.status(500).json({ error: error.message }); return; }
+ 
+  res.json(data);
+});
+ 
+// ─────────────────────────────────────────────
+// PUT /admin/proposals/:id/approve
+// Admin approves a proposal → sends it on to the applicant.
+// proposal.status: pending_admin_review → sent_to_applicant
+// project.status:  awaiting_admin       → awaiting_applicant
+// ─────────────────────────────────────────────
+adminRouter.put("/proposals/:id/approve", async (req, res) => {
+  const { data: proposal } = await supabase
+    .from("proposals")
+    .select("id, status, provider_id, providers ( name, email )")
+    .eq("id", req.params.id)
+    .single();
+ 
+  if (!proposal) { res.status(404).json({ error: "Proposal not found" }); return; }
+  if (proposal.status !== "pending_admin_review") {
+    res.status(409).json({ error: "Only proposals awaiting admin review can be approved" });
+    return;
+  }
+ 
+  const { data: updated, error } = await supabase
+    .from("proposals")
+    .update({ status: "sent_to_applicant", sent_to_applicant_at: new Date().toISOString() })
+    .eq("id", req.params.id)
+    .select()
+    .single();
+ 
+  if (error) { res.status(500).json({ error: error.message }); return; }
+ 
+  await supabase
+    .from("provider_projects")
+    .update({ status: "awaiting_applicant", updated_at: new Date().toISOString() })
+    .eq("proposal_id", req.params.id);
+ 
+  const provider: any = Array.isArray(proposal.providers) ? proposal.providers[0] : proposal.providers;
+  if (provider?.email) {
+    const tpl = templates.providerProposalDecision(provider.name, "approved");
+    sendEmail({ to: provider.email, ...tpl }).catch(err => console.error("[provider notify] error:", err));
+  }
+ 
+  res.json(updated);
+});
+ 
+// ─────────────────────────────────────────────
+// PUT /admin/proposals/:id/reject
+// Body: { admin_notes?: string }
+// proposal.status → rejected_by_admin ; project.status → declined
+// ─────────────────────────────────────────────
+const RejectProposalSchema = z.object({ admin_notes: z.string().optional() });
+ 
+adminRouter.put("/proposals/:id/reject", async (req, res) => {
+  const parsed = RejectProposalSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+ 
+  const { data: proposal } = await supabase
+    .from("proposals")
+    .select("id, status, provider_id, providers ( name, email )")
+    .eq("id", req.params.id)
+    .single();
+ 
+  if (!proposal) { res.status(404).json({ error: "Proposal not found" }); return; }
+  if (proposal.status !== "pending_admin_review") {
+    res.status(409).json({ error: "Only proposals awaiting admin review can be rejected" });
+    return;
+  }
+ 
+  const { data: updated, error } = await supabase
+    .from("proposals")
+    .update({ status: "rejected_by_admin", admin_notes: parsed.data.admin_notes ?? null })
+    .eq("id", req.params.id)
+    .select()
+    .single();
+ 
+  if (error) { res.status(500).json({ error: error.message }); return; }
+ 
+  await supabase
+    .from("provider_projects")
+    .update({
+      status: "declined",
+      cancellation_reason: parsed.data.admin_notes ?? "Admin rejected the proposal",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("proposal_id", req.params.id);
+ 
+  const provider: any = Array.isArray(proposal.providers) ? proposal.providers[0] : proposal.providers;
+  if (provider?.email) {
+    const tpl = templates.providerProposalDecision(provider.name, "rejected", parsed.data.admin_notes);
+    sendEmail({ to: provider.email, ...tpl }).catch(err => console.error("[provider notify] error:", err));
+  }
+ 
+  res.json(updated);
+});
+ 
+// ─────────────────────────────────────────────
+// PUT /admin/projects/:id/confirm
+// Applicant accepted → project becomes confirmed
+// ─────────────────────────────────────────────
+adminRouter.put("/projects/:id/confirm", async (req, res) => {
+  const StartDateSchema = z.object({ start_date: z.string().optional() });
+  const parsed = StartDateSchema.safeParse(req.body);
+ 
+  const { data: project } = await supabase
+    .from("provider_projects")
+    .select("id, status")
+    .eq("id", req.params.id)
+    .single();
+ 
+  if (!project) { res.status(404).json({ error: "Project not found" }); return; }
+  if (project.status !== "awaiting_applicant") {
+    res.status(409).json({ error: "Only projects awaiting applicant decision can be confirmed" });
+    return;
+  }
+ 
+  const { data, error } = await supabase
+    .from("provider_projects")
+    .update({
+      status: "confirmed",
+      start_date: parsed.success ? parsed.data.start_date ?? null : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", req.params.id)
+    .select()
+    .single();
+ 
+  if (error) { res.status(500).json({ error: error.message }); return; }
+ 
+  await supabase.from("proposals").update({ status: "accepted" }).eq("id", data.proposal_id);
+ 
+  res.json(data);
+});
+ 
+// ─────────────────────────────────────────────
+// PUT /admin/projects/:id/cancel
+// Body: { reason: string, outcome?: 'cancelled' | 'declined' | 'expired' }
+// Cancels/declines/expires a project at any stage, with a reason —
+// surfaced verbatim in the provider's History tab.
+// ─────────────────────────────────────────────
+const CancelProjectSchema = z.object({
+  reason: z.string().min(1, "Reason is required"),
+  outcome: z.enum(["cancelled", "declined", "expired"]).default("cancelled"),
+});
+ 
+adminRouter.put("/projects/:id/cancel", async (req, res) => {
+  const parsed = CancelProjectSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+ 
+  const { data: existing } = await supabase
+    .from("provider_projects")
+    .select("id, status, provider_id, providers ( name, email )")
+    .eq("id", req.params.id)
+    .single();
+ 
+  if (!existing) { res.status(404).json({ error: "Project not found" }); return; }
+  if (["completed", "cancelled", "declined", "expired"].includes(existing.status)) {
+    res.status(409).json({ error: "Project has already reached a final state" });
+    return;
+  }
+ 
+  const { data, error } = await supabase
+    .from("provider_projects")
+    .update({
+      status: parsed.data.outcome,
+      cancellation_reason: parsed.data.reason,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", req.params.id)
+    .select()
+    .single();
+ 
+  if (error) { res.status(500).json({ error: error.message }); return; }
+ 
+  const provider: any = Array.isArray(existing.providers) ? existing.providers[0] : existing.providers;
+  if (provider?.email) {
+    const tpl = templates.providerProjectCancelled(provider.name, parsed.data.reason);
+    sendEmail({ to: provider.email, ...tpl }).catch(err => console.error("[provider notify] error:", err));
+  }
+ 
   res.json(data);
 });
