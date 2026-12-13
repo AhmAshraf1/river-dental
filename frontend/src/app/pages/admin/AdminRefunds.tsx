@@ -13,6 +13,12 @@ export default function AdminRefunds() {
     setProcessing(null);
   };
 
+  // Pending decisions whose 7-day window has passed (alert only; decisions stay manual)
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const overdue = (refunds ?? []).filter((r) =>
+    r.status === "decision_pending" && r.decisionDeadline && new Date(r.decisionDeadline) < today
+  );
+
   if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading refunds…</div>;
 
   return (
@@ -21,6 +27,13 @@ export default function AdminRefunds() {
         <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Refund Trigger System</h2>
         <p className="text-sm" style={{ color: "#9CA3AF" }}>Manage refund decisions when case minimums are not met.</p>
       </div>
+
+      {overdue.length > 0 && (
+        <div className="flex items-start gap-3 p-4 rounded-xl mb-5 text-sm" style={{ background: "#FEF2F2", border: "1px solid #FECACA", color: "#B42318" }}>
+          <AlertTriangle size={16} className="flex-shrink-0 mt-0.5" />
+          <p><strong>{overdue.length} refund decision{overdue.length === 1 ? " is" : "s are"} past the 7-day deadline.</strong> Please decide below.</p>
+        </div>
+      )}
 
       {/* Process overview */}
       <div className="bg-white rounded-2xl border p-5 mb-6" style={{ borderColor: "#E8EAED" }}>
