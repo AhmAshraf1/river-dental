@@ -36,6 +36,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Dashboard",    href: "/admin",             icon: LayoutDashboard },
     { label: "Leads",        href: "/admin/leads",       icon: Users },
     { label: "Programs",     href: "/admin/programs",    icon: Layers },
+    { label: "Bookings",     href: "/admin/bookings",    icon: ClipboardList },
     { label: "Case Tracking",href: "/admin/cases",       icon: FlaskConical },
     { label: "Refund System",href: "/admin/refunds",     icon: AlertTriangle },
     { label: "Commissions",  href: "/admin/commissions", icon: DollarSign },

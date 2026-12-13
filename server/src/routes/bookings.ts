@@ -6,6 +6,16 @@ import { requireRole } from "../middleware/requireRole";
 
 export const bookingsRouter = Router();
 
+// Materials live in the private `materials` bucket (file_url = storage path).
+// Released files are returned as 1-hour signed URLs; legacy http(s) URLs pass through.
+async function signedMaterialUrl(fileUrl: string | null, released: boolean): Promise<string | null> {
+  if (!fileUrl || !released) return null;
+  if (/^https?:\/\//i.test(fileUrl)) return fileUrl;
+  const { data } = await supabase.storage.from("materials").createSignedUrl(fileUrl, 3600);
+  return data?.signedUrl ?? null;
+}
+
+
 // All booking routes require authentication
 bookingsRouter.use(authenticate as any);
 
@@ -59,6 +69,10 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
     console.error("[bookings/me] materials error:", materialsError.message);
   }
 
+  const signedUrls = await Promise.all(
+    (materials ?? []).map(m => signedMaterialUrl(m.file_url, !!m.is_released))
+  );
+
   // 5. Shape response to match DentistDashboard.tsx exactly
   const remaining = (booking.total_price ?? 0) - (booking.deposit_amount ?? 0);
 
@@ -98,12 +112,12 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
       transfer:      booking.transfer_info,
       whatsapp:      booking.whatsapp_line,
     },
-    materials: (materials ?? []).map(m => ({
+    materials: (materials ?? []).map((m, i) => ({
       id:       m.id,
       title:    m.title,
       type:     m.type,
       size:     m.file_size,
-      fileUrl:  m.file_url,
+      fileUrl:  signedUrls[i],
       released: m.is_released,
     })),
   });
@@ -138,7 +152,8 @@ bookingsRouter.get("/me/materials", requireRole("dentist") as any, async (req: A
     return;
   }
 
-  res.json(data);
+  const urls = await Promise.all((data ?? []).map(m => signedMaterialUrl(m.file_url, !!m.is_released)));
+  res.json((data ?? []).map((m, i) => ({ ...m, file_url: urls[i] })));
 });
 
 // ─────────────────────────────────────────────

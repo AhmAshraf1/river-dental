@@ -13,6 +13,7 @@ import { bookingsRouter }         from "./routes/bookings";
 import { dsoRouter }              from "./routes/dso";
 import { caseLogsRouter }         from "./routes/caseLogs";
 import { refundsRouter }          from "./routes/refunds";
+import { adminBookingsRouter } from "./routes/adminBookings";
 import certificateRoutes          from "./routes/certificates";
 import { providerApplicationsRouter, adminProviderApplicationsRouter } from "./routes/providerApplications";
 import { providerRouter }         from "./routes/provider";
@@ -76,6 +77,7 @@ app.use("/auth", apiLimiter, authRouter);
 // Protected — JWT required inside each router
 // Must be mounted BEFORE /admin so these routes are matched first
 app.use("/admin/provider-applications", apiLimiter, adminProviderApplicationsRouter);
+app.use("/admin/bookings", apiLimiter, adminBookingsRouter);
 app.use("/admin",        apiLimiter, adminRouter);
 app.use("/bookings",     apiLimiter, bookingsRouter);
 app.use("/dso",          apiLimiter, dsoRouter);
