@@ -20,11 +20,12 @@ export default function Login() {
   const [fieldTouched, setFieldTouched] = useState<{ email?: boolean; password?: boolean }>({});
 
   const justRegistered = searchParams.get("registered") === "true";
+  const justReset      = searchParams.get("reset") === "true";
 
   useEffect(() => {
     if (user) {
       const roleHome: Record<string, string> = {
-        admin:"/admin", dentist:"/dentist", dso:"/dso", clinic:"/clinic",
+        admin:"/admin", dentist:"/dentist", dso:"/dso", clinic:"/clinic", provider:"/provider",
       };
       navigate(roleHome[user.role] ?? "/", { replace: true });
     }
@@ -112,6 +113,14 @@ export default function Login() {
           </div>
         )}
 
+        {justReset && (
+          <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl mb-5 text-sm"
+            style={{ background:"#F0FDF4",border:"1px solid #86EFAC",color:"#15803D" }}>
+            <CheckCircle2 size={18} className="flex-shrink-0 mt-0.5" />
+            <p style={{ fontWeight:700 }}>Password updated. Please sign in with your new password.</p>
+          </div>
+        )}
+
         {/* Card */}
         <div className="bg-white rounded-2xl shadow-sm border overflow-hidden" style={{ borderColor:"#E8EAED" }}>
           <div style={{ height:4,background:"linear-gradient(90deg,#1A3A6B,#4a90e2)" }}/>
@@ -187,6 +196,10 @@ export default function Login() {
                 {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
+
+            <p className="text-center text-sm mt-4">
+              <Link to="/forgot-password" style={{ color:"#1A3A6B",fontWeight:600 }}>Forgot your password?</Link>
+            </p>
 
             <p className="text-center text-sm mt-5" style={{ color:"#6B7280" }}>
               Don't have an account?{" "}

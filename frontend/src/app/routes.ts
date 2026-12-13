@@ -22,6 +22,8 @@ import UserAgreement  from "./pages/public/UserAgreement";
 
 import Login from "./pages/auth/Login";
 import SignUp from "./pages/auth/SignUp";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword  from "./pages/auth/ResetPassword";
 
 import DentistDashboard from "./pages/dentist/DentistDashboard";
 
@@ -72,6 +74,8 @@ export const router = createBrowserRouter([
   },
   { path: "/login", Component: Login },
   { path: "/signup", Component: SignUp },
+  { path: "/forgot-password", Component: ForgotPassword },
+  { path: "/reset-password",  Component: ResetPassword },
 
   {
     path: "/dentist",
