@@ -15,13 +15,13 @@ export function errorHandler(
   const statusCode = err.statusCode ?? 500;
   const code       = err.code       ?? "INTERNAL_ERROR";
 
-  // Don't leak stack traces in production
-  if (process.env.NODE_ENV !== "production") {
-    console.error("[Error]", err.stack ?? err.message);
-  }
+  // Always log (shows up in Workers logs); never send stack traces to clients
+  console.error("[Error]", _req.method, _req.path, err.stack ?? err.message);
+
+  if (res.headersSent) return;
 
   res.status(statusCode).json({
-    error: err.message ?? "An unexpected error occurred.",
+    error: statusCode >= 500 ? "An unexpected error occurred." : (err.message ?? "Request failed."),
     code,
   });
 }
