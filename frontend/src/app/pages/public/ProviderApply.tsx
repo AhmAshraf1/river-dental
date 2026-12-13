@@ -3,8 +3,8 @@ import { useNavigate } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft, Camera, Paperclip, X } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { isRequired, isValidEmail, isValidPhone } from "../../../lib/validation";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 const DRAFT_KEY = "provider_draft_v1";
 const MAX_PHOTOS = 12;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;

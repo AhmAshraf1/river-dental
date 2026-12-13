@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
-import { Menu, X, Facebook, Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
+import { Menu, X, Facebook, Instagram, Youtube } from "lucide-react";
 import ContactFormModal from "../../pages/public/Contact";
 import {TiktokIcon, XLogoIcon} from "./SocialIcons"
 import { useAuth } from "../../../context/AuthContext"

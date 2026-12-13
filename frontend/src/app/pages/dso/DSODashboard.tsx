@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { Download, AlertCircle } from "lucide-react";
 import { useApi } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 type CertMap = Record<string, string>;
 

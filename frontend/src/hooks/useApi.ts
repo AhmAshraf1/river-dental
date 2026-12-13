@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../lib/supabase";
+import { API } from "../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 async function getToken(): Promise<string | null> {
   const { data: { session } } = await supabase.auth.getSession();

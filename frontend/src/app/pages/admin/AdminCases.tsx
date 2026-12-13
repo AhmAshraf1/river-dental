@@ -2,8 +2,8 @@ import { useState } from "react";
 import { CheckCircle2, AlertTriangle, Eye, HelpCircle } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 // Added awaiting_submission
 const STATUS_STYLES: Record<string, { bg: string; text: string; icon: React.ElementType }> = {

@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Search, Eye, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   approved:       { bg: "#16A34A15", text: "#16A34A" },

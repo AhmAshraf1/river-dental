@@ -5,6 +5,7 @@ import {
     useState,
     ReactNode,
   } from "react";
+import { API } from "../lib/api";
   import { supabase } from "../lib/supabase";
   
   // ── Types ──────────────────────────────────────────
@@ -31,7 +32,6 @@ import {
     const [user,    setUser]    = useState<AuthUser | null>(null);
     const [loading, setLoading] = useState(true); // true on mount while we check session
   
-    const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
   
     // Fetch the full user profile from our API using the Supabase token
     async function fetchProfile(token: string): Promise<AuthUser | null> {

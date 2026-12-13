@@ -5,8 +5,8 @@ import { supabase } from "../../../lib/supabase";
 import { isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
 import { CountryPicker, StatePicker } from "../../components/ui/CountrySelect";
 import { Country } from "country-state-city";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 const STEPS = ["Personal Info","Experience","Learning Objectives","Timeline & Funding","Review"];
 

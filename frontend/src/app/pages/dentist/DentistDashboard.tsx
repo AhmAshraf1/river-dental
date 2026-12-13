@@ -7,8 +7,8 @@ import {
 } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 const TABS = [
   { id: "overview",   label: "Overview",            icon: Calendar   },

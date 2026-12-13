@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { X, CheckCircle2, Send } from "lucide-react";
 import { isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 interface ContactForm {
   fullName: string; email: string; phone: string;

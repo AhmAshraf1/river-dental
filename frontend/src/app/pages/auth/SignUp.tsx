@@ -5,8 +5,8 @@ import {
   isRequired, isStrongPassword, isValidEmail, isValidName,
   isValidPhone,
 } from "../../../lib/validation";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 interface SignUpForm {
   firstName: string; lastName: string; username: string;

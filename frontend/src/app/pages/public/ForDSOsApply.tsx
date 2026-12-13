@@ -2,8 +2,8 @@ import { useState } from "react";
 import { ArrowRight, ArrowLeft, CheckCircle2, X } from "lucide-react";
 import { isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
 import { CountryPicker, StatePicker } from "../../components/ui/CountrySelect";
+import { API } from "../../../lib/api";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 const DSO_STEPS = ["Organization Info", "Training Needs", "Logistics", "Review"];
 
