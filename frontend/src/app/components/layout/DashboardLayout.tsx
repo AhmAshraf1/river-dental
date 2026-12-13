@@ -40,6 +40,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Refund System",href: "/admin/refunds",     icon: AlertTriangle },
     { label: "Commissions",  href: "/admin/commissions", icon: DollarSign },
     { label: "Rep Tracking", href: "/admin/reps",        icon: Building2 },
+    { label: "Provider Apps",href: "/admin/provider-applications", icon: Briefcase },
   ],
   clinic: [
     { label: "Case Submission", href: "/clinic", icon: ClipboardList },

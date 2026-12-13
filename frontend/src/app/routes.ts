@@ -16,6 +16,7 @@ import About        from "./pages/public/About";
 import Programs     from "./pages/public/Programs";
 import Destinations from "./pages/public/Destinations";
 import Apply        from "./pages/public/Apply";
+import ProviderApply from "./pages/public/ProviderApply";
 import Suppliers    from "./pages/public/Suppliers";
 import UserAgreement  from "./pages/public/UserAgreement"; 
 
@@ -33,6 +34,7 @@ import AdminCases       from "./pages/admin/AdminCases";
 import AdminRefunds     from "./pages/admin/AdminRefunds";
 import AdminCommissions from "./pages/admin/AdminCommissions";
 import AdminReps        from "./pages/admin/AdminReps";
+import AdminProviderApplications from "./pages/admin/AdminProviderApplications";
 
 import ClinicPortal from "./pages/clinic/ClinicPortal";
 
@@ -58,6 +60,7 @@ export const router = createBrowserRouter([
       { index: true,          Component: Home },
       { path: "for-dentists", Component: ForDentists },
       { path: "for-dsos",     Component: ForDSOs },
+      { path: "provider-apply", Component: ProviderApply },
       { path: "programs",     Component: Programs },
       { path: "about",        Component: About },
       { path: "suppliers",    Component: Suppliers },
@@ -103,6 +106,7 @@ export const router = createBrowserRouter([
       { path: "refunds",     Component: AdminRefunds },
       { path: "commissions", Component: AdminCommissions },
       { path: "reps",        Component: AdminReps },
+      { path: "provider-applications", Component: AdminProviderApplications },
     ],
   },
   {

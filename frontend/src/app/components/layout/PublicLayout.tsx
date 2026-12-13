@@ -8,6 +8,7 @@ import { useAuth } from "../../../context/AuthContext"
 const NAV_LINKS = [
   { label: "For Dentists", href: "/for-dentists" },
   { label: "For DSOs", href: "/for-dsos" },
+  { label: "For Providers", href: "/provider-apply" },
   { label: "Destinations", href: "/destinations" },
   // { label: "Suppliers", href: "/suppliers"},
   // { label: "About", href: "/about" },

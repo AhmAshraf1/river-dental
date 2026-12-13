@@ -248,4 +248,68 @@ providerProjectCancelled: (providerName: string, reason: string) => ({
     </div>
   `,
 }),
+
+  // ── Provider onboarding notifications ──────────────────────
+
+  providerApplicationReceived: (name: string, reference: string) => ({
+    subject: "Your RIVER Dental Provider Application — Received",
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+        <h2 style="color:#0A1628;">Hi ${name},</h2>
+        <p style="color:#4B5563;line-height:1.7;">
+          Thank you for applying to join the RIVER Dental partner network. Your application has been received
+          and our partnerships team will review it within <strong>48 hours</strong>.
+        </p>
+        <div style="background:#F5F7FA;border-radius:12px;padding:16px 20px;margin:24px 0;">
+          <p style="margin:0;font-size:13px;color:#9CA3AF;">Reference</p>
+          <p style="margin:4px 0 0;font-size:16px;color:#0A1628;font-weight:700;">${reference}</p>
+        </div>
+        <p style="color:#9CA3AF;font-size:12px;">— River Dental Education Team</p>
+      </div>
+    `,
+  }),
+
+  adminNewProviderApplication: (data: {
+    name: string; type: string; location: string; specialties: string;
+    email: string; phone: string; reference: string;
+  }) => ({
+    subject: `New Provider Application — ${data.name} (${data.reference})`,
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+        <h2 style="color:#0A1628;">New Provider Application</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          ${Object.entries(data).map(([k, v]) => v ? `
+            <tr style="border-bottom:1px solid #F3F4F6;">
+              <td style="padding:8px 0;color:#9CA3AF;width:140px;">${k}</td>
+              <td style="padding:8px 0;color:#0A1628;font-weight:500;">${v}</td>
+            </tr>` : "").join("")}
+        </table>
+        <a href="${process.env.CLIENT_URL}/admin/provider-applications"
+           style="display:inline-block;margin-top:24px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
+          Review in Admin Panel →
+        </a>
+      </div>
+    `,
+  }),
+
+  providerApplicationDecision: (name: string, decision: "approved" | "declined", note?: string) => ({
+    subject: decision === "approved"
+      ? "Welcome to the RIVER Dental Partner Network"
+      : "Update on Your RIVER Dental Provider Application",
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
+        <h2 style="color:#0A1628;">Hi ${name},</h2>
+        ${decision === "approved" ? `
+        <p style="color:#4B5563;line-height:1.7;">
+          Great news — your provider application has been <strong>approved</strong>. Our team will contact you shortly
+          with account access and onboarding steps (registration certificate and signed agreement, if not already provided).
+        </p>` : `
+        <p style="color:#4B5563;line-height:1.7;">
+          Thank you for your interest. After review we're unable to approve your provider application at this time.
+          ${note ? `<br/><br/><strong>Note from our team:</strong> ${note}` : ""}
+        </p>`}
+        <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+      </div>
+    `,
+  }),
 };

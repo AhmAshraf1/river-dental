@@ -94,7 +94,7 @@ authRouter.post("/logout", authenticate, async (_req, res) => {
 const RegisterSchema = z.object({
   email:     z.string().email(),
   password:  z.string().min(8),
-  role:      z.enum(["dentist", "dso", "admin", "clinic"]),
+  role:      z.enum(["dentist", "dso", "admin", "clinic", "provider"]),
   firstName: z.string().min(1),
   lastName:  z.string().min(1),
 });

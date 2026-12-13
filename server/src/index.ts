@@ -16,6 +16,7 @@ import { dsoRouter }              from "./routes/dso";
 import { caseLogsRouter }         from "./routes/caseLogs";
 import { refundsRouter }          from "./routes/refunds";
 import certificateRoutes          from "./routes/certificates";
+import { providerApplicationsRouter, adminProviderApplicationsRouter } from "./routes/providerApplications";
 import { providerRouter }         from "./routes/provider";
 import { publicLimiter, authLimiter, apiLimiter } from "./middleware/rateLimiter";
 import { sanitizeBody }           from "./middleware/sanitize";
@@ -59,11 +60,14 @@ app.use("/programs",          publicLimiter, programsRouter);
 app.use("/applications",      publicLimiter, applicationsRouter);
 app.use("/dso-consultations", publicLimiter, dsoConsultationsRouter);
 app.use("/contact",           publicLimiter, contactRouter);
+app.use("/provider-applications", publicLimiter, providerApplicationsRouter);
 
 // Auth — strictest limiter
 app.use("/auth", authLimiter, authRouter);
 
 // Protected — JWT required inside each router
+// Must be mounted BEFORE /admin so these routes are matched first
+app.use("/admin/provider-applications", apiLimiter, adminProviderApplicationsRouter);
 app.use("/admin",        apiLimiter, adminRouter);
 app.use("/bookings",     apiLimiter, bookingsRouter);
 app.use("/dso",          apiLimiter, dsoRouter);
