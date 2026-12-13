@@ -1,21 +1,53 @@
 import { useState } from "react";
 import { Plus, Edit2, Trash2, MapPin, Calendar, Users, DollarSign, CheckCircle2 } from "lucide-react";
-import { PROGRAMS } from "../../data/mockData";
+import { usePrograms } from "../../../hooks/usePrograms";
+import { useApi, apiCall } from "../../../hooks/useApi";
 
 export default function AdminPrograms() {
   const [showBuilder, setShowBuilder] = useState(false);
   const [editMode, setEditMode] = useState(false);
-  const [form, setForm] = useState({
-    title: "", subtitle: "", destination: "", instructor: "",
+  const { programs: PROGRAMS, loading: programsLoading, refetch } = usePrograms();
+  const { data: destinations } = useApi<any[]>("/destinations");
+  const EMPTY = {
+    id: "", title: "", subtitle: "", destinationId: "", instructor: "",
     dates: "", duration: "", level: "", price: "", caseMinimum: "", description: "",
-  });
+  };
+  const [form, setForm] = useState(EMPTY);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const set = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }));
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    setFormError(null);
+    const price = Number(form.price);
+    const caseMinimum = Number(form.caseMinimum);
+    if (!form.title.trim() || !form.destinationId || !form.duration.trim() || !(price > 0) || !(caseMinimum > 0)) {
+      setFormError("Title, destination, duration, price and minimum cases are required.");
+      return;
+    }
+    const body = {
+      title: form.title.trim(), destination_id: form.destinationId, duration: form.duration.trim(),
+      price, case_minimum: Math.round(caseMinimum),
+      subtitle: form.subtitle || undefined, instructor: form.instructor || undefined,
+      level: form.level || undefined, next_date: form.dates || undefined, description: form.description || undefined,
+    };
+    setSaving(true);
+    const res = editMode && form.id
+      ? await apiCall("PUT", `/admin/programs/${form.id}`, body)
+      : await apiCall("POST", "/admin/programs", body);
+    setSaving(false);
+    if (!res.ok) { setFormError(res.error ?? "Could not save the program."); return; }
     setSaved(true);
-    setTimeout(() => { setSaved(false); setShowBuilder(false); }, 2000);
+    refetch();
+    setTimeout(() => { setSaved(false); setShowBuilder(false); }, 1200);
+  };
+
+  const handleDelete = async (id: string, title: string) => {
+    if (!window.confirm(`Remove "${title}" from the site? It will be hidden (soft delete).`)) return;
+    const res = await apiCall("DELETE", `/admin/programs/${id}`);
+    if (res.ok) refetch(); else window.alert(res.error ?? "Could not delete the program.");
   };
 
   const inputCls = "w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]";
@@ -29,7 +61,7 @@ export default function AdminPrograms() {
           <p className="text-sm" style={{ color: "#9CA3AF" }}>Create and manage clinical training programs manually.</p>
         </div>
         <button
-          onClick={() => { setShowBuilder(true); setEditMode(false); setForm({ title: "", subtitle: "", destination: "", instructor: "", dates: "", duration: "", level: "", price: "", caseMinimum: "", description: "" }); }}
+          onClick={() => { setShowBuilder(true); setEditMode(false); setForm(EMPTY); setFormError(null); }}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
           style={{ background: "#C9A84C", color: "#0C1B33" }}
         >
@@ -57,7 +89,10 @@ export default function AdminPrograms() {
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Destination</label>
-              <input className={inputCls} style={inputSty} value={form.destination} onChange={(e) => set("destination", e.target.value)} placeholder="e.g. Monterrey, Mexico" />
+              <select className={`${inputCls} appearance-none`} style={inputSty} value={form.destinationId} onChange={(e) => set("destinationId", e.target.value)}>
+                <option value="">Select destination...</option>
+                {(destinations ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.city}, {d.country}</option>)}
+              </select>
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Lead Instructor</label>
@@ -93,10 +128,11 @@ export default function AdminPrograms() {
               <textarea className={inputCls} style={{ ...inputSty, resize: "none" }} rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Program overview..." />
             </div>
           </div>
+          {formError && <p className="text-xs mt-3" style={{ color: "#DC2626" }}>{formError}</p>}
           <div className="flex justify-end gap-2 mt-4 pt-4 border-t" style={{ borderColor: "#F3F4F6" }}>
             <button onClick={() => setShowBuilder(false)} className="px-5 py-2 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>Cancel</button>
             <button onClick={handleSave} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: "#0C1B33", color: "white" }}>
-              {saved ? <><CheckCircle2 size={14} /> Saved!</> : "Save Program"}
+              {saved ? <><CheckCircle2 size={14} /> Saved!</> : saving ? "Saving…" : "Save Program"}
             </button>
           </div>
         </div>
@@ -104,6 +140,7 @@ export default function AdminPrograms() {
 
       {/* Existing Programs */}
       <div className="space-y-4">
+        {programsLoading && <p className="text-sm text-center py-6" style={{ color: "#9CA3AF" }}>Loading programs…</p>}
         {PROGRAMS.map((p) => (
           <div key={p.id} className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
             <div className="flex items-start justify-between gap-4">
@@ -136,7 +173,7 @@ export default function AdminPrograms() {
               <div className="flex gap-2 flex-shrink-0">
                 <button
                   onClick={() => {
-                    setForm({ title: p.title, subtitle: p.subtitle, destination: p.destination, instructor: p.instructor, dates: p.nextDate, duration: p.duration, level: p.level, price: String(p.price), caseMinimum: String(p.caseMinimum), description: p.description });
+                    setForm({ id: p.id, title: p.title, subtitle: p.subtitle, destinationId: p.destinationId ?? "", instructor: p.instructor, dates: p.nextDate, duration: p.duration, level: p.level, price: String(p.price), caseMinimum: String(p.caseMinimum), description: p.description }); setFormError(null);
                     setEditMode(true);
                     setShowBuilder(true);
                   }}
@@ -145,7 +182,7 @@ export default function AdminPrograms() {
                 >
                   <Edit2 size={14} style={{ color: "#6B7280" }} />
                 </button>
-                <button className="p-2 rounded-lg border transition-all hover:bg-red-50" style={{ borderColor: "#E8EAED" }}>
+                <button onClick={() => handleDelete(p.id, p.title)} className="p-2 rounded-lg border transition-all hover:bg-red-50" style={{ borderColor: "#E8EAED" }}>
                   <Trash2 size={14} style={{ color: "#DC2626" }} />
                 </button>
               </div>

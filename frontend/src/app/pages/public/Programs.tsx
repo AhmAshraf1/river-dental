@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ArrowRight, MapPin, Clock, Award, Users, ChevronDown, ChevronUp } from "lucide-react";
-import { PROGRAMS } from "../../data/mockData";
+import { usePrograms } from "../../../hooks/usePrograms";
 
 export default function Programs() {
   const navigate = useNavigate();
+  const { programs: PROGRAMS, loading: programsLoading } = usePrograms();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [filterLevel, setFilterLevel] = useState("All");
 
@@ -50,6 +51,10 @@ export default function Programs() {
       {/* Programs List */}
       <section className="py-16 px-6" style={{ background: "#F5F7FA" }}>
         <div className="max-w-6xl mx-auto space-y-5">
+          {programsLoading && <p className="text-center text-sm" style={{ color: "#9CA3AF" }}>Loading programs…</p>}
+          {!programsLoading && filtered.length === 0 && (
+            <p className="text-center text-sm" style={{ color: "#9CA3AF" }}>No programs available right now. Please check back soon.</p>
+          )}
           {filtered.map((p) => {
             const isExp = expanded === p.id;
             return (

@@ -1,20 +1,12 @@
 import { useNavigate } from "react-router";
-import { Users, Layers, AlertTriangle, DollarSign, Building2, ArrowRight } from "lucide-react";
+import { Users, Layers, AlertTriangle, DollarSign, ArrowRight } from "lucide-react";
 import { useApi } from "../../../hooks/useApi";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-
-const chartData = [
-  { month: "Sep", leads: 4, enrolled: 2 },
-  { month: "Oct", leads: 7, enrolled: 5 },
-  { month: "Nov", leads: 9, enrolled: 6 },
-  { month: "Dec", leads: 6, enrolled: 4 },
-  { month: "Jan", leads: 12, enrolled: 9 },
-  { month: "Feb", leads: 9, enrolled: 6 },
-];
 
 export default function AdminOverview() {
   const navigate = useNavigate();
 
+  const { data: chartData } = useApi<any[]>("/admin/monthly-stats");
   const { data: stats,   loading: sl } = useApi<any>("/admin/stats");
   const { data: leads,   loading: ll } = useApi<any[]>("/admin/leads?limit=4");
   const { data: refunds, loading: rl } = useApi<any[]>("/refunds?status=decision_pending");
@@ -71,7 +63,7 @@ export default function AdminOverview() {
             </div>
           ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={chartData} barGap={4}>
+            <BarChart data={chartData ?? []} barGap={4}>
               <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
               <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#9CA3AF" }} />
               <YAxis tick={{ fontSize: 11, fill: "#9CA3AF" }} />

@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router";
 import { CheckCircle2, ArrowRight, Star, Syringe, Clock, Shield, Award, TrendingUp } from "lucide-react";
-import { PROGRAMS } from "../../data/mockData";
 
 const BENEFITS = [
   { icon: Syringe, title: "Guaranteed Case Volume", desc: "Every program guarantees a written minimum number of supervised live cases — or a refund process begins. No vague promises." },
