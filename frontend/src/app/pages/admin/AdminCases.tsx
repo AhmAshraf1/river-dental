@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { CheckCircle2, Clock, AlertTriangle, Eye, HelpCircle } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Eye, HelpCircle } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
+import { supabase } from "../../../lib/supabase";
+
+const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 // Added awaiting_submission
 const STATUS_STYLES: Record<string, { bg: string; text: string; icon: React.ElementType }> = {
@@ -14,7 +17,42 @@ export default function AdminCases() {
   const [selected,   setSelected  ] = useState<string | null>(null);
   const [processing, setProcessing] = useState<string | null>(null);
   const { data: cases, loading, refetch } = useApi<any[]>("/case-logs");
+  const { data: certs, refetch: refetchCerts } = useApi<any[]>("/certificates");
+  const [certMsg, setCertMsg] = useState<string | null>(null);
   const selectedCase = (cases ?? []).find((c) => c.id === selected);
+  const selectedCert = (certs ?? []).find((c) => c.case_log_id === selected);
+
+  // Direct-to-Storage upload: signed URL from API, then attach the path
+  const uploadCertificate = async (certId: string, file: File) => {
+    setCertMsg(null);
+    if (file.type !== "application/pdf") { setCertMsg("Please choose a PDF file."); return; }
+    if (file.size > 5 * 1024 * 1024)     { setCertMsg("PDF must be 5MB or smaller."); return; }
+    setProcessing(certId);
+    try {
+      const signed = await apiCall("POST", `/certificates/${certId}/upload-url`, { size: file.size });
+      if (!signed.ok) throw new Error(signed.error ?? "Could not prepare upload");
+      const up = await supabase.storage.from("certificates")
+        .uploadToSignedUrl(signed.data.path, signed.data.token, file, { contentType: "application/pdf" });
+      if (up.error) throw new Error(up.error.message);
+      const attach = await apiCall("PUT", `/certificates/${certId}/pdf`, { path: signed.data.path });
+      if (!attach.ok) throw new Error(attach.error ?? "Could not attach PDF");
+      setCertMsg("Certificate uploaded and the dentist has been notified.");
+      refetchCerts();
+    } catch (e: any) {
+      setCertMsg(e.message ?? "Upload failed");
+    } finally {
+      setProcessing(null);
+    }
+  };
+
+  const viewCertificate = async (certId: string) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch(`${API}/certificates/${certId}/pdf-url`, {
+      headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
+    });
+    if (res.ok) window.open((await res.json()).url, "_blank", "noopener");
+    else setCertMsg("Could not open the certificate.");
+  };
 
   const confirm = async (id: string) => {
     setProcessing(id);
@@ -154,6 +192,25 @@ export default function AdminCases() {
                   style={{ background: "#FEF2F2", color: "#DC2626" }}>
                   <AlertTriangle size={12} /> {processing === selectedCase.id ? "Flagging…" : "Flag for Refund Review"}
                 </button>
+              )}
+              {selectedCase.status === "admin_confirmed" && selectedCert && (
+                <div className="p-3 rounded-xl text-xs" style={{ background: "#F8F9FB", border: "1px solid #E8EAED" }}>
+                  <p className="font-semibold mb-2" style={{ color: "#374151" }}>
+                    Certificate: {selectedCert.pdf_url ? "uploaded" : "awaiting PDF"}
+                  </p>
+                  <label className="flex items-center justify-center py-2 rounded-lg text-xs font-semibold w-full cursor-pointer"
+                    style={{ background: "#0C1B33", color: "white", opacity: processing === selectedCert.id ? 0.6 : 1 }}>
+                    {processing === selectedCert.id ? "Uploading…" : selectedCert.pdf_url ? "Replace PDF" : "Upload Certificate PDF"}
+                    <input type="file" accept="application/pdf" className="hidden"
+                      disabled={processing === selectedCert.id}
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCertificate(selectedCert.id, f); e.target.value = ""; }} />
+                  </label>
+                  {selectedCert.pdf_url && (
+                    <button onClick={() => viewCertificate(selectedCert.id)} className="mt-2 w-full py-1.5 rounded-lg text-xs font-semibold"
+                      style={{ background: "#EFF6FF", color: "#2563EB" }}>View current PDF</button>
+                  )}
+                  {certMsg && <p className="mt-2" style={{ color: "#6B7280" }}>{certMsg}</p>}
+                </div>
               )}
               {selectedCase.refundFlag && (
                 <div className="p-3 rounded-xl text-xs" style={{ background: "#FEF2F2", border: "1px solid #FECACA", color: "#DC2626" }}>

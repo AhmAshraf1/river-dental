@@ -14,6 +14,42 @@ const CE_CREDITS_MAP: Record<string, number> = {
 };
 const DEFAULT_CE_CREDITS = 16;
 
+export const CERT_AUTO_GENERATE = () => process.env.CERT_AUTO_GENERATE === "true";
+
+// Creates the certificate row without a PDF; an admin uploads the PDF later
+// (PUT /certificates/:id/pdf). Idempotent per booking.
+export async function createPendingCertificate(bookingId: string, caseLogId: string) {
+  const { data: existing } = await supabase
+    .from("certificates").select("id").eq("booking_id", bookingId).maybeSingle();
+  if (existing) return existing;
+
+  const [{ data: booking }, { data: caseLog }] = await Promise.all([
+    supabase.from("bookings").select("id, user_id, program_title").eq("id", bookingId).single(),
+    supabase.from("case_logs").select("actual_cases, case_types").eq("id", caseLogId).single(),
+  ]);
+  if (!booking || !caseLog) throw new Error("Booking or case log not found");
+
+  const ceCredits = CE_CREDITS_MAP[booking.program_title ?? ""] ?? DEFAULT_CE_CREDITS;
+  const { data: cert, error } = await supabase
+    .from("certificates")
+    .insert({
+      booking_id:   bookingId,
+      user_id:      booking.user_id,
+      case_log_id:  caseLogId,
+      ce_credits:   ceCredits,
+      issued_at:    new Date().toISOString(),
+      case_summary: JSON.stringify({
+        actual_cases: caseLog.actual_cases,
+        case_types:   caseLog.case_types,
+        ce_credits:   ceCredits,
+      }),
+    })
+    .select()
+    .single();
+  if (error || !cert) throw new Error("Failed to create certificate: " + error?.message);
+  return cert;
+}
+
 export async function issueCertificate(bookingId: string, caseLogId: string) {
   // 1. Fetch booking — all fields are snapshots, no join needed
   const { data: booking, error: bErr } = await supabase

@@ -130,6 +130,16 @@ export default function DentistDashboard() {
     })();
   }, [tab, booking?.bookingId]);
 
+  // The PDF link needs the Bearer token, so fetch a short-lived signed URL first
+  const downloadCertificate = async () => {
+    if (!cert?.id) return;
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch(`${API}/certificates/${cert.id}/pdf-url`, {
+      headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
+    });
+    if (res.ok) window.open((await res.json()).url, "_blank", "noopener");
+  };
+
   // Optimistic checklist toggle — updates local state immediately, then calls API
   const toggleChecklist = async (itemId: string, done: boolean) => {
     if (!booking?.bookingId) return;
@@ -482,11 +492,17 @@ export default function DentistDashboard() {
                         </>
                       );
                     })()}
-                    <a href={`${API}/certificates/${cert.id}/pdf`} target="_blank" rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold"
-                      style={{ background: "#0C1B33", color: "white" }}>
-                      <Download size={14} /> Download Certificate PDF
-                    </a>
+                    {cert.pdf_url ? (
+                      <button onClick={downloadCertificate}
+                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold"
+                        style={{ background: "#0C1B33", color: "white" }}>
+                        <Download size={14} /> Download Certificate PDF
+                      </button>
+                    ) : (
+                      <p className="text-xs font-semibold" style={{ color: "#B7791F" }}>
+                        Your certificate PDF is being prepared. We will email you as soon as it is ready.
+                      </p>
+                    )}
                   </div>
                   <div className="p-5 rounded-xl border" style={{ borderColor: "#E8EAED", background: "#F8F9FB" }}>
                     <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>What You Received</p>
