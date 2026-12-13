@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { keepAlive } from "../lib/keepAlive";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
 import { authenticate, AuthRequest } from "../middleware/auth";
@@ -157,7 +158,7 @@ applicationsRouter.post("/", async (req, res) => {
 
   // 5. Increment rep lead count (fire and forget)
   if (repId) {
-    supabase.rpc("increment_rep_leads", { p_rep_id: repId }).then();
+    keepAlive(supabase.rpc("increment_rep_leads", { p_rep_id: repId })).catch(err => console.error("[applications] increment_rep_leads failed:", err));
   }
 
   // 6. Send emails (non-blocking — don't fail the request if email fails)

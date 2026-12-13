@@ -1,0 +1,95 @@
+import express from "express";
+import cors from "cors";
+
+import { healthRouter }           from "./routes/health";
+import { destinationsRouter }     from "./routes/destinations";
+import { programsRouter }         from "./routes/programs";
+import { applicationsRouter }     from "./routes/applications";
+import { dsoConsultationsRouter } from "./routes/dsoConsultations";
+import { contactRouter }          from "./routes/contact";
+import { authRouter }             from "./routes/auth";
+import { adminRouter }            from "./routes/admin";
+import { bookingsRouter }         from "./routes/bookings";
+import { dsoRouter }              from "./routes/dso";
+import { caseLogsRouter }         from "./routes/caseLogs";
+import { refundsRouter }          from "./routes/refunds";
+import certificateRoutes          from "./routes/certificates";
+import { providerApplicationsRouter, adminProviderApplicationsRouter } from "./routes/providerApplications";
+import { providerRouter }         from "./routes/provider";
+import { publicLimiter, authLimiter, apiLimiter } from "./middleware/rateLimiter";
+import { sanitizeBody }           from "./middleware/sanitize";
+import { errorHandler }           from "./middleware/errorHandler";
+
+const app = express();
+
+// Behind a proxy (Cloudflare / Railway): use the forwarded client IP
+app.set("trust proxy", 1);
+
+// ── 1. CORS ─────────────────────────────────────────────────────────────────
+app.use(cors({
+  origin: (origin, callback) => {
+    // Read per request: on Cloudflare Workers env vars are not reliable at module load
+    const allowedOrigin = process.env.CLIENT_URL ?? "http://localhost:5173";
+    if (!origin) return callback(null, true);
+    if (origin === allowedOrigin) return callback(null, true);
+    callback(new Error(`CORS: origin '${origin}' not allowed`));
+  },
+  credentials: true,
+  methods:     ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+}));
+
+// ── 2. Logging ───────────────────────────────────────────────────────────────
+// Minimal request logger. (morgan compiles its format with `new Function`, which the
+// Workers runtime forbids, so a tiny equivalent is used instead.)
+app.use((req, res, next) => {
+  const startedAt = Date.now();
+  res.on("finish", () => {
+    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - startedAt}ms`);
+  });
+  next();
+});
+
+// ── 3. Body parsing ──────────────────────────────────────────────────────────
+app.use(express.json({ limit: "50kb" }));
+
+// ── 4. Input sanitization ────────────────────────────────────────────────────
+app.use(sanitizeBody);
+
+// ── 5. Routes ────────────────────────────────────────────────────────────────
+
+// Public — strict limiter
+app.use("/health",            publicLimiter, healthRouter);
+app.use("/destinations",      publicLimiter, destinationsRouter);
+app.use("/programs",          publicLimiter, programsRouter);
+app.use("/applications",      publicLimiter, applicationsRouter);
+app.use("/dso-consultations", publicLimiter, dsoConsultationsRouter);
+app.use("/contact",           publicLimiter, contactRouter);
+app.use("/provider-applications", publicLimiter, providerApplicationsRouter);
+
+// Auth — strictest limiter
+// Strict limiter only on credential endpoints; /auth/me is called on every page load
+app.use(["/auth/login", "/auth/signup"], authLimiter);
+app.use("/auth", apiLimiter, authRouter);
+
+// Protected — JWT required inside each router
+// Must be mounted BEFORE /admin so these routes are matched first
+app.use("/admin/provider-applications", apiLimiter, adminProviderApplicationsRouter);
+app.use("/admin",        apiLimiter, adminRouter);
+app.use("/bookings",     apiLimiter, bookingsRouter);
+app.use("/dso",          apiLimiter, dsoRouter);
+app.use("/case-logs",    apiLimiter, caseLogsRouter);
+app.use("/refunds",      apiLimiter, refundsRouter);
+app.use("/certificates", apiLimiter, certificateRoutes);
+app.use("/provider",     apiLimiter, providerRouter);
+
+
+// ── 6. 404 fallback ──────────────────────────────────────────────────────────
+app.use((_req, res) => {
+  res.status(404).json({ error: "Route not found", code: "NOT_FOUND" });
+});
+
+// ── 7. Centralised error handler ─────────────────────────────────────────────
+app.use(errorHandler);
+
+export default app;

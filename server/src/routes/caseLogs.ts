@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
+import { keepAlive } from "../lib/keepAlive";
 import { issueCertificate } from "../lib/issueCertificate";
 
 export const caseLogsRouter = Router();
@@ -269,7 +270,7 @@ caseLogsRouter.put("/:id/confirm", requireRole("admin") as any, async (req: Auth
 
   // Auto-issue certificate only after the confirmation succeeded (non-blocking)
   if (log.booking_id) {
-    issueCertificate(log.booking_id, log.id)
+    keepAlive(issueCertificate(log.booking_id, log.id))
       .then(() => console.log(`[cert] Auto-issued for booking ${log.booking_id}`))
       .catch(err => console.error("[cert] Auto-issue failed (non-blocking):", err.message));
   }

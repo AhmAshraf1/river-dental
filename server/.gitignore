@@ -1,4 +1,5 @@
 node_modules/
 dist/
 .env
-*.js.map
+.dev.vars
+.wrangler/

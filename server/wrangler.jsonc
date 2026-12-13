@@ -1,0 +1,27 @@
+{
+  // Cloudflare Workers config for the River Dental API.
+  // Deploy:  npx wrangler deploy            (or connect the repo in Workers Builds, root dir: server)
+  // Local:   npm run cf:dev                 (reads secrets from .dev.vars — see .dev.vars.example)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "river-dental-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+
+  // Keep variables you set in the dashboard (CLIENT_URL, FROM_EMAIL, ADMIN_EMAIL)
+  // instead of wiping them on every deploy.
+  "keep_vars": true,
+  "vars": {
+    "NODE_ENV": "production"
+  },
+  "observability": { "enabled": true }
+
+  // Secrets are NOT stored here. Set them once with:
+  //   npx wrangler secret put SUPABASE_URL
+  //   npx wrangler secret put SUPABASE_SERVICE_KEY
+  //   npx wrangler secret put RESEND_API_KEY
+  // and set these as plain variables (dashboard → Settings → Variables and Secrets):
+  //   CLIENT_URL   = https://<your Cloudflare frontend origin>   (exact match, no trailing slash)
+  //   FROM_EMAIL   = no-reply@yourdomain.com
+  //   ADMIN_EMAIL  = admin notifications address
+}

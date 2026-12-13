@@ -1,9 +1,12 @@
 import { Resend } from "resend";
-import dotenv from "dotenv";
+import { keepAlive } from "./keepAlive";
 
-dotenv.config();
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created lazily: on Cloudflare Workers secrets are only available during a request.
+let resend: Resend | null = null;
+function getResend(): Resend {
+  if (!resend) resend = new Resend(process.env.RESEND_API_KEY);
+  return resend;
+}
 
 export interface EmailPayload {
   to: string;
@@ -12,8 +15,13 @@ export interface EmailPayload {
 }
 
 export async function sendEmail(payload: EmailPayload) {
+  // keepAlive: callers often fire-and-forget; keep the Worker alive until it is sent
+  return keepAlive(deliver(payload));
+}
+
+async function deliver(payload: EmailPayload) {
   try {
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: process.env.FROM_EMAIL ?? "no-reply@riverdental.com",
       to: payload.to,
       subject: payload.subject,
