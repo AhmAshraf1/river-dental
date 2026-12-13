@@ -25,7 +25,7 @@ export default function AdminCommissions() {
   if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading commissions…</div>;
 
   const totalAll      = (commissions ?? []).reduce((s, c) => s + (c.commission_amount ?? 0), 0);
-  const totalApproved = (commissions ?? []).filter(c => c.status === "approved").reduce((s, c) => s + (c.commissions_amount ?? 0), 0);
+  const totalApproved = (commissions ?? []).filter(c => c.status === "approved").reduce((s, c) => s + (c.commission_amount ?? 0), 0);
   const totalPending  = (commissions ?? []).filter(c => c.status === "pending").reduce((s, c) => s + (c.commission_amount ?? 0), 0);
 
   return (
@@ -69,7 +69,7 @@ export default function AdminCommissions() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ background: "#F8F9FB" }}>
-                  {["Rep", "Code", "Booking", "Amount", "Status", "Actions"].map((h) => (
+                  {["Rep", "Code", "Dentist", "Program", "Sale", "Rate", "Commission", "Status", "Actions"].map((h) => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "#9CA3AF" }}>{h}</th>
                   ))}
                 </tr>

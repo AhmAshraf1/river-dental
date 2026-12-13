@@ -27,6 +27,9 @@ dotenv.config();
 const app  = express();
 const PORT = process.env.PORT ?? 3001;
 
+// Behind Railway's proxy: use the real client IP for rate limiting
+app.set("trust proxy", 1);
+
 // ── 1. CORS ─────────────────────────────────────────────────────────────────
 const allowedOrigin = process.env.CLIENT_URL ?? "http://localhost:5173";
 
@@ -63,7 +66,9 @@ app.use("/contact",           publicLimiter, contactRouter);
 app.use("/provider-applications", publicLimiter, providerApplicationsRouter);
 
 // Auth — strictest limiter
-app.use("/auth", authLimiter, authRouter);
+// Strict limiter only on credential endpoints; /auth/me is called on every page load
+app.use(["/auth/login", "/auth/signup"], authLimiter);
+app.use("/auth", apiLimiter, authRouter);
 
 // Protected — JWT required inside each router
 // Must be mounted BEFORE /admin so these routes are matched first

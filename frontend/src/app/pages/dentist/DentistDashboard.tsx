@@ -132,7 +132,7 @@ export default function DentistDashboard() {
 
   // Optimistic checklist toggle — updates local state immediately, then calls API
   const toggleChecklist = async (itemId: string, done: boolean) => {
-    if (booking?.bookingId) return;
+    if (!booking?.bookingId) return;
     // Update local state immediately for instant feedback
     setChecklist(prev =>
       prev.map(c => c.id === itemId ? { ...c, done: !done } : c)

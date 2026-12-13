@@ -242,12 +242,6 @@ caseLogsRouter.put("/:id/confirm", requireRole("admin") as any, async (req: Auth
     .eq("id", req.params.id)
     .single();
 
-  if (log?.booking_id) {
-    issueCertificate(log.booking_id, log.id)
-      .then(() => console.log(`[cert] Auto-issued for booking ${log.booking_id}`))
-      .catch(err => console.error("[cert] Auto-issue failed (non-blocking):", err.message));
-  }
-  
   if (!log) {
     res.status(404).json({ error: "Case log not found" });
     return;
@@ -271,6 +265,13 @@ caseLogsRouter.put("/:id/confirm", requireRole("admin") as any, async (req: Auth
   if (error) {
     res.status(500).json({ error: error.message });
     return;
+  }
+
+  // Auto-issue certificate only after the confirmation succeeded (non-blocking)
+  if (log.booking_id) {
+    issueCertificate(log.booking_id, log.id)
+      .then(() => console.log(`[cert] Auto-issued for booking ${log.booking_id}`))
+      .catch(err => console.error("[cert] Auto-issue failed (non-blocking):", err.message));
   }
 
   res.json(data);

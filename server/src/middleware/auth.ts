@@ -39,10 +39,15 @@ export async function authenticate(
     .eq("id", user.id)
     .single();
 
+  if (!profile?.role) {
+    res.status(403).json({ error: "User profile not found. Contact support." });
+    return;
+  }
+
   req.user = {
     id: user.id,
     email: user.email ?? "",
-    role: profile?.role ?? "dentist",
+    role: profile.role,
   };
 
   next();
