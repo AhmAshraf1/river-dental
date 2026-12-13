@@ -45,6 +45,13 @@ export default function AdminCases() {
     }
   };
 
+  const createCertRecord = async (c: any) => {
+    setCertMsg(null);
+    const res = await apiCall("POST", "/certificates", { booking_id: c.booking_id, case_log_id: c.id });
+    if (res.ok) { refetchCerts(); setCertMsg("Certificate record created. Upload the PDF next."); }
+    else setCertMsg(res.error ?? "Could not create the certificate record.");
+  };
+
   const viewCertificate = async (certId: string) => {
     const { data: { session } } = await supabase.auth.getSession();
     const res = await fetch(`${API}/certificates/${certId}/pdf-url`, {
@@ -211,6 +218,12 @@ export default function AdminCases() {
                   )}
                   {certMsg && <p className="mt-2" style={{ color: "#6B7280" }}>{certMsg}</p>}
                 </div>
+              )}
+              {selectedCase.status === "admin_confirmed" && !selectedCert && selectedCase.booking_id && (
+                <button onClick={() => createCertRecord(selectedCase)}
+                  className="py-2 rounded-lg text-xs font-semibold w-full" style={{ background: "#EFF6FF", color: "#2563EB" }}>
+                  Create certificate record
+                </button>
               )}
               {selectedCase.refundFlag && (
                 <div className="p-3 rounded-xl text-xs" style={{ background: "#FEF2F2", border: "1px solid #FECACA", color: "#DC2626" }}>

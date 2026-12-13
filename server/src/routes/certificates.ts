@@ -3,7 +3,7 @@ import { Router, Request, Response } from "express";
 import { supabase }                  from "../lib/supabase";
 import { authenticate }              from "../middleware/auth";
 import { requireRole }               from "../middleware/requireRole";
-import { issueCertificate }          from "../lib/issueCertificate";
+import { issueCertificate, createPendingCertificate, CERT_AUTO_GENERATE } from "../lib/issueCertificate";
 import { sendEmail }                 from "../lib/email";
 import { z }                         from "zod";
 
@@ -25,7 +25,9 @@ router.post(
     }
 
     try {
-      const cert = await issueCertificate(booking_id, case_log_id);
+      const cert = CERT_AUTO_GENERATE()
+        ? await issueCertificate(booking_id, case_log_id)
+        : await createPendingCertificate(booking_id, case_log_id);
       res.status(201).json(cert);
     } catch (err: any) {
       const msg = err.message ?? "Certificate issuance failed";
