@@ -35,6 +35,7 @@ import AdminRefunds     from "./pages/admin/AdminRefunds";
 import AdminCommissions from "./pages/admin/AdminCommissions";
 import AdminReps        from "./pages/admin/AdminReps";
 import AdminProviderApplications from "./pages/admin/AdminProviderApplications";
+import AdminProviderPipeline from "./pages/admin/AdminProviderPipeline";
 
 import ClinicPortal from "./pages/clinic/ClinicPortal";
 
@@ -107,6 +108,7 @@ export const router = createBrowserRouter([
       { path: "commissions", Component: AdminCommissions },
       { path: "reps",        Component: AdminReps },
       { path: "provider-applications", Component: AdminProviderApplications },
+      { path: "provider-pipeline", Component: AdminProviderPipeline },
     ],
   },
   {

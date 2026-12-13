@@ -170,9 +170,18 @@ export default function ProviderDashboard() {
   const { data: profile,  loading: profileLoading,  error: profileError } = useApi<any>("/provider/me");
   const { data: metrics,  loading: metricsLoading  } = useApi<any>("/provider/metrics");
   const { data: requests, loading: requestsLoading, refetch: refetchRequests } = useApi<any[]>("/provider/requests?status=new");
-  const { data: projects, loading: projectsLoading } = useApi<any[]>("/provider/projects?status=active");
+  const { data: projects, loading: projectsLoading, refetch: refetchProjects } = useApi<any[]>("/provider/projects?status=active");
   const { data: history,  loading: historyLoading  } = useApi<any[]>("/provider/history");
   const { data: earnings, loading: earningsLoading } = useApi<any[]>("/provider/earnings?range=6m");
+
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  const withdrawProposal = async (proposalId: string) => {
+    if (!window.confirm("Withdraw this proposal? You can submit a new one afterwards.")) return;
+    setWithdrawing(proposalId);
+    const res = await apiCall("POST", `/provider/proposals/${proposalId}/withdraw`);
+    setWithdrawing(null);
+    if (res.ok) { refetchProjects(); refetchRequests(); }
+  };
 
   const loading = profileLoading || metricsLoading;
 
@@ -344,7 +353,7 @@ export default function ProviderDashboard() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr style={{ background: "#F8F9FB" }}>
-                      {["Applicant", "Stage", "Proposed Dates", "Value", "Start Date"].map((h) => (
+                      {["Applicant", "Stage", "Proposed Dates", "Value", "Start Date", ""].map((h) => (
                         <th key={h} className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "#9CA3AF" }}>{h}</th>
                       ))}
                     </tr>
@@ -363,6 +372,15 @@ export default function ProviderDashboard() {
                           <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{p.proposedDates ?? "—"}</td>
                           <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>${(p.value ?? 0).toLocaleString()}</td>
                           <td className="px-4 py-3.5 text-xs" style={{ color: "#9CA3AF" }}>{p.startDate ?? "TBD"}</td>
+                          <td className="px-4 py-3.5 text-right">
+                            {p.status === "awaiting_admin" && p.proposalId && (
+                              <button onClick={() => withdrawProposal(p.proposalId)} disabled={withdrawing === p.proposalId}
+                                className="text-xs font-semibold px-3 py-1.5 rounded-lg"
+                                style={{ background: "#FEF2F2", color: "#DC2626" }}>
+                                {withdrawing === p.proposalId ? "Withdrawing…" : "Withdraw"}
+                              </button>
+                            )}
+                          </td>
                         </tr>
                       );
                     })}

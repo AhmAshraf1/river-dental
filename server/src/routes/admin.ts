@@ -817,3 +817,91 @@ adminRouter.put("/projects/:id/cancel", async (req, res) => {
  
   res.json(data);
 });
+
+// ─────────────────────────────────────────────
+// GET /admin/projects?status=
+// Provider projects with provider + applicant names (admin pipeline view)
+// ─────────────────────────────────────────────
+adminRouter.get("/projects", async (req, res) => {
+  const { status } = req.query;
+  let query = supabase
+    .from("provider_projects")
+    .select(`
+      id, status, start_date, value, cancellation_reason, created_at, updated_at, proposal_id,
+      providers ( name, email ),
+      users ( first_name, last_name, email )
+    `)
+    .order("updated_at", { ascending: false });
+  if (status) query = query.eq("status", status as string);
+
+  const { data, error } = await query;
+  if (error) { res.status(500).json({ error: error.message }); return; }
+  res.json(data ?? []);
+});
+
+// ─────────────────────────────────────────────
+// PUT /admin/projects/:id/complete
+// confirmed → completed, and records the provider's earning (once per project)
+// ─────────────────────────────────────────────
+adminRouter.put("/projects/:id/complete", async (req, res) => {
+  const { data: project } = await supabase
+    .from("provider_projects")
+    .select("id, status, provider_id, value")
+    .eq("id", req.params.id)
+    .single();
+
+  if (!project) { res.status(404).json({ error: "Project not found" }); return; }
+  if (project.status !== "confirmed") {
+    res.status(409).json({ error: "Only confirmed projects can be completed" });
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from("provider_projects")
+    .update({ status: "completed", updated_at: new Date().toISOString() })
+    .eq("id", project.id)
+    .select()
+    .single();
+  if (error) { res.status(500).json({ error: error.message }); return; }
+
+  const { data: existing } = await supabase
+    .from("provider_earnings").select("id").eq("project_id", project.id).maybeSingle();
+
+  if (!existing && project.value != null) {
+    const now = new Date();
+    const period = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().split("T")[0];
+    const { error: earnErr } = await supabase.from("provider_earnings").insert({
+      provider_id: project.provider_id,
+      project_id: project.id,
+      amount: project.value,
+      period,
+      paid_status: "pending",
+    });
+    if (earnErr) console.error("[admin/complete] earning insert failed:", earnErr.message);
+  }
+
+  res.json(data);
+});
+
+// ─────────────────────────────────────────────
+// GET /admin/earnings  /  PUT /admin/earnings/:id/paid
+// ─────────────────────────────────────────────
+adminRouter.get("/earnings", async (_req, res) => {
+  const { data, error } = await supabase
+    .from("provider_earnings")
+    .select("id, amount, period, paid_status, created_at, project_id, providers ( name )")
+    .order("created_at", { ascending: false });
+  if (error) { res.status(500).json({ error: error.message }); return; }
+  res.json(data ?? []);
+});
+
+adminRouter.put("/earnings/:id/paid", async (req, res) => {
+  const { data, error } = await supabase
+    .from("provider_earnings")
+    .update({ paid_status: "paid" })
+    .eq("id", req.params.id)
+    .select()
+    .single();
+  if (error || !data) { res.status(404).json({ error: "Earning not found" }); return; }
+  res.json(data);
+});

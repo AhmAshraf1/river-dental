@@ -41,6 +41,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Commissions",  href: "/admin/commissions", icon: DollarSign },
     { label: "Rep Tracking", href: "/admin/reps",        icon: Building2 },
     { label: "Provider Apps",href: "/admin/provider-applications", icon: Briefcase },
+    { label: "Provider Pipeline", href: "/admin/provider-pipeline", icon: Briefcase },
   ],
   clinic: [
     { label: "Case Submission", href: "/clinic", icon: ClipboardList },

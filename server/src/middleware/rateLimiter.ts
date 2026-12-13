@@ -80,3 +80,11 @@ export const apiLimiter = createLimiter({
   max: 200,                     // 200 requests per IP per minute
   message: { error: "Request rate exceeded. Please slow down.", code: "RATE_LIMITED" },
 });
+
+
+// ── Public file-upload URL requests (provider application) ──────────────────
+export const uploadLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  message: { error: "Too many upload requests. Please wait and try again.", code: "RATE_LIMITED" },
+});

@@ -16,7 +16,7 @@ import { refundsRouter }          from "./routes/refunds";
 import certificateRoutes          from "./routes/certificates";
 import { providerApplicationsRouter, adminProviderApplicationsRouter } from "./routes/providerApplications";
 import { providerRouter }         from "./routes/provider";
-import { publicLimiter, authLimiter, apiLimiter } from "./middleware/rateLimiter";
+import { publicLimiter, authLimiter, apiLimiter, uploadLimiter } from "./middleware/rateLimiter";
 import { sanitizeBody }           from "./middleware/sanitize";
 import { errorHandler }           from "./middleware/errorHandler";
 
@@ -65,6 +65,7 @@ app.use("/programs",          publicLimiter, programsRouter);
 app.use("/applications",      publicLimiter, applicationsRouter);
 app.use("/dso-consultations", publicLimiter, dsoConsultationsRouter);
 app.use("/contact",           publicLimiter, contactRouter);
+app.use("/provider-applications/upload-url", uploadLimiter);
 app.use("/provider-applications", publicLimiter, providerApplicationsRouter);
 
 // Auth — strictest limiter

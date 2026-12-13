@@ -133,10 +133,25 @@ providerRouter.get("/requests", async (req: AuthRequest, res) => {
 
   if (error) { res.status(500).json({ error: error.message }); return; }
 
+  // This provider's latest proposal per request (drives masking + withdraw)
+  const requestIds = (data ?? []).map((r: any) => r.id);
+  const { data: proposals } = requestIds.length
+    ? await supabase
+        .from("proposals")
+        .select("id, request_id, status, submitted_at")
+        .eq("provider_id", providerId)
+        .in("request_id", requestIds)
+        .order("submitted_at", { ascending: false })
+    : { data: [] as any[] };
+  const proposalByRequest: Record<string, any> = {};
+  for (const p of proposals ?? []) if (!proposalByRequest[p.request_id]) proposalByRequest[p.request_id] = p;
+
   const shaped = (data ?? []).map((r: any) => {
     const app = Array.isArray(r.applications) ? r.applications[0] : r.applications;
-    const proposalAlreadySubmitted = r.status !== "routed";
-    const showIdentity = !MASK_APPLICANT_UNTIL_APPROVED || proposalAlreadySubmitted;
+    const proposal = proposalByRequest[r.id];
+    // Identity is revealed only after admin has approved the proposal
+    const approved = proposal && ["sent_to_applicant", "accepted"].includes(proposal.status);
+    const showIdentity = !MASK_APPLICANT_UNTIL_APPROVED || !!approved;
     return {
       id: r.id,
       applicationId: r.application_id,
@@ -144,6 +159,8 @@ providerRouter.get("/requests", async (req: AuthRequest, res) => {
       country: r.country,
       format: r.format,
       status: r.status,
+      proposalId: proposal?.id ?? null,
+      proposalStatus: proposal?.status ?? null,
       submittedAt: r.routed_at,
       caseDescription: app?.case_description ?? null,
       dateStart: app?.date_start ?? null,
@@ -247,6 +264,41 @@ providerRouter.post("/requests/:id/proposals", async (req: AuthRequest, res) => 
 });
 
 // ─────────────────────────────────────────────
+// POST /provider/proposals/:id/withdraw
+// Only while the proposal still sits at admin review. The request goes back
+// to "routed" so the provider can resubmit; the placeholder project is cancelled.
+// ─────────────────────────────────────────────
+providerRouter.post("/proposals/:id/withdraw", async (req: AuthRequest, res) => {
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const { data: proposal } = await supabase
+    .from("proposals")
+    .select("id, status, request_id")
+    .eq("id", req.params.id)
+    .eq("provider_id", providerId)
+    .maybeSingle();
+
+  if (!proposal) { res.status(404).json({ error: "Proposal not found" }); return; }
+  if (proposal.status !== "pending_admin_review") {
+    res.status(409).json({ error: "Only proposals awaiting admin review can be withdrawn" });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  await supabase.from("proposals").update({ status: "withdrawn", updated_at: now }).eq("id", proposal.id);
+  await supabase.from("provider_projects")
+    .update({ status: "cancelled", cancellation_reason: "Proposal withdrawn by provider", updated_at: now })
+    .eq("proposal_id", proposal.id)
+    .eq("status", "awaiting_admin");
+  await supabase.from("provider_requests")
+    .update({ status: "routed", updated_at: now })
+    .eq("id", proposal.request_id);
+
+  res.json({ id: proposal.id, status: "withdrawn" });
+});
+
+// ─────────────────────────────────────────────
 // GET /provider/projects?status=active
 // Active projects with their pipeline stage
 // ─────────────────────────────────────────────
@@ -285,6 +337,7 @@ providerRouter.get("/projects", async (req: AuthRequest, res) => {
       startDate: p.start_date,
       value: p.value,
       createdAt: p.created_at,
+      proposalId: proposal?.id ?? null,
       proposedDates: proposal?.proposed_dates ?? null,
       terms: proposal?.terms ?? null,
       applicantName: applicant ? `${applicant.first_name ?? ""} ${applicant.last_name ?? ""}`.trim() : null,
