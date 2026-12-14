@@ -1,0 +1,154 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{booktabs,longtable,array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+
+\definecolor{navy}{HTML}{0C1B33}
+\definecolor{gold}{HTML}{C9A84C}
+\definecolor{blue}{HTML}{1A3A6B}
+\definecolor{ok}{HTML}{1B7F4B}
+\definecolor{warn}{HTML}{B7791F}
+\definecolor{bad}{HTML}{B42318}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.6em}{}[\color{gold}\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{blue}}{\thesubsection}{0.6em}{}
+\setlist{itemsep=1pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{navy}RIVER Dental -- Project Review \& Status}
+\fancyhead[R]{\small\color{navy}14 December 2026}
+\fancyfoot[C]{\small\thepage}
+
+\newcommand{\done}{\textcolor{ok}{\textbf{Done}}}
+\newcommand{\partl}{\textcolor{warn}{\textbf{Partial}}}
+\newcommand{\todo}{\textcolor{bad}{\textbf{Open}}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+{\Huge\bfseries\color{navy}RIVER Dental}\\[2pt]
+{\Large\color{blue}Project review: what is finished, what is open}\\[4pt]
+{\color{gold}\rule{\linewidth}{1.2pt}}
+
+\textbf{Scope.} Updated review of the \code{river-dental} repository (\code{main}, after commit \code{583e990}) against the first review of 13 December 2026. Plans A and B and the 14 December request (clinic removal, password reset, form audit) are implemented and pushed; items that still need action from you or a decision are listed as \todo{}.
+
+\section{Executive summary}
+The platform now has four role portals (admin, dentist, DSO, provider) plus the public site. The \code{clinic} role and portal were removed; admins record the instructor-reported case log in Admin $>$ Case Tracking. The backend runs on Cloudflare Workers. Self-service password reset is available from the sign-in, sign-up and reset pages. Every public and admin form was audited field by field and fixed.
+
+What remains: \textbf{payments}, \textbf{automated tests and CI}, \textbf{error monitoring}, an \textbf{audit log}, \textbf{scheduled refund checks}, \textbf{bot/WAF protection}, and a few one-time actions on your side (Supabase redirect URL, optional SQL migrations, test-data cleanup).
+
+\section{Feature inventory}
+Status: \done{} = implemented; \partl{} = implemented with known gaps; \todo{} = not implemented or needs your action.
+
+\subsection{Public site}
+\begin{longtable}{p{4.2cm}p{1.6cm}p{9.4cm}}
+\toprule \textbf{Feature} & \textbf{Status} & \textbf{Notes}\\ \midrule \endhead
+Home, About, For Dentists, For DSOs, Destinations & \done & Mock data removed; programs come from the API.\\
+Programs page & \done & Reads \code{GET /programs} through \code{usePrograms}.\\
+Dentist application (\code{/apply}) & \done & Local-date fix, referral code (\code{?ref=}) now forwarded, DSO fields stored in notes.\\
+DSO consultation modal & \done & Country/state stored, whole-number location count, enum-checked choices.\\
+Contact modal & \done & Accepts titles such as ``Dr.'' and Unicode names; subject checked on the server.\\
+Provider onboarding wizard & \done & Consent no longer saved in drafts, 14-day draft expiry, integer checks.\\
+Sign-up / sign-in & \done & Sign-up works in production. Passwords are no longer trimmed. Reset links on both forms.\\
+Forgot / reset password & \done & Resend with cooldown, recovery-only gating, expired-link handling, redirect fallback.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Portals}
+\begin{longtable}{p{4.2cm}p{1.6cm}p{9.4cm}}
+\toprule \textbf{Feature} & \textbf{Status} & \textbf{Notes}\\ \midrule \endhead
+Dentist: overview, commitment, concierge, materials, report & \done & Materials served by 1-hour signed URLs; certificate download via signed URL.\\
+Dentist: payments tab & \partl & Displays totals only; no checkout.\\
+DSO: cohorts, completions, reports & \done & Read-only.\\
+Clinic portal & \done & \textbf{Removed.} Retired accounts get \code{ROLE\_RETIRED} and are signed out.\\
+Admin: leads, refunds, commissions, reps & \done & Confirmations before refund decisions; rep form validated.\\
+Admin: case tracking & \done & ``Record case log'' modal; confirm/flag errors shown; certificate upload.\\
+Admin: programs & \done & Real create/edit/delete; double-submit blocked; fields can be cleared.\\
+Admin: dashboard & \done & Chart reads \code{/admin/monthly-stats}.\\
+Admin: provider applications & \done & Confirmation on approve/decline; note required to decline.\\
+Admin: bookings, materials, concierge & \done & New page with edit, checklist and material upload.\\
+Admin: provider pipeline & \done & Routing, proposals, projects, earnings.\\
+Provider dashboard & \done & Earnings written on completion; strict identity masking; withdraw proposal.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Platform and back end}
+\begin{longtable}{p{4.2cm}p{1.6cm}p{9.4cm}}
+\toprule \textbf{Feature} & \textbf{Status} & \textbf{Notes}\\ \midrule \endhead
+Auth, RBAC, RLS & \done & Active-role allowlist in \code{authenticate}.\\
+Email templates (Resend) & \partl & Delivery still to be confirmed in the Resend dashboard.\\
+Cloudflare Workers hosting & \done & Both Workers rebuild from \code{main}.\\
+Certificates & \done & Manual PDF upload by admin; dentist emailed; signed download.\\
+Refund timers & \partl & Overdue banner in admin; automatic flagging (cron) not built.\\
+Rate limiting & \partl & Per-isolate limiter, stricter limit on the public upload route.\\
+Password reset & \done & Supabase recovery flow.\\
+Error handling & \done & Errors always logged and returned as JSON.\\
+Audit log of admin actions & \todo & Not started.\\
+Payments (deposit / balance) & \todo & Provider decision pending.\\
+Automated tests, CI & \todo & No test files, no \code{.github}.\\
+Error monitoring & \todo & Workers logs only.\\
+\bottomrule
+\end{longtable}
+
+\section{Completed since the first review}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Plan A:} always-JSON error handler, manual certificate upload, migrations folder, repo cleanup and Cloudflare README, single \code{API} constant.
+  \item \textbf{Plan B:} provider earnings, strict masking, withdraw, upload rate limit, password reset, admin bookings with materials and concierge, mock data removed.
+  \item \textbf{14 December:} clinic role removed (code, routes, docs); case logs recorded by admin; reset-password option on sign-in and sign-up; form-by-form audit with fixes; Opus plan and review.
+\end{itemize}
+
+\section{Form audit: main fixes}
+\begin{longtable}{p{4.2cm}p{10.6cm}}
+\toprule \textbf{Area} & \textbf{Fix}\\ \midrule \endhead
+Names & Unicode-aware pattern on both sides (``Dr.'' placeholder previously failed).\\
+Passwords & No silent trimming (avoided lock-out); 8--72 characters; no leading or trailing space.\\
+Phone & Normalised to international format before sending.\\
+Dates (apply) & Sent as local \code{YYYY-MM-DD}; fixes an off-by-one-day error east of UTC.\\
+Referral code & \code{?ref=} remembered and sent with the application.\\
+Choice buttons & No false ``required'' error after the first click.\\
+Server errors & Field messages shown instead of ``Validation failed''.\\
+Bookings & Paid-at timestamps only stamped when the payment status changes; deposit and date checks.\\
+Programs & No double-save; edit mode can clear optional fields; integer minimum cases.\\
+Destructive actions & Confirmations for decline, approve, reject and refund decisions.\\
+Limits & Maximum lengths on text fields in the form and in the API.\\
+\bottomrule
+\end{longtable}
+
+\section{Security notes}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Check in Supabase now:} the \code{handle\_new\_user} trigger may copy the role from sign-up metadata, and the \code{users} update policy may let a user change their own role. Optional hardening SQL is in \code{server/migrations/0004\_harden\_user\_roles.sql} (commented, not applied).
+  \item Seed accounts documented in \code{backend-docs} (admin, clinic and others) should be rotated or disabled if they exist in production.
+  \item Consider turning off ``Allow new users to sign up'' in Supabase Auth; the API creates users with the service key.
+  \item Add Cloudflare WAF rate limits and Turnstile on public forms; rotate keys after Railway is deleted.
+\end{itemize}
+
+\section{Open items (see the Markdown roadmap)}
+\begin{enumerate}[leftmargin=*]
+  \item Add \code{/reset-password} to the Supabase redirect URLs; set SMTP (Resend) for reset emails.
+  \item Decide: paid Workers plan, payment provider, bookings in Supabase CLI migrations.
+  \item Run (optional) migrations 0002, 0003, 0004 after review.
+  \item Confirm emails in Resend; check Worker logs.
+  \item Delete test data after your confirmation; delete Railway after a few days.
+  \item Phase C (payments) and Phase D (CI, tests, monitoring, audit log, WAF) and Phase E (performance, accessibility).
+\end{enumerate}
+
+\section{Verification summary}
+\begin{tabular}{p{7cm}p{2cm}p{5.5cm}}
+\toprule \textbf{Check} & \textbf{Result} & \textbf{Detail}\\ \midrule
+Server and frontend type-check & Pass & No new errors\\
+Frontend production build & Pass & Vite build OK\\
+Live checks after previous deploy & Pass & Health, CORS, public forms, admin pages\\
+Live checks of this deploy & Pending & After Cloudflare rebuild\\
+Opus code review & Done & Findings fixed in \code{1ce32b7}\\
+Emails, Worker logs & Not checked & Need dashboard access\\
+\bottomrule
+\end{tabular}
+
+\end{document}
