@@ -2,10 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft, Camera, Paperclip, X } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
-import { isRequired, isValidEmail, isValidPhone } from "../../../lib/validation";
+import { isRequired, isValidEmail, isValidPhone, normalizePhone } from "../../../lib/validation";
 import { API } from "../../../lib/api";
 
 const DRAFT_KEY = "provider_draft_v1";
+const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_PHOTOS = 12;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -77,6 +78,7 @@ export default function ProviderApply() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const agreeInput = useRef<HTMLInputElement>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -85,8 +87,17 @@ export default function ProviderApply() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-      if (saved?.form) setForm({ ...INITIAL, ...saved.form });
-      if (typeof saved?.step === "number") setStep(Math.min(Math.max(saved.step, 0), STEPS.length - 1));
+      const fresh = saved?.savedAt && Date.now() - saved.savedAt < DRAFT_TTL_MS;
+      if (saved && !fresh) { localStorage.removeItem(DRAFT_KEY); }
+      else if (saved?.form) {
+        // Consent is never restored from a draft — it must be given on this visit
+        setForm({ ...INITIAL, ...saved.form, agreeTerms: false });
+        if (typeof saved?.step === "number") {
+          const st = Math.min(Math.max(saved.step, 0), STEPS.length - 1);
+          setStep(st);
+          if (st >= 6) setDraftNotice("Photos and files aren't saved in drafts — please re-add them before submitting.");
+        }
+      }
     } catch { /* ignore */ }
     setHydrated(true);
   }, []);
@@ -94,7 +105,8 @@ export default function ProviderApply() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ form, step }));
+      const { agreeTerms: _consent, ...draftForm } = form;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ form: draftForm, step, savedAt: Date.now() }));
       setSavedAt(new Date().toLocaleTimeString());
     } catch { /* storage unavailable */ }
   }, [form, step, hydrated]);
@@ -124,14 +136,14 @@ export default function ProviderApply() {
       if (!isRequired(form.city)) e.city = "City is required.";
       if (!isRequired(form.country)) e.country = "Country is required.";
       if (form.mapsLink && !/^https?:\/\/.+/i.test(form.mapsLink.trim())) e.mapsLink = "Enter a valid link starting with http(s)://";
-      if (form.branches && Number(form.branches) < 1) e.branches = "Must be at least 1.";
+      if (form.branches && (!/^\d+$/.test(form.branches) || Number(form.branches) < 1 || Number(form.branches) > 999)) e.branches = "Enter a whole number from 1 to 999.";
     }
     if (idx === 2) {
       if (!isRequired(form.crNumber)) e.crNumber = "Registration number is required.";
     }
     if (idx === 3) {
-      if (!isRequired(form.chairs) || Number(form.chairs) < 1) e.chairs = "Please enter number of chairs.";
-      if (form.traineeCapacity && Number(form.traineeCapacity) < 0) e.traineeCapacity = "Cannot be negative.";
+      if (!isRequired(form.chairs) || !/^\d+$/.test(form.chairs) || Number(form.chairs) < 1 || Number(form.chairs) > 999) e.chairs = "Enter a whole number of chairs (1–999).";
+      if (form.traineeCapacity && (!/^\d+$/.test(form.traineeCapacity) || Number(form.traineeCapacity) > 999)) e.traineeCapacity = "Enter a whole number from 0 to 999.";
     }
     if (idx === 4) {
       if (form.specialties.length === 0) e.specialties = "Select at least one speciality.";
@@ -242,7 +254,7 @@ export default function ProviderApply() {
       const res = await fetch(`${API}/provider-applications`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, mediaPaths, agreementPath }),
+        body: JSON.stringify({ ...form, email: form.email.trim().toLowerCase(), phone: normalizePhone(form.phone), mediaPaths, agreementPath }),
       });
       const data = await res.json();
 
@@ -422,7 +434,7 @@ export default function ProviderApply() {
                   </div>
                   <div>
                     <label className={labelClass} style={labelColor}>Number of branch locations</label>
-                    <input type="number" min={1} className={inputClass} style={inputStyle(errors.branches)} value={form.branches}
+                    <input type="number" inputMode="numeric" step={1} min={1} max={999} className={inputClass} style={inputStyle(errors.branches)} value={form.branches}
                       onChange={(e) => set("branches", e.target.value)} />
                     <Err msg={errors.branches} />
                   </div>
@@ -460,13 +472,13 @@ export default function ProviderApply() {
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <label className={labelClass} style={labelColor}>Number of dental chairs<Req /></label>
-                    <input type="number" min={1} className={inputClass} style={inputStyle(errors.chairs)} value={form.chairs}
+                    <input type="number" inputMode="numeric" step={1} min={1} max={999} className={inputClass} style={inputStyle(errors.chairs)} value={form.chairs}
                       onChange={(e) => set("chairs", e.target.value)} />
                     <Err msg={errors.chairs} />
                   </div>
                   <div>
                     <label className={labelClass} style={labelColor}>Trainee capacity (seats)</label>
-                    <input type="number" min={0} className={inputClass} style={inputStyle(errors.traineeCapacity)} value={form.traineeCapacity}
+                    <input type="number" inputMode="numeric" step={1} min={0} max={999} className={inputClass} style={inputStyle(errors.traineeCapacity)} value={form.traineeCapacity}
                       onChange={(e) => set("traineeCapacity", e.target.value)} placeholder="0 if not applicable" />
                     <Err msg={errors.traineeCapacity} />
                   </div>
@@ -643,7 +655,7 @@ export default function ProviderApply() {
                   </div>
                   <div>
                     <label className={labelClass} style={labelColor}>Contact phone<Req /></label>
-                    <input className={inputClass} style={inputStyle(errors.phone)} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+1 555 000 0000" />
+                    <input type="tel" inputMode="tel" autoComplete="tel" maxLength={25} className={inputClass} style={inputStyle(errors.phone)} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+1 555 000 0000" />
                     <Err msg={errors.phone} />
                   </div>
                 </div>
@@ -665,7 +677,7 @@ export default function ProviderApply() {
                   </div>
                   <div>
                     <label className={labelClass} style={labelColor}>Years in operation</label>
-                    <input type="number" min={0} className={inputClass} style={inputStyle()} value={form.yearsOperating} onChange={(e) => set("yearsOperating", e.target.value)} />
+                    <input type="number" inputMode="numeric" step={1} min={0} max={200} className={inputClass} style={inputStyle()} value={form.yearsOperating} onChange={(e) => set("yearsOperating", e.target.value)} />
                   </div>
                 </div>
                 <div>
@@ -686,6 +698,7 @@ export default function ProviderApply() {
             <div className="flex items-center justify-between mt-8 pt-6 border-t gap-3 flex-wrap" style={{ borderColor: "#F3F4F6" }}>
               <div className="flex flex-col items-start">
                 <button type="button" onClick={clearDraft} className="text-xs" style={{ color: "#9CA3AF" }}>Clear draft</button>
+                {draftNotice && <span role="status" className="text-xs mr-2" style={{ color: "#B45309" }}>{draftNotice}</span>}
                 {savedAt && <span className="text-xs" style={{ color: "#9CA3AF" }}>Draft saved · {savedAt}</span>}
               </div>
               <div className="flex items-center gap-3">

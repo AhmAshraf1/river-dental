@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, ArrowLeft, CheckCircle2, X } from "lucide-react";
-import { isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
+import { isValidEmail, isValidName, isValidPhone, normalizePhone } from "../../../lib/validation";
+import { formatApiError } from "../../../hooks/useApi";
 import { CountryPicker, StatePicker } from "../../components/ui/CountrySelect";
 import { API } from "../../../lib/api";
 
@@ -47,7 +48,9 @@ function validateOne(field: keyof DSOForm, value: string, form: DSOForm): string
     case "country":     if (!v) return "Country is required."; break;
     case "locationCount":
       if (!v)             return "Number of locations is required.";
+      if (!/^\d+$/.test(v)) return "Enter a whole number.";
       if (Number(v) <= 0) return "Locations must be greater than 0.";
+      if (Number(v) > 10000) return "Maximum is 10,000.";
       break;
     case "associateCount":     if (!v) return "Associate count is required."; break;
     case "specialtyFocus":     if (!v) return "Specialty focus is required."; break;
@@ -74,6 +77,13 @@ export default function DSOConsultationModal({ onClose }: Props) {
   const set = (field: keyof DSOForm, val: string) => {
     setForm(p=>({ ...p,[field]:val }));
     if (touched[field]) setErrors(p=>({ ...p,[field]:validateOne(field,val,form) }));
+  };
+
+  // Button choices: set + touch + validate with the NEW value
+  const choose = (field: keyof DSOForm, val: string) => {
+    setForm(p=>({ ...p,[field]:val }));
+    setTouched(p=>({ ...p,[field]:true }));
+    setErrors(p=>({ ...p,[field]:validateOne(field,val,{ ...form,[field]:val }) }));
   };
 
   const touch = (field: keyof DSOForm) => {
@@ -120,10 +130,10 @@ export default function DSOConsultationModal({ onClose }: Props) {
       const res = await fetch(`${API}/dso-consultations`, {
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(form),
+        body:JSON.stringify({ ...form, email:form.email.trim().toLowerCase(), phone:normalizePhone(form.phone), locationCount:Number(form.locationCount) }),
       });
       const data = await res.json();
-      if (!res.ok) { setSubmitError(data.error??"Something went wrong."); return; }
+      if (!res.ok) { setSubmitError(formatApiError(data)); return; }
       setSubmitted(true);
     } catch { setSubmitError("Network error. Please try again."); }
     finally  { setSubmitting(false); }
@@ -143,7 +153,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
       : null;
 
   const OptionBtn = ({ field, val, label }: { field: keyof DSOForm; val: string; label: string }) => (
-    <button onClick={()=>{ set(field,val); touch(field); }}
+    <button type="button" aria-pressed={form[field]===val} onClick={()=>choose(field,val)}
       className="w-full text-left px-4 py-3 rounded-xl border text-sm transition-all"
       style={{ borderColor:form[field]===val?"#C9A84C":(touched[field]&&errors[field]?"#EF4444":"#E8EAED"),background:form[field]===val?"#C9A84C10":"white",color:form[field]===val?"#0C1B33":"#374151",fontWeight:form[field]===val?600:400 }}>
       {form[field]===val?"✓ ":""}{label}
@@ -205,40 +215,40 @@ export default function DSOConsultationModal({ onClose }: Props) {
           {step===0&&(<>
             <div>
               <label className={labelCls} style={labelClr}>Organization Name *</label>
-              <input className={inputBase} style={inputSty("orgName")}
+              <input autoComplete="organization" maxLength={120} className={inputBase} style={inputSty("orgName")}
                 value={form.orgName} onChange={e=>set("orgName",e.target.value)} onBlur={()=>touch("orgName")} placeholder="Bright Smile Group"/>
               <Err field="orgName"/>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls} style={labelClr}>Your Name *</label>
-                <input className={inputBase} style={inputSty("contactName")}
+                <input autoComplete="name" maxLength={120} className={inputBase} style={inputSty("contactName")}
                   value={form.contactName} onChange={e=>set("contactName",e.target.value)} onBlur={()=>touch("contactName")} placeholder="Full Name"/>
                 <Err field="contactName"/>
               </div>
               <div>
                 <label className={labelCls} style={labelClr}>Your Role *</label>
-                <input className={inputBase} style={inputSty("contactRole")}
+                <input autoComplete="organization-title" maxLength={200} className={inputBase} style={inputSty("contactRole")}
                   value={form.contactRole} onChange={e=>set("contactRole",e.target.value)} onBlur={()=>touch("contactRole")} placeholder="e.g. Chief Clinical Officer"/>
                 <Err field="contactRole"/>
               </div>
             </div>
             <div>
               <label className={labelCls} style={labelClr}>Work Email *</label>
-              <input type="email" className={inputBase} style={inputSty("email")}
+              <input type="email" autoComplete="email" maxLength={254} className={inputBase} style={inputSty("email")}
                 value={form.email} onChange={e=>set("email",e.target.value)} onBlur={()=>touch("email")} placeholder="you@organization.com"/>
               <Err field="email"/>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls} style={labelClr}>Phone *</label>
-                <input className={inputBase} style={inputSty("phone")}
+                <input type="tel" inputMode="tel" autoComplete="tel" maxLength={25} className={inputBase} style={inputSty("phone")}
                   value={form.phone} onChange={e=>set("phone",e.target.value)} onBlur={()=>touch("phone")} placeholder="+1 555 000 0000"/>
                 <Err field="phone"/>
               </div>
               <div>
                 <label className={labelCls} style={labelClr}>No. of Locations *</label>
-                <input type="number" min={1} className={inputBase} style={inputSty("locationCount")}
+                <input type="number" inputMode="numeric" step={1} min={1} max={10000} className={inputBase} style={inputSty("locationCount")}
                   value={form.locationCount} onChange={e=>set("locationCount",e.target.value)} onBlur={()=>touch("locationCount")} placeholder="e.g. 12"/>
                 <Err field="locationCount"/>
               </div>
@@ -299,7 +309,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
             </div>
             <div>
               <label className={labelCls} style={labelClr}>Primary Training Goal *</label>
-              <textarea className={inputBase} style={{ ...inputSty("trainingGoal"),resize:"none" }} rows={3}
+              <textarea maxLength={2000} className={inputBase} style={{ ...inputSty("trainingGoal"),resize:"none" }} rows={3}
                 value={form.trainingGoal} onChange={e=>set("trainingGoal",e.target.value)} onBlur={()=>touch("trainingGoal")}
                 placeholder="e.g. Bring all associates to independent implant placement within 6 months..."/>
               <Err field="trainingGoal"/>
@@ -339,7 +349,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
             </div>
             <div>
               <label className={labelCls} style={labelClr}>Additional Notes</label>
-              <textarea className={inputBase} style={{ ...inputSty("additionalNotes"),resize:"none" }} rows={3}
+              <textarea maxLength={2000} className={inputBase} style={{ ...inputSty("additionalNotes"),resize:"none" }} rows={3}
                 value={form.additionalNotes} onChange={e=>set("additionalNotes",e.target.value)}
                 placeholder="Any scheduling constraints, compliance requirements, or specific goals..."/>
             </div>

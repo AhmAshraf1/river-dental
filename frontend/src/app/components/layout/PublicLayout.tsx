@@ -67,6 +67,14 @@ export function PublicLayout() {
   const [showContactModal,  setShowContactModal ] = useState(false);
   const { user } = useAuth();
   const location = useLocation();
+
+  // Remember a rep referral code (?ref=CODE) so it survives navigation to /apply
+  useEffect(() => {
+    const ref = new URLSearchParams(location.search).get("ref");
+    if (ref && /^[A-Za-z0-9-]{1,20}$/.test(ref)) {
+      try { sessionStorage.setItem("rd_ref", ref); } catch { /* ignore */ }
+    }
+  }, [location.search]);
   const navigate = useNavigate();
 
   useEffect(() => {

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, CheckCircle2, Send } from "lucide-react";
-import { isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
+import { isValidEmail, isValidName, isValidPhone, normalizePhone } from "../../../lib/validation";
+import { formatApiError } from "../../../hooks/useApi";
 import { API } from "../../../lib/api";
 
 
@@ -45,6 +46,12 @@ function validateOne(field: keyof ContactForm, value: string): string {
 }
 
 export default function ContactFormModal({ onClose }: Props) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+
   const [form,       setForm]       = useState<ContactForm>(INITIAL);
   const [errors,     setErrors]     = useState<Partial<ContactForm>>({});
   const [touched,    setTouched]    = useState<Partial<Record<keyof ContactForm,boolean>>>({});
@@ -85,10 +92,10 @@ export default function ContactFormModal({ onClose }: Props) {
       const res  = await fetch(`${API}/contact`, {
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(form),
+        body:JSON.stringify({ ...form, fullName:form.fullName.trim(), email:form.email.trim().toLowerCase(), phone:normalizePhone(form.phone) }),
       });
       const data = await res.json();
-      if (!res.ok) { setSubmitError(data.error??"Something went wrong. Please try again."); return; }
+      if (!res.ok) { setSubmitError(formatApiError(data)); return; }
       setSubmitted(true);
     } catch {
       setSubmitError("Network error. Please check your connection and try again.");
@@ -151,7 +158,7 @@ export default function ContactFormModal({ onClose }: Props) {
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4"
       style={{ background:"rgba(0,0,0,0.6)",backdropFilter:"blur(4px)" }}
       onClick={e=>{ if(e.target===e.currentTarget) onClose(); }}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-label="Contact RIVER Dental" className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div style={{ height:5,background:"linear-gradient(90deg,#1A3A6B,#4a90e2)",flexShrink:0 }}/>
 
         {/* Header */}
@@ -160,15 +167,15 @@ export default function ContactFormModal({ onClose }: Props) {
             <p className="text-xs font-semibold uppercase tracking-widest mb-0.5" style={{ color:"#1A3A6B" }}>Get In Touch</p>
             <h2 style={{ color:"#0C1B33",fontWeight:700,fontSize:"1.1rem" }}>Contact RIVER Dental</h2>
           </div>
-          <button onClick={onClose} style={{ background:"none",border:"none",cursor:"pointer",color:"#9CA3AF" }}><X size={20}/></button>
+          <button type="button" aria-label="Close" onClick={onClose} style={{ background:"none",border:"none",cursor:"pointer",color:"#9CA3AF" }}><X size={20}/></button>
         </div>
 
         {/* Body */}
         <div className="px-7 py-6 space-y-4">
           {/* Full Name */}
           <div>
-            <label className={labelCls} style={labelSty}>Full Name <span style={{ color:"#EF4444" }}>*</span></label>
-            <input className={inputBase} style={inputSty("fullName")}
+            <label htmlFor="contact-name" className={labelCls} style={labelSty}>Full Name <span style={{ color:"#EF4444" }}>*</span></label>
+            <input id="contact-name" autoComplete="name" maxLength={120} aria-invalid={!!(touched.fullName&&errors.fullName)} className={inputBase} style={inputSty("fullName")}
               value={form.fullName} onChange={e=>set("fullName",e.target.value)} onBlur={()=>touch("fullName")} placeholder="Dr. Jane Smith"/>
             <Err field="fullName"/>
           </div>
@@ -176,14 +183,14 @@ export default function ContactFormModal({ onClose }: Props) {
           {/* Email + Phone */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelCls} style={labelSty}>Email <span style={{ color:"#EF4444" }}>*</span></label>
-              <input type="email" className={inputBase} style={inputSty("email")}
+              <label htmlFor="contact-email" className={labelCls} style={labelSty}>Email <span style={{ color:"#EF4444" }}>*</span></label>
+              <input id="contact-email" type="email" autoComplete="email" maxLength={254} aria-invalid={!!(touched.email&&errors.email)} className={inputBase} style={inputSty("email")}
                 value={form.email} onChange={e=>set("email",e.target.value)} onBlur={()=>touch("email")} placeholder="you@example.com"/>
               <Err field="email"/>
             </div>
             <div>
-              <label className={labelCls} style={labelSty}>Phone <span style={{ color:"#EF4444" }}>*</span></label>
-              <input className={inputBase} style={inputSty("phone")}
+              <label htmlFor="contact-phone" className={labelCls} style={labelSty}>Phone <span style={{ color:"#EF4444" }}>*</span></label>
+              <input id="contact-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} aria-invalid={!!(touched.phone&&errors.phone)} className={inputBase} style={inputSty("phone")}
                 value={form.phone} onChange={e=>set("phone",e.target.value)} onBlur={()=>touch("phone")} placeholder="+1 555 000 0000"/>
               <Err field="phone"/>
             </div>
@@ -191,8 +198,8 @@ export default function ContactFormModal({ onClose }: Props) {
 
           {/* Subject */}
           <div>
-            <label className={labelCls} style={labelSty}>Subject <span style={{ color:"#EF4444" }}>*</span></label>
-            <select className={`${inputBase} appearance-none`} style={inputSty("subject")}
+            <label htmlFor="contact-subject" className={labelCls} style={labelSty}>Subject <span style={{ color:"#EF4444" }}>*</span></label>
+            <select id="contact-subject" aria-invalid={!!(touched.subject&&errors.subject)} className={`${inputBase} appearance-none`} style={inputSty("subject")}
               value={form.subject} onChange={e=>set("subject",e.target.value)} onBlur={()=>touch("subject")}>
               <option value="">Select a subject...</option>
               {SUBJECTS.map(s=><option key={s} value={s}>{s}</option>)}
@@ -202,18 +209,18 @@ export default function ContactFormModal({ onClose }: Props) {
 
           {/* Message */}
           <div>
-            <label className={labelCls} style={labelSty}>Message <span style={{ color:"#EF4444" }}>*</span></label>
-            <textarea className={inputBase} style={{ ...inputSty("message"),resize:"none" }} rows={5}
+            <label htmlFor="contact-message" className={labelCls} style={labelSty}>Message <span style={{ color:"#EF4444" }}>*</span></label>
+            <textarea id="contact-message" maxLength={5000} aria-invalid={!!(touched.message&&errors.message)} className={inputBase} style={{ ...inputSty("message"),resize:"none" }} rows={5}
               value={form.message} onChange={e=>set("message",e.target.value)} onBlur={()=>touch("message")}
               placeholder="Tell us how we can help you..."/>
             <div className="flex justify-between items-start mt-1">
               <Err field="message"/>
-              <p style={{ fontSize:11,color:"#9CA3AF",flexShrink:0,marginLeft:8 }}>{form.message.length} chars</p>
+              <p style={{ fontSize:11,color:"#9CA3AF",flexShrink:0,marginLeft:8 }}>{form.message.length} / 5000</p>
             </div>
           </div>
 
           {submitError && (
-            <div className="px-4 py-3 rounded-xl text-sm" style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>
+            <div role="alert" className="px-4 py-3 rounded-xl text-sm" style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>
               {submitError}
             </div>
           )}

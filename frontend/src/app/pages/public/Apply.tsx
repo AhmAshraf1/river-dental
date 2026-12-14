@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
-import { isValidEmail, isValidName, isValidPhone } from "../../../lib/validation";
+import { isValidEmail, isValidName, isValidPhone, normalizePhone } from "../../../lib/validation";
+import { formatApiError } from "../../../hooks/useApi";
 import { CountryPicker, StatePicker } from "../../components/ui/CountrySelect";
 import { Country } from "country-state-city";
 import { API } from "../../../lib/api";
@@ -78,6 +79,7 @@ export default function Apply() {
   const [submitError, setSubmitError] = useState<string|null>(null);
   const [errors,      setErrors]      = useState<Partial<Record<keyof FormData,string>>>({});
   const [touched,     setTouched]     = useState<Partial<Record<keyof FormData,boolean>>>({});
+  const [searchParams] = useSearchParams();
   const [calMonth,    setCalMonth]    = useState(new Date().getMonth());
   const [calYear,     setCalYear]     = useState(new Date().getFullYear());
 
@@ -85,6 +87,13 @@ export default function Apply() {
   const set = (field: keyof FormData, value: string) => {
     setForm(p => ({ ...p, [field]: value }));
     if (touched[field]) validateField(field, value);
+  };
+
+  // Button-style choices: set + touch + validate with the NEW value
+  const choose = (field: keyof FormData, value: string) => {
+    setForm(p => ({ ...p, [field]: value }));
+    setTouched(p => ({ ...p, [field]: true }));
+    validateField(field, value);
   };
 
   const touch = (field: keyof FormData) => {
@@ -177,10 +186,22 @@ export default function Apply() {
       const { data:{ session } } = await supabase.auth.getSession();
       const token = session?.access_token;
       // Send full country/state names (not ISO codes) to the backend
+      // Local calendar date (YYYY-MM-DD) — toISOString() would shift the day for users east of UTC
+      const ymd = (iso: string) => {
+        const d = new Date(iso);
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      };
+      let ref = searchParams.get("ref") ?? "";
+      try { ref = ref || sessionStorage.getItem("rd_ref") || ""; } catch { /* ignore */ }
       const payload = {
         ...form,
-        country: form.country,
-        state:   form.state,
+        email:     form.email.trim().toLowerCase(),
+        phone:     normalizePhone(form.phone),
+        country:   form.country,
+        state:     form.state,
+        dateStart: ymd(form.dateStart),
+        dateEnd:   ymd(form.dateEnd),
+        ...(ref ? { repCode: ref } : {}),
       };
       const res = await fetch(`${API}/applications`, {
         method:"POST",
@@ -188,7 +209,7 @@ export default function Apply() {
         body:JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) { setSubmitError(data.error??"Something went wrong."); return; }
+      if (!res.ok) { setSubmitError(formatApiError(data)); return; }
       setSubmitted(true);
     } catch { setSubmitError("Network error. Please check your connection and try again."); }
     finally   { setSubmitting(false); }
@@ -375,7 +396,7 @@ export default function Apply() {
               <div className="space-y-3">
                 <p className="text-sm mb-4" style={{ color:"#6B7280" }}>Select your current clinical experience level.</p>
                 {EXPERIENCE_OPTIONS.map(opt=>(
-                  <button key={opt} onClick={()=>{ set("experience",opt); touch("experience"); }}
+                  <button key={opt} aria-pressed={form.experience===opt} onClick={()=>choose("experience",opt)}
                     className="w-full text-left px-4 py-3.5 rounded-xl border text-sm transition-all"
                     style={{ borderColor:form.experience===opt?"#C9A84C":"#E8EAED",background:form.experience===opt?"#C9A84C10":"white",color:form.experience===opt?"#0C1B33":"#374151",fontWeight:form.experience===opt?600:400 }}>
                     {form.experience===opt?"✓ ":""}{opt}
@@ -392,7 +413,7 @@ export default function Apply() {
                   <label className={labelStyle} style={labelColor}>Specialty of Interest *</label>
                   <div className="space-y-2 mt-1">
                     {PROCEDURE_OPTIONS.map(opt=>(
-                      <button key={opt} onClick={()=>{ set("procedureInterest",opt); touch("procedureInterest"); }}
+                      <button key={opt} aria-pressed={form.procedureInterest===opt} onClick={()=>choose("procedureInterest",opt)}
                         className="w-full text-left px-4 py-3 rounded-xl border text-sm transition-all"
                         style={{ borderColor:form.procedureInterest===opt?"#C9A84C":"#E8EAED",background:form.procedureInterest===opt?"#C9A84C10":"white",color:form.procedureInterest===opt?"#0C1B33":"#374151",fontWeight:form.procedureInterest===opt?600:400 }}>
                         {form.procedureInterest===opt?"✓ ":""}{opt}
@@ -490,7 +511,7 @@ export default function Apply() {
                   <label className={labelStyle} style={labelColor}>Funding Type *</label>
                   <div className="flex gap-3 mt-1">
                     {["Self-funded","Employer-funded"].map(f=>(
-                      <button key={f} onClick={()=>{ set("funded",f); touch("funded"); }}
+                      <button key={f} aria-pressed={form.funded===f} onClick={()=>choose("funded",f)}
                         className="flex-1 py-2.5 rounded-lg border text-sm font-semibold transition-all"
                         style={{ background:form.funded===f?"#0C1B33":"white",color:form.funded===f?"white":"#6B7280",borderColor:form.funded===f?"#0C1B33":"#E8EAED" }}>
                         {f}
