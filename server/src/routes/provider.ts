@@ -181,11 +181,11 @@ providerRouter.get("/requests", async (req: AuthRequest, res) => {
 // so the dashboard can immediately show it under "Active projects".
 // ─────────────────────────────────────────────
 const ProposalSchema = z.object({
-  pricing: z.number().positive(),
-  currency: z.string().default("USD"),
-  proposed_dates: z.string().min(1, "Proposed dates are required"),
-  terms: z.string().min(1, "Terms are required"),
-  notes: z.string().optional(),
+  pricing: z.number().positive().max(1_000_000),
+  currency: z.string().trim().max(10).default("USD"),
+  proposed_dates: z.string().trim().min(1, "Proposed dates are required").max(200),
+  terms: z.string().trim().min(1, "Terms are required").max(2000),
+  notes: z.string().trim().max(2000).optional(),
 });
 
 providerRouter.post("/requests/:id/proposals", async (req: AuthRequest, res) => {

@@ -286,7 +286,7 @@ adminProviderApplicationsRouter.get("/:id/files", async (req, res) => {
 // PUT /admin/provider-applications/:id/status
 const StatusSchema = z.object({
   status: z.enum(["pending_review", "in_discussion", "approved", "declined"]),
-  admin_notes: z.string().optional(),
+  admin_notes: z.string().max(2000).optional(),
 });
 
 adminProviderApplicationsRouter.put("/:id/status", async (req, res) => {
@@ -352,7 +352,7 @@ adminProviderApplicationsRouter.put("/:id/status", async (req, res) => {
     .from("provider_applications")
     .update({
       status: parsed.data.status,
-      admin_notes: parsed.data.admin_notes ?? existing.admin_notes,
+      admin_notes: parsed.data.admin_notes !== undefined ? (parsed.data.admin_notes.trim() || null) : existing.admin_notes,
       provider_id: providerId,
       reviewed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),

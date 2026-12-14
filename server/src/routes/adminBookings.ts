@@ -60,7 +60,12 @@ const BookingUpdateSchema = z.object({
   check_out:      optDate,
   transfer_info:  z.string().max(500).nullable().optional(),
   whatsapp_line:  z.string().max(50).nullable().optional(),
-}).strict();
+}).strict().superRefine((d, ctx) => {
+  if (d.check_in && d.check_out && d.check_out < d.check_in)
+    ctx.addIssue({ code: "custom", path: ["check_out"], message: "Check-out must be on or after check-in" });
+  if (d.total_price != null && d.deposit_amount != null && d.deposit_amount > d.total_price)
+    ctx.addIssue({ code: "custom", path: ["deposit_amount"], message: "Deposit cannot exceed total price" });
+});
 
 adminBookingsRouter.put("/:id", async (req, res) => {
   if (!uuid.safeParse(req.params.id).success) { res.status(400).json({ error: "Invalid id" }); return; }
@@ -71,8 +76,14 @@ adminBookingsRouter.put("/:id", async (req, res) => {
   }
   const update: Record<string, unknown> = { ...parsed.data, updated_at: new Date().toISOString() };
   const now = new Date().toISOString();
-  if (parsed.data.payment_status === "deposit_paid") update.deposit_paid_at = now;
-  if (parsed.data.payment_status === "paid_in_full") update.fully_paid_at = now;
+  if (parsed.data.payment_status) {
+    // Stamp paid-at times only when the payment status actually changes
+    const { data: current } = await supabase.from("bookings").select("payment_status").eq("id", req.params.id).maybeSingle();
+    if (current && current.payment_status !== parsed.data.payment_status) {
+      if (parsed.data.payment_status === "deposit_paid") update.deposit_paid_at = now;
+      if (parsed.data.payment_status === "paid_in_full") update.fully_paid_at = now;
+    }
+  }
 
   const { data, error } = await supabase.from("bookings").update(update).eq("id", req.params.id).select().maybeSingle();
   if (error) { res.status(500).json({ error: error.message }); return; }

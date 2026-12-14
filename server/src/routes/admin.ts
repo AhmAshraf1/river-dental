@@ -250,17 +250,17 @@ adminRouter.put("/leads/:id/status", async (req, res) => {
 // duration is TEXT ("5 Days") not an integer
 // ─────────────────────────────────────────────
 const ProgramSchema = z.object({
-  title:          z.string().min(1),
+  title:          z.string().trim().min(1).max(120),
   destination_id: z.string().uuid(),
-  duration:       z.string().min(1),   // e.g. "5 Days"
-  price:          z.number().positive(),
-  case_minimum:   z.number().int().positive(),
-  description:    z.string().optional(),
-  subtitle:       z.string().optional(),
-  instructor:     z.string().optional(),
-  level:          z.string().optional(),
-  badge:          z.string().optional(),
-  next_date:      z.string().optional(),
+  duration:       z.string().trim().min(1).max(60),   // e.g. "5 Days"
+  price:          z.number().positive().max(1_000_000),
+  case_minimum:   z.number().int().positive().max(500),
+  description:    z.string().trim().max(2000).nullable().optional(),
+  subtitle:       z.string().trim().max(200).nullable().optional(),
+  instructor:     z.string().trim().max(120).nullable().optional(),
+  level:          z.string().trim().max(60).nullable().optional(),
+  badge:          z.string().trim().max(60).nullable().optional(),
+  next_date:      z.string().trim().max(60).nullable().optional(),
   is_active:      z.boolean().optional(),
 });
 
@@ -394,8 +394,8 @@ adminRouter.get("/reps", async (_req, res) => {
 // Auto-generates code: INITIALS-YEAR, e.g. JS-2026
 // ─────────────────────────────────────────────
 const RepSchema = z.object({
-  name:           z.string().min(1),   // full name, e.g. "Jane Smith"
-  email:          z.string().email(),
+  name:           z.string().trim().min(1).max(120),   // full name, e.g. "Jane Smith"
+  email:          z.string().trim().max(254).email(),
   commissionRate: z.number().min(0).max(1), // e.g. 0.10 = 10%
 });
 
@@ -440,6 +440,7 @@ adminRouter.post("/reps", async (req, res) => {
     .single();
 
   if (error) {
+    if (error.code === "23505") { res.status(409).json({ error: "A rep with this email already exists." }); return; }
     res.status(500).json({ error: error.message });
     return;
   }
@@ -680,7 +681,7 @@ adminRouter.put("/proposals/:id/approve", async (req, res) => {
 // Body: { admin_notes?: string }
 // proposal.status → rejected_by_admin ; project.status → declined
 // ─────────────────────────────────────────────
-const RejectProposalSchema = z.object({ admin_notes: z.string().optional() });
+const RejectProposalSchema = z.object({ admin_notes: z.string().trim().max(2000).optional() });
  
 adminRouter.put("/proposals/:id/reject", async (req, res) => {
   const parsed = RejectProposalSchema.safeParse(req.body);
@@ -733,7 +734,7 @@ adminRouter.put("/proposals/:id/reject", async (req, res) => {
 // Applicant accepted → project becomes confirmed
 // ─────────────────────────────────────────────
 adminRouter.put("/projects/:id/confirm", async (req, res) => {
-  const StartDateSchema = z.object({ start_date: z.string().optional() });
+  const StartDateSchema = z.object({ start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").optional() });
   const parsed = StartDateSchema.safeParse(req.body);
  
   const { data: project } = await supabase
@@ -773,7 +774,7 @@ adminRouter.put("/projects/:id/confirm", async (req, res) => {
 // surfaced verbatim in the provider's History tab.
 // ─────────────────────────────────────────────
 const CancelProjectSchema = z.object({
-  reason: z.string().min(1, "Reason is required"),
+  reason: z.string().trim().min(1, "Reason is required").max(500),
   outcome: z.enum(["cancelled", "declined", "expired"]).default("cancelled"),
 });
  
