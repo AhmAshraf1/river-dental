@@ -1,7 +1,5 @@
-import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ArrowRight, BarChart2, Users, FileText, Building2, TrendingUp } from "lucide-react";
-import DSOConsultationModal from "./ForDSOsApply";
 
 const DSO_BENEFITS = [
   { icon: Users, title: "Cohort Booking", desc: "Book entire associate cohorts with volume pricing. Coordinate multiple associates across multiple programs under one DSO account." },
@@ -21,11 +19,10 @@ const PROCESS_STEPS = [
 
 export default function ForDSOs() {
   // const navigate = useNavigate();
-  const [showModal, setShowModal] = useState(false);
+  const navigate = useNavigate();
 
   return (
     <div>
-      {showModal && <DSOConsultationModal onClose={() => setShowModal(false)} />}
       
       {/* Hero */}
       <section className="py-24 px-6" style={{ background: "#F5F7FA" }}>
@@ -40,7 +37,7 @@ export default function ForDSOs() {
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <button
-              onClick={() => setShowModal(true)}
+              onClick={() => navigate("/for-dsos/apply")}
               className="inline-flex items-center gap-2 px-8 py-3 rounded-lg font-semibold transition-all hover:opacity-90"
               style={{ background: "#1A3A6B", color: "white" }}
             >
@@ -168,7 +165,7 @@ export default function ForDSOs() {
           </div>
           <div className="text-center mt-10">
             <button
-              onClick={() => setShowModal(true)}
+              onClick={() => navigate("/for-dsos/apply")}
               className="inline-flex items-center gap-2 px-8 py-3 rounded-lg font-semibold transition-all hover:opacity-90"
               style={{ background: "#1A3A6B", color: "white" }}
             >

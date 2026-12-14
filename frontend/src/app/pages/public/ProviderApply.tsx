@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft, Camera, Paperclip, X } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
-import { isRequired, isValidEmail, isValidPhone, normalizePhone } from "../../../lib/validation";
+import { isRequired, isValidEmail, isValidPhone, normalizePhone, swapDialCode } from "../../../lib/validation";
 import { API } from "../../../lib/api";
+import FormPageShell from "../../components/ui/FormPageShell";
+import { CountryPicker } from "../../components/ui/CountrySelect";
 
 const DRAFT_KEY = "provider_draft_v1";
 const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -39,7 +41,7 @@ const QUOTE_OPTIONS = [
 
 interface FormState {
   legalName: string; tradingName: string; providerType: string;
-  street: string; city: string; country: string; mapsLink: string; branches: string;
+  street: string; city: string; country: string; countryCode: string; mapsLink: string; branches: string;
   crNumber: string; licenseNumber: string;
   chairs: string; traineeCapacity: string;
   specialties: string[]; specialtyOther: string;
@@ -52,7 +54,7 @@ interface FormState {
 
 const INITIAL: FormState = {
   legalName: "", tradingName: "", providerType: "",
-  street: "", city: "", country: "", mapsLink: "", branches: "1",
+  street: "", city: "", country: "", countryCode: "", mapsLink: "", branches: "1",
   crNumber: "", licenseNumber: "",
   chairs: "", traineeCapacity: "",
   specialties: [], specialtyOther: "",
@@ -329,50 +331,7 @@ export default function ProviderApply() {
   const isLast = step === STEPS.length - 1;
 
   return (
-    <div style={{ background: "#F5F7FA" }}>
-      {/* Header */}
-      <section className="py-16 px-6" style={{ background: "#F5F7FA" }}>
-        <div className="max-w-2xl mx-auto text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: "#1A3A5C" }}>Provider Application</p>
-          <h1 className="mb-2" style={{ fontSize: "2rem", fontWeight: 700, color: "#0C1B33" }}>Partner Provider Application</h1>
-          <p className="text-sm" style={{ color: "#0C1B33" }}>Applications are reviewed within 48 hours.</p>
-        </div>
-      </section>
-
-      {/* Step tracker */}
-      <div className="bg-white border-b px-6 py-4" style={{ borderColor: "#E8EAED" }}>
-        <div className="max-w-6xl mx-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex items-start min-w-max mx-auto justify-center">
-            {STEPS.map((s, i) => (
-              <div key={s} className="flex items-start">
-                <button type="button" onClick={() => handleStepClick(i)} className="flex flex-col items-center gap-1.5" style={{ minWidth: 64 }}>
-                  <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold"
-                    style={{
-                      background: i < step ? "#16A34A" : i === step ? "#0C1B33" : "#E8EAED",
-                      color: i <= step ? "white" : "#9CA3AF",
-                    }}>
-                    {i < step ? "✓" : i + 1}
-                  </span>
-                  <span className="text-xs hidden md:block text-center leading-tight"
-                    style={{ maxWidth: 78, color: i === step ? "#0C1B33" : "#9CA3AF", fontWeight: i === step ? 600 : 400 }}>
-                    {s}
-                  </span>
-                </button>
-                {i < STEPS.length - 1 && (
-                  <div className="h-0.5 mt-3.5" style={{ width: 20, background: i < step ? "#16A34A" : "#E8EAED" }} />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Form */}
-      <div className="py-12 px-6">
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-white rounded-2xl border p-8" style={{ borderColor: "#E8EAED" }}>
-            <p className="text-xs font-semibold mb-1" style={{ color: "#9CA3AF" }}>Step {step + 1} of {STEPS.length}</p>
-            <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>{STEPS[step]}</h2>
+    <FormPageShell eyebrow="Provider Application" title="Partner Provider Application" subtitle="Applications are reviewed within 48 hours." steps={STEPS} step={step} onStepClick={handleStepClick}>
 
             {/* Step 1 */}
             {step === 0 && (
@@ -421,7 +380,15 @@ export default function ProviderApply() {
                   </div>
                   <div>
                     <label className={labelClass} style={labelColor}>Country<Req /></label>
-                    <input className={inputClass} style={inputStyle(errors.country)} value={form.country} onChange={(e) => set("country", e.target.value)} />
+                    <CountryPicker
+                      value={form.country}
+                      onChange={(name, code) => {
+                        // also swaps the dial code in the contact phone (step 10)
+                        setForm((p) => ({ ...p, country: name, countryCode: code, phone: swapDialCode(p.phone, p.countryCode, code) }));
+                        if (errors.country) setErrors((p) => ({ ...p, country: "" }));
+                      }}
+                      hasError={!!errors.country}
+                    />
                     <Err msg={errors.country} />
                   </div>
                 </div>
@@ -725,9 +692,6 @@ export default function ProviderApply() {
                 )}
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </FormPageShell>
   );
 }

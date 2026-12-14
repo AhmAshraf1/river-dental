@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { ArrowRight, ArrowLeft, CheckCircle2, X } from "lucide-react";
+import { useNavigate } from "react-router";
+import { ArrowRight, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { isValidEmail, isValidName, isValidPhone, normalizePhone } from "../../../lib/validation";
 import { formatApiError } from "../../../hooks/useApi";
-import { CountryPicker, StatePicker } from "../../components/ui/CountrySelect";
+import FormPageShell from "../../components/ui/FormPageShell";
+import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
 import { API } from "../../../lib/api";
 
 
@@ -26,7 +28,6 @@ const DSO_INITIAL: DSOForm = {
   trainingGoal:"", timeline:"", budget:"", preferredDestination:"", additionalNotes:"",
 };
 
-interface Props { onClose: () => void; }
 
 function validateOne(field: keyof DSOForm, value: string, form: DSOForm): string {
   const v = value.trim();
@@ -65,7 +66,8 @@ function validateOne(field: keyof DSOForm, value: string, form: DSOForm): string
   return "";
 }
 
-export default function DSOConsultationModal({ onClose }: Props) {
+export default function DSOConsultationPage() {
+  const navigate = useNavigate();
   const [step,        setStep]        = useState(0);
   const [form,        setForm]        = useState<DSOForm>(DSO_INITIAL);
   const [errors,      setErrors]      = useState<Partial<Record<keyof DSOForm,string>>>({});
@@ -89,15 +91,6 @@ export default function DSOConsultationModal({ onClose }: Props) {
   const touch = (field: keyof DSOForm) => {
     setTouched(p=>({ ...p,[field]:true }));
     setErrors(p=>({ ...p,[field]:validateOne(field,form[field],form) }));
-  };
-
-  const setCountry = (displayName: string, code: string) => {
-    setForm(p=>({ ...p, country:displayName, countryCode:code, state:"", stateCode:"" }));
-    if (touched.country) setErrors(p=>({ ...p, country: displayName?"":"Country is required." }));
-  };
-
-  const setStateField = (name: string, code: string) => {
-    setForm(p=>({ ...p, state:name, stateCode:code }));
   };
 
   const validateStep = (s: number): boolean => {
@@ -155,7 +148,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
   const OptionBtn = ({ field, val, label }: { field: keyof DSOForm; val: string; label: string }) => (
     <button type="button" aria-pressed={form[field]===val} onClick={()=>choose(field,val)}
       className="w-full text-left px-4 py-3 rounded-xl border text-sm transition-all"
-      style={{ borderColor:form[field]===val?"#C9A84C":(touched[field]&&errors[field]?"#EF4444":"#E8EAED"),background:form[field]===val?"#C9A84C10":"white",color:form[field]===val?"#0C1B33":"#374151",fontWeight:form[field]===val?600:400 }}>
+      style={{ borderColor:form[field]===val?"#0C1B33":(touched[field]&&errors[field]?"#DC2626":"#E8EAED"),background:form[field]===val?"#0C1B33":"white",color:form[field]===val?"white":"#374151",fontWeight:form[field]===val?600:400 }}>
       {form[field]===val?"✓ ":""}{label}
     </button>
   );
@@ -163,53 +156,27 @@ export default function DSOConsultationModal({ onClose }: Props) {
   // ── success ───────────────────────────────────────────────────────────────
   if (submitted) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background:"rgba(0,0,0,0.6)",backdropFilter:"blur(4px)" }}>
-        <div className="bg-white rounded-2xl p-10 max-w-md w-full text-center shadow-2xl">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5" style={{ background:"#16A34A15" }}>
+      <div className="min-h-[70vh] flex items-center justify-center px-6 py-20" style={{ background:"#F5F7FA" }}>
+        <div className="max-w-lg text-center">
+          <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6" style={{ background:"#16A34A15" }}>
             <CheckCircle2 size={32} style={{ color:"#16A34A" }}/>
           </div>
-          <h2 className="mb-2" style={{ color:"#0C1B33",fontWeight:700,fontSize:"1.4rem" }}>Request Received!</h2>
-          <p className="text-sm mb-2" style={{ color:"#6B7280" }}>
+          <h2 className="mb-3" style={{ color:"#0C1B33",fontSize:"1.75rem",fontWeight:700 }}>Request Received!</h2>
+          <p className="mb-2 text-base" style={{ color:"#6B7280" }}>
             Thank you, <strong>{form.contactName}</strong>. A River Dental DSO specialist will contact you at{" "}
             <span style={{ color:"#0C1B33" }}>{form.email}</span> within <strong>24 hours</strong>.
           </p>
-          <p className="text-xs mb-6" style={{ color:"#9CA3AF" }}>Organization: {form.orgName} · Associates: {form.associateCount}</p>
-          <button onClick={onClose} className="px-6 py-2.5 rounded-lg text-sm font-semibold" style={{ background:"#0C1B33",color:"white" }}>Close</button>
+          <p className="mb-6 text-sm" style={{ color:"#9CA3AF" }}>Organization: {form.orgName} · Associates: {form.associateCount}</p>
+          <button onClick={()=>navigate("/")} className="px-6 py-2.5 rounded-lg text-sm font-semibold" style={{ background:"#0C1B33",color:"white" }}>Return to Home</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4"
-      style={{ background:"rgba(0,0,0,0.6)",backdropFilter:"blur(4px)" }}
-      onClick={e=>{ if(e.target===e.currentTarget) onClose(); }}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-7 py-5 border-b sticky top-0 bg-white z-10" style={{ borderColor:"#E8EAED" }}>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-0.5" style={{ color:"#C9A84C" }}>DSO Consultation</p>
-            <h2 style={{ color:"#0C1B33",fontWeight:700,fontSize:"1.1rem" }}>Request a DSO Consultation</h2>
-          </div>
-          <button onClick={onClose} style={{ background:"none",border:"none",cursor:"pointer",color:"#9CA3AF" }}><X size={20}/></button>
-        </div>
-
-        {/* Progress */}
-        <div className="px-7 pt-4 pb-2">
-          <div className="flex gap-1.5">
-            {DSO_STEPS.map((s,i)=>(
-              <div key={s} style={{ flex:1 }}>
-                <div style={{ height:4,borderRadius:999,background:i<=step?"#C9A84C":"#E8EAED",transition:"background 0.3s" }}/>
-                <p className="text-xs mt-1.5 text-center hidden sm:block" style={{ color:i===step?"#0C1B33":"#9CA3AF",fontWeight:i===step?600:400 }}>{s}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-xs mt-2" style={{ color:"#9CA3AF" }}>Step {step+1} of {DSO_STEPS.length} — {DSO_STEPS[step]}</p>
-        </div>
-
-        {/* Body */}
-        <div className="px-7 py-5 space-y-4">
+    <FormPageShell eyebrow="DSO Consultation" title="Request a DSO Consultation" subtitle="Our DSO team replies within 24 hours." steps={DSO_STEPS} step={step}
+      onStepClick={(i)=>{ if (i<step) setStep(i); }}>
+        <div className="space-y-4">
 
           {/* Step 0 */}
           {step===0&&(<>
@@ -239,43 +206,29 @@ export default function DSOConsultationModal({ onClose }: Props) {
                 value={form.email} onChange={e=>set("email",e.target.value)} onBlur={()=>touch("email")} placeholder="you@organization.com"/>
               <Err field="email"/>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={labelCls} style={labelClr}>Phone *</label>
-                <input type="tel" inputMode="tel" autoComplete="tel" maxLength={25} className={inputBase} style={inputSty("phone")}
-                  value={form.phone} onChange={e=>set("phone",e.target.value)} onBlur={()=>touch("phone")} placeholder="+1 555 000 0000"/>
-                <Err field="phone"/>
-              </div>
-              <div>
-                <label className={labelCls} style={labelClr}>No. of Locations *</label>
-                <input type="number" inputMode="numeric" step={1} min={1} max={10000} className={inputBase} style={inputSty("locationCount")}
-                  value={form.locationCount} onChange={e=>set("locationCount",e.target.value)} onBlur={()=>touch("locationCount")} placeholder="e.g. 12"/>
-                <Err field="locationCount"/>
-              </div>
-            </div>
-
-            {/* Country + State */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={labelCls} style={labelClr}>Country *</label>
-                <CountryPicker
-                  value={form.country}
-                  onChange={(name,code)=>{ setCountry(name,code); setTouched(p=>({...p,country:true})); }}
-                  onBlur={()=>touch("country")}
-                  hasError={!!(touched.country&&errors.country)}
-                />
-                <Err field="country"/>
-              </div>
-              <div>
-                <label className={labelCls} style={labelClr}>State / Province</label>
-                <StatePicker
-                  countryCode={form.countryCode}
-                  value={form.state}
-                  onChange={(name,code)=>setStateField(name,code)}
-                  onBlur={()=>touch("state")}
-                  hasError={!!(touched.state&&errors.state)}
-                />
-              </div>
+            <CountryPhoneFields
+              withState
+              phoneLabel="Phone"
+              value={{ country:form.country, countryCode:form.countryCode, state:form.state, stateCode:form.stateCode, phone:form.phone }}
+              onChange={(patch)=>{
+                setForm(p=>({ ...p, ...patch }));
+                if (patch.country !== undefined) {
+                  setTouched(p=>({ ...p, country:true }));
+                  setErrors(p=>({ ...p, country: validateOne("country", patch.country as string, form) }));
+                }
+                if (patch.phone !== undefined && touched.phone)
+                  setErrors(p=>({ ...p, phone: validateOne("phone", patch.phone as string, form) }));
+              }}
+              onCountryBlur={()=>touch("country")}
+              onPhoneBlur={()=>touch("phone")}
+              countryError={touched.country?errors.country:""}
+              phoneError={touched.phone?errors.phone:""}
+            />
+            <div>
+              <label className={labelCls} style={labelClr}>No. of Locations *</label>
+              <input type="number" inputMode="numeric" step={1} min={1} max={10000} className={inputBase} style={inputSty("locationCount")}
+                value={form.locationCount} onChange={e=>set("locationCount",e.target.value)} onBlur={()=>touch("locationCount")} placeholder="e.g. 12"/>
+              <Err field="locationCount"/>
             </div>
           </>)}
 
@@ -394,7 +347,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
         )}
 
         {/* Navigation */}
-        <div className="flex justify-between px-7 py-5 border-t sticky bottom-0 bg-white" style={{ borderColor:"#F3F4F6" }}>
+        <div className="flex justify-between mt-8 pt-6 border-t" style={{ borderColor:"#F3F4F6" }}>
           {step>0
             ? <button onClick={()=>setStep(s=>s-1)}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold border transition-all hover:bg-gray-50"
@@ -406,7 +359,7 @@ export default function DSOConsultationModal({ onClose }: Props) {
           {step<DSO_STEPS.length-1
             ? <button onClick={()=>{ if(validateStep(step)) setStep(s=>s+1); }}
                 className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-                style={{ background:"#C9A84C",color:"#0C1B33" }}>
+                style={{ background:"#1A3A5C",color:"white" }}>
                 Continue <ArrowRight size={14}/>
               </button>
             : <button onClick={handleDSOSubmit} disabled={submitting}
@@ -417,7 +370,6 @@ export default function DSOConsultationModal({ onClose }: Props) {
               </button>
           }
         </div>
-      </div>
-    </div>
+    </FormPageShell>
   );
 }

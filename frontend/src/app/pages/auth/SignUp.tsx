@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { getCountryCallingCode, type CountryCode } from "libphonenumber-js";
 import { useNavigate, Link } from "react-router";
 import { Eye, EyeOff, Shield, UserCheck, Building2 } from "lucide-react";
 import {
@@ -8,36 +7,20 @@ import {
 } from "../../../lib/validation";
 import { formatApiError } from "../../../hooks/useApi";
 import { API } from "../../../lib/api";
+import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
 
 
 interface SignUpForm {
   firstName: string; lastName: string; username: string;
-  email: string; phone: string; country: string;
+  email: string; phone: string; country: string; countryCode: string;
   role: "dentist" | "dso" | ""; password: string; confirmPassword: string;
 }
 type SignUpErrors = Partial<Record<keyof SignUpForm, string>>;
 
 const INITIAL: SignUpForm = {
   firstName:"", lastName:"", username:"", email:"",
-  phone:"", country:"", role:"", password:"", confirmPassword:"",
+  phone:"", country:"", countryCode:"", role:"", password:"", confirmPassword:"",
 };
-
-// ISO codes used to prefill the phone's international dialling code
-const COUNTRY_ISO: Record<string, string> = {
-  "United States":"US","United Kingdom":"GB","Canada":"CA","Australia":"AU","Egypt":"EG",
-  "United Arab Emirates":"AE","Saudi Arabia":"SA","Turkey":"TR","Germany":"DE","France":"FR",
-  "Brazil":"BR","Malaysia":"MY","South Africa":"ZA","India":"IN",
-};
-const dialPrefix = (country: string): string => {
-  const iso = COUNTRY_ISO[country];
-  try { return iso ? `+${getCountryCallingCode(iso as CountryCode)} ` : ""; } catch { return ""; }
-};
-
-const COUNTRIES = [
-  "United States","United Kingdom","Canada","Australia","Egypt",
-  "United Arab Emirates","Saudi Arabia","Turkey","Germany","France",
-  "Brazil","Malaysia","South Africa","India","Other",
-];
 
 // ── Password strength helper ───────────────────────────────────────────────
 interface StrengthResult { score: number; label: string; color: string; }
@@ -145,23 +128,6 @@ export default function SignUp() {
     if (touched[field]) setErrors(p => ({ ...p, [field]: validateOne(field, val, updated) }));
     if (field === "password" && touched.confirmPassword)
       setErrors(p => ({ ...p, confirmPassword: validateOne("confirmPassword", updated.confirmPassword, updated) }));
-  };
-
-  // Picking a country prefills (or swaps) the phone's dialling code, e.g. "+20 " for Egypt
-  const changeCountry = (country: string) => {
-    const oldPrefix = dialPrefix(form.country);
-    const newPrefix = dialPrefix(country);
-    let phone = form.phone;
-    if (oldPrefix && phone.startsWith(oldPrefix.trim())) phone = phone.slice(oldPrefix.trim().length).trimStart();
-    if (!phone.trim().startsWith("+")) phone = newPrefix + phone;
-    const updated = { ...form, country, phone };
-    setForm(updated);
-    setTouched(p => ({ ...p, country: true }));
-    setErrors(p => ({
-      ...p,
-      country: validateOne("country", country, updated),
-      ...(touched.phone ? { phone: validateOne("phone", phone, updated) } : {}),
-    }));
   };
 
   // For button-style choices: set value, mark touched and validate with the NEW value
@@ -309,23 +275,26 @@ export default function SignUp() {
                 <Err field="email"/>
               </div>
 
-              {/* Phone + Country */}
-              <div className="grid grid-cols-2 gap-3 mb-4">
-                <div>
-                  <label className={labelCls} style={labelSty}>Phone *</label>
-                  <input className={inputBase} style={inputSty("phone")}
-                    type="tel" inputMode="tel" autoComplete="tel" maxLength={25} value={form.phone} onChange={e=>set("phone",e.target.value)} onBlur={()=>touch("phone")} placeholder="+1 555 000 0000"/>
-                  <Err field="phone"/>
-                </div>
-                <div>
-                  <label className={labelCls} style={labelSty}>Country *</label>
-                  <select className={`${inputBase} appearance-none`} style={inputSty("country")}
-                    value={form.country} onChange={e=>changeCountry(e.target.value)} onBlur={()=>touch("country")}>
-                    <option value="">Select country...</option>
-                    {COUNTRIES.map(c=><option key={c} value={c}>{c}</option>)}
-                  </select>
-                  <Err field="country"/>
-                </div>
+              {/* Country + Phone (auto dial code) */}
+              <div className="mb-4">
+                <CountryPhoneFields
+                  phoneLabel="Phone"
+                  value={{ country:form.country, countryCode:form.countryCode, phone:form.phone }}
+                  onChange={(patch)=>{
+                    const updated = { ...form, ...patch } as SignUpForm;
+                    setForm(updated);
+                    if (patch.country !== undefined) {
+                      setTouched(p=>({ ...p, country:true }));
+                      setErrors(p=>({ ...p, country: validateOne("country", patch.country as string, updated) }));
+                    }
+                    if (patch.phone !== undefined && touched.phone)
+                      setErrors(p=>({ ...p, phone: validateOne("phone", patch.phone as string, updated) }));
+                  }}
+                  onCountryBlur={()=>touch("country")}
+                  onPhoneBlur={()=>touch("phone")}
+                  countryError={touched.country?errors.country:""}
+                  phoneError={touched.phone?errors.phone:""}
+                />
               </div>
 
               {/* Password */}

@@ -4,9 +4,10 @@ import { CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { isValidEmail, isValidName, isValidPhone, normalizePhone } from "../../../lib/validation";
 import { formatApiError } from "../../../hooks/useApi";
-import { CountryPicker, StatePicker } from "../../components/ui/CountrySelect";
 import { Country } from "country-state-city";
 import { API } from "../../../lib/api";
+import FormPageShell from "../../components/ui/FormPageShell";
+import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
 
 
 const STEPS = ["Personal Info","Experience","Learning Objectives","Timeline & Funding","Review"];
@@ -266,42 +267,7 @@ export default function Apply() {
   const labelColor = { color:"#374151" };
 
   return (
-    <div style={{ background:"#F5F7FA" }}>
-      {/* Header */}
-      <section className="py-16 px-6" style={{ background:"#F5F7FA" }}>
-        <div className="max-w-2xl mx-auto text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color:"#1A3A5C" }}>Apply Now</p>
-          <h1 className="mb-2" style={{ fontSize:"2rem",fontWeight:700,color:"black" }}>Program Application</h1>
-          <p className="text-sm" style={{ color:"black" }}>Applications are reviewed within 48 hours.</p>
-        </div>
-      </section>
-
-      {/* Progress */}
-      <div className="bg-white border-b px-6 py-4" style={{ borderColor:"#E8EAED" }}>
-        <div className="max-w-2xl mx-auto">
-          <div className="flex items-center gap-2">
-            {STEPS.map((s,i)=>(
-              <div key={s} className="flex items-center gap-2 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0"
-                    style={{ background:i<step?"#16A34A":i===step?"#0C1B33":"#E8EAED",color:i<=step?"white":"#9CA3AF" }}>
-                    {i<step?"✓":i+1}
-                  </div>
-                  <span className="text-xs hidden sm:block" style={{ color:i===step?"#0C1B33":"#9CA3AF",fontWeight:i===step?600:400 }}>{s}</span>
-                </div>
-                {i<STEPS.length-1&&<div className="flex-1 h-0.5 mx-1" style={{ background:i<step?"#16A34A":"#E8EAED" }}/>}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Form */}
-      <div className="py-12 px-6">
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-white rounded-2xl border p-8" style={{ borderColor:"#E8EAED" }}>
-            <h2 className="mb-1" style={{ color:"#0C1B33",fontWeight:700,fontSize:"1.2rem" }}>{STEPS[step]}</h2>
-            <p className="text-sm mb-6" style={{ color:"#9CA3AF" }}>Step {step+1} of {STEPS.length}</p>
+<FormPageShell eyebrow="Apply Now" title="Program Application" subtitle="Applications are reviewed within 48 hours." steps={STEPS} step={step} onStepClick={(i)=>{ if (i<step) setStep(i); }}>
 
             {/* ── Step 0 ── */}
             {step===0&&(
@@ -328,37 +294,19 @@ export default function Apply() {
                   <Err msg={touched.email?errors.email:""}/>
                 </div>
 
-                <div>
-                  <label className={labelStyle} style={labelColor}>Phone Number *</label>
-                  <input className={inputClass} style={inputStyle("phone")}
-                    value={form.phone} onChange={e=>set("phone",e.target.value)} onBlur={()=>touch("phone")} placeholder="+1 555 000 0000"/>
-                  <Err msg={touched.phone?errors.phone:""}/>
-                </div>
-
-                {/* Country + State */}
-                <div className="flex gap-2">
-                  <div className="flex-1">
-                    <label className={labelStyle} style={labelColor}>Country *</label>
-                    <CountryPicker
-                      value={form.country}
-                      onChange={(name,code)=>{ setCountry(name,code); setTouched(p=>({...p,country:true})); }}
-                      onBlur={()=>touch("country")}
-                      hasError={!!(touched.country&&errors.country)}
-                    />
-                    <Err msg={touched.country?errors.country:""}/>
-                  </div>
-                  <div className="flex-1">
-                    <label className={labelStyle} style={labelColor}>State / Province</label>
-                    <StatePicker
-                      countryCode={form.countryCode}
-                      value={form.state}
-                      onChange={(name,code)=>setStateField(name,code)}
-                      onBlur={()=>touch("state")}
-                      hasError={!!(touched.state&&errors.state)}
-                    />
-                    <Err msg={touched.state?errors.state:""}/>
-                  </div>
-                </div>
+                <CountryPhoneFields
+                  withState
+                  value={{ country:form.country, countryCode:form.countryCode, state:form.state, stateCode:form.stateCode, phone:form.phone }}
+                  onChange={(patch)=>{
+                    setForm(p=>({ ...p, ...patch }));
+                    if (patch.country !== undefined) { setTouched(p=>({...p,country:true})); validateField("country", patch.country); }
+                    if (patch.phone !== undefined && touched.phone) validateField("phone", patch.phone);
+                  }}
+                  onCountryBlur={()=>touch("country")}
+                  onPhoneBlur={()=>touch("phone")}
+                  countryError={touched.country?errors.country:""}
+                  phoneError={touched.phone?errors.phone:""}
+                />
 
                 <div>
                   <label className={labelStyle} style={labelColor}>I am applying as *</label>
@@ -608,9 +556,7 @@ export default function Apply() {
                   </button>
               }
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </FormPageShell>
   );
+
 }

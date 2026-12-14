@@ -12,6 +12,7 @@ import { DashboardLayout } from "./components/layout/DashboardLayout";
 import Home         from "./pages/public/Home";
 import ForDentists  from "./pages/public/ForDentists";
 import ForDSOs      from "./pages/public/ForDSOs";
+import ForDSOsApply from "./pages/public/ForDSOsApply";
 import About        from "./pages/public/About";
 import Programs     from "./pages/public/Programs";
 import Destinations from "./pages/public/Destinations";
@@ -62,6 +63,7 @@ export const router = createBrowserRouter([
       { index: true,          Component: Home },
       { path: "for-dentists", Component: ForDentists },
       { path: "for-dsos",     Component: ForDSOs },
+      { path: "for-dsos/apply", Component: ForDSOsApply },
       { path: "provider-apply", Component: ProviderApply },
       { path: "programs",     Component: Programs },
       { path: "about",        Component: About },

@@ -1,4 +1,4 @@
-import { isValidPhoneNumber, parsePhoneNumberFromString } from 'libphonenumber-js';
+import { isValidPhoneNumber, parsePhoneNumberFromString, getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 
 export const nameRegex = /^[\p{L}\p{M}]+(?:[ '’.-]+[\p{L}\p{M}]+)*\.?$/u;
 export const locationRegex   = /^[A-Za-z]+(?:[ '.,-][A-Za-z]+)*$/;
@@ -42,6 +42,26 @@ export function normalizePhone(value: string): string {
     const p = parsePhoneNumberFromString(v) ?? parsePhoneNumberFromString(v, 'EG');
     return p?.number ?? v;
   } catch { return v; }
+}
+
+/** "+20" for an ISO country code ("EG"); "" when unknown. */
+export function dialCodeFor(iso: string): string {
+  if (!iso) return "";
+  try { return `+${getCountryCallingCode(iso.toUpperCase() as CountryCode)}`; } catch { return ""; }
+}
+
+/**
+ * Called when the country changes: removes the previous country's auto dial code
+ * from the phone and puts the new one in front. A number the user typed with a
+ * different "+" code is left untouched.
+ */
+export function swapDialCode(phone: string, oldIso: string, newIso: string): string {
+  const oldCode = dialCodeFor(oldIso);
+  const newCode = dialCodeFor(newIso);
+  let rest = phone.trim();
+  if (oldCode && rest.startsWith(oldCode)) rest = rest.slice(oldCode.length).trimStart();
+  if (rest.startsWith("+")) return rest;
+  return newCode ? `${newCode} ${rest}`.trimEnd() + (rest ? "" : " ") : rest;
 }
 
 export const LIMITS = { name: 60, email: 254, org: 120, short: 200, long: 2000, message: 5000 } as const;
