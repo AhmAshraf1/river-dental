@@ -26,17 +26,7 @@ AS $$
   );
 $$;
 
-CREATE OR REPLACE FUNCTION public.is_clinic()
-RETURNS BOOLEAN
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.users
-    WHERE id = auth.uid() AND role = 'clinic'
-  );
-$$;
+-- is_clinic() removed: clinic role retired Dec 2026 (see server/migrations/0003_retire_clinic_role.sql)
 
 
 -- ═══════════════════════════════════════════════════════════
@@ -302,16 +292,7 @@ CREATE POLICY "case_logs: dentist read own"
   ON public.case_logs FOR SELECT
   USING (user_id = auth.uid());
 
--- Clinic instructor can insert and read case logs
--- (clinic users submit logs for their cohort — no user_id filter,
---  scoped instead by the service key on the backend)
-CREATE POLICY "case_logs: clinic insert"
-  ON public.case_logs FOR INSERT
-  WITH CHECK (public.is_clinic());
-
-CREATE POLICY "case_logs: clinic read"
-  ON public.case_logs FOR SELECT
-  USING (public.is_clinic());
+-- Clinic policies removed: case logs are recorded by admin (service key). See migration 0003.
 
 -- Admins can do everything
 CREATE POLICY "case_logs: admin all"

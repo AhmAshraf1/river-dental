@@ -1,3 +1,5 @@
+> **Superseded (Dec 2026):** the `clinic` role/portal was removed; case logs are recorded by admin. Read role/route tables below with that in mind.
+
 # Phase 6 — Case Logs + Refund System
 
 ## Goal

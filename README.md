@@ -1,6 +1,6 @@
 # RIVER Dental Education Platform
 
-Multi-role dental training marketplace: public site and applications, plus portals for **admin**, **dentist**, **DSO**, **clinic** and **provider**.
+Multi-role dental training marketplace: public site and applications, plus portals for **admin**, **dentist**, **DSO** and **provider**.
 
 ## Stack
 | Layer | Technology |
@@ -16,7 +16,7 @@ Multi-role dental training marketplace: public site and applications, plus porta
 frontend/            React app (Vite). Root directory of the `river-dental` Worker
   src/lib/api.ts       API base URL (VITE_API_URL), single source
   src/hooks/useApi.ts  useApi (GET) and apiCall (POST/PUT/DELETE) with Supabase token
-  src/app/pages/       public/, auth/, dentist/, dso/, clinic/, provider/, admin/
+  src/app/pages/       public/, auth/, dentist/, dso/, provider/, admin/
 server/              Express API. Root directory of the `river-dental-api` Worker
   src/app.ts           Express app (shared by Node and Worker)
   src/index.ts         Node entry (local dev / Railway rollback)
@@ -33,7 +33,6 @@ backend-docs/        Original phase plans, schema and RLS SQL, provider brief
 |---|---|---|
 | dentist | `/dentist` | Program, payment status, concierge, materials, certificate |
 | dso | `/dso` | Cohorts, completions, reports |
-| clinic | `/clinic` | Case-log submission |
 | provider | `/provider` | Requests, proposals, projects, history, earnings |
 | admin | `/admin` | Leads, programs, cases, refunds, commissions, reps, provider applications |
 
@@ -65,7 +64,7 @@ Workers limits to keep in mind (free plan): 10 ms CPU per request, no global-sco
 
 ## Key flows
 - **Dentist**: `/apply` -> admin approves lead -> booking created -> dentist portal.
-- **Case logs and certificates**: clinic submits -> admin confirms -> certificate record created -> admin uploads the PDF (Admin > Case Tracking) -> dentist is emailed and downloads via a 60 s signed URL.
+- **Case logs and certificates**: admin records the instructor-reported case log (Admin > Case Tracking) -> admin confirms -> certificate record created -> admin uploads the PDF (Admin > Case Tracking) -> dentist is emailed and downloads via a 60 s signed URL.
 - **Refunds**: flag when actual cases are below the minimum; 7-day decision and 14-day payout deadlines; commissions go on hold.
 - **Provider onboarding**: `/provider-apply` (10 steps, files go straight to the private `provider-media` bucket) -> admin reviews in Provider Apps -> approve creates the provider account row.
 - **Provider pipeline**: admin routes requests to providers -> provider proposes -> admin approves -> applicant confirms -> project -> earnings.
@@ -76,7 +75,7 @@ All protected routes need `Authorization: Bearer <Supabase access token>`.
 - Auth: `/auth/signup`, `/auth/login`, `/auth/me`, `/auth/register` (admin)
 - Dentist: `/bookings/me`, `/bookings/:id/checklist/:itemId`, `/certificates/booking/:id`, `/certificates/:id/pdf-url`
 - DSO: `/dso/profile`, `/dso/cohorts`
-- Clinic and admin: `/case-logs`, `/refunds`, `/certificates` (list, upload-url, PUT pdf)
+- Admin: `/case-logs` (list, eligible-bookings, record), `/case-logs/:id/confirm|flag`; admin and dentist:, `/refunds`, `/certificates` (list, upload-url, PUT pdf)
 - Provider: `/provider/me|metrics|requests|projects|history|earnings`, `POST /provider/requests/:id/proposals`
 - Admin: `/admin/stats|monthly-stats|leads|programs|reps|commissions|providers|proposals|projects`, `/admin/provider-applications`
 
@@ -85,3 +84,7 @@ CORS is locked to `CLIENT_URL`; input is sanitised; routes use `authenticate` + 
 
 ## Roadmap
 See the project review document. Next: provider earnings and withdraw, password reset, admin booking and material management, removal of remaining mock data, payments, tests and CI.
+
+## Retired roles
+
+The `clinic` role and portal were removed in Dec 2026. Case logs are now recorded by an admin in **Admin > Case Tracking** from the instructor's report. Accounts that still hold the `clinic` role receive `403 ROLE_RETIRED` from the API and are signed out of the app. Optional cleanup SQL (commented, run by hand): `server/migrations/0003_retire_clinic_role.sql`; optional role hardening: `0004_harden_user_roles.sql`.

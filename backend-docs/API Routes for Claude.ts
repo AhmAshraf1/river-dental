@@ -61,11 +61,12 @@
 // POST /materials              → admin uploads (signed Supabase URL)
 
 // ─────────────────────────────────────────
-// CASE LOGS  (ClinicPortal.tsx + AdminCases.tsx)
+// CASE LOGS  (AdminCases.tsx + RecordCaseLogModal.tsx)   — clinic role retired Dec 2026
 // ─────────────────────────────────────────
-// POST /case-logs              → clinic instructor submits
-// GET  /case-logs              → admin: all; clinic: own cohort
-// GET  /case-logs/:id
+// GET  /case-logs/eligible-bookings → admin: bookings with no case log yet
+// POST /case-logs              → admin records the instructor-reported log
+//                                 body: { booking_id, actual_cases, case_types[], reported_by, notes? }
+// GET  /case-logs              → admin only (?status= validated)
 // PUT  /case-logs/:id/confirm  → admin confirms
 // PUT  /case-logs/:id/flag     → admin flags for refund
 

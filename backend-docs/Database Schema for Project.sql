@@ -1,6 +1,7 @@
 -- ─────────────────────────────────────────
 -- ENUMS
 -- ─────────────────────────────────────────
+-- NOTE: 'clinic' was retired in Dec 2026 (enum value kept; Postgres cannot drop enum values) and 'provider' was added later.
 CREATE TYPE user_role AS ENUM ('dentist', 'dso', 'admin', 'clinic');
 CREATE TYPE lead_status AS ENUM ('pending_review', 'approved', 'in_discussion', 'waitlisted', 'declined');
 CREATE TYPE applicant_type AS ENUM ('dentist', 'dso');
