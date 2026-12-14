@@ -41,7 +41,7 @@ export async function apiCall(
   method: "POST" | "PUT" | "DELETE",
   path: string,
   body?: object,
-): Promise<{ ok: boolean; data?: any; error?: string }> {
+): Promise<{ ok: boolean; data?: any; error?: string; details?: Record<string, string[]> }> {
   try {
     const token = await getToken();
     const res   = await fetch(`${API}${path}`, {
@@ -53,8 +53,19 @@ export async function apiCall(
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json();
-    return res.ok ? { ok: true, data } : { ok: false, error: data.error };
+    return res.ok ? { ok: true, data } : { ok: false, error: formatApiError(data), details: data?.details };
   } catch (e: any) {
     return { ok: false, error: e.message };
   }
+}
+
+/** Turns { error, details } from the API into one readable message. */
+export function formatApiError(data: any): string {
+  if (!data) return "Something went wrong.";
+  const d = data.details;
+  if (d && typeof d === "object") {
+    const msgs = Object.values(d).flat().filter(Boolean) as string[];
+    if (msgs.length) return msgs.join(" · ");
+  }
+  return data.error ?? "Something went wrong.";
 }

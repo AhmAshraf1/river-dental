@@ -40,7 +40,6 @@ import AdminProviderApplications from "./pages/admin/AdminProviderApplications";
 import AdminBookings from "./pages/admin/AdminBookings";
 import AdminProviderPipeline from "./pages/admin/AdminProviderPipeline";
 
-import ClinicPortal from "./pages/clinic/ClinicPortal";
 
 import ProviderDashboard from "./pages/provider/ProviderDashboard";
 
@@ -48,7 +47,6 @@ import ProviderDashboard from "./pages/provider/ProviderDashboard";
 function DentistLayout() { return React.createElement(DashboardLayout, { role: "dentist" }); }
 function DSOLayout()     { return React.createElement(DashboardLayout, { role: "dso" });     }
 function AdminLayout()   { return React.createElement(DashboardLayout, { role: "admin" });   }
-function ClinicLayout()  { return React.createElement(DashboardLayout, { role: "clinic" });  }
 function ProviderLayout() { return React.createElement(DashboardLayout, { role: "provider" }); }
 
 // Helper to wrap a layout in ProtectedRoute without JSX
@@ -115,13 +113,6 @@ export const router = createBrowserRouter([
       { path: "reps",        Component: AdminReps },
       { path: "provider-applications", Component: AdminProviderApplications },
       { path: "provider-pipeline", Component: AdminProviderPipeline },
-    ],
-  },
-  {
-    path: "/clinic",
-    element: protect(["clinic"], React.createElement(ClinicLayout)),
-    children: [
-      { index: true, Component: ClinicPortal },
     ],
   },
   {

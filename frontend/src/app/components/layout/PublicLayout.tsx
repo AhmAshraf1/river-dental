@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import { Menu, X, Facebook, Instagram, Youtube } from "lucide-react";
 import ContactFormModal from "../../pages/public/Contact";
 import {TiktokIcon, XLogoIcon} from "./SocialIcons"
+import { ROLE_HOME } from "../../../lib/roles";
 import { useAuth } from "../../../context/AuthContext"
 
 const NAV_LINKS = [
@@ -13,14 +14,6 @@ const NAV_LINKS = [
   // { label: "Suppliers", href: "/suppliers"},
   // { label: "About", href: "/about" },
 ];
-
-const ROLE_HOME: Record<string, string> = {
-  admin:   "/admin",
-  dentist: "/dentist",
-  dso:     "/dso",
-  clinic:  "/clinic",
-  provider: "/provider",
-};
 
 const SOCIAL_LINKS = [
   {

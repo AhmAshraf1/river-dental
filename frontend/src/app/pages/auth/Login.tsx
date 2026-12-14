@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, Link } from "react-router";
 import { Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import { isRequired, isValidEmail } from "../../../lib/validation";
+import { ROLE_HOME } from "../../../lib/roles";
 
 export default function Login() {
   const navigate       = useNavigate();
@@ -19,15 +20,16 @@ export default function Login() {
   const [fieldErrors,  setFieldErrors]  = useState<{ email?: string; password?: string }>({});
   const [fieldTouched, setFieldTouched] = useState<{ email?: boolean; password?: boolean }>({});
 
+  const forgotHref = isValidEmail(email)
+    ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
+    : "/forgot-password";
+
   const justRegistered = searchParams.get("registered") === "true";
   const justReset      = searchParams.get("reset") === "true";
 
   useEffect(() => {
     if (user) {
-      const roleHome: Record<string, string> = {
-        admin:"/admin", dentist:"/dentist", dso:"/dso", clinic:"/clinic", provider:"/provider",
-      };
-      navigate(roleHome[user.role] ?? "/", { replace: true });
+      navigate(ROLE_HOME[user.role] ?? "/", { replace: true });
     }
   }, [user, navigate]);
 
@@ -135,21 +137,29 @@ export default function Login() {
 
             {/* Server / auth error */}
             {error && (
-              <div className="px-4 py-3 rounded-xl text-sm mb-5"
+              <div role="alert" className="px-4 py-3 rounded-xl text-sm mb-5"
                 style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>
                 {error}
+                {error === "Invalid email or password" && (
+                  <> {" "}<Link to={forgotHref} style={{ color:"#B91C1C",fontWeight:700,textDecoration:"underline" }}>Forgot your password? Reset it</Link></>
+                )}
               </div>
             )}
 
             <form onSubmit={handleLogin} noValidate>
               {/* Email */}
               <div className="mb-4">
-                <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wide"
+                <label htmlFor="login-email" className="block text-xs font-semibold mb-1.5 uppercase tracking-wide"
                   style={{ color:"#6B7280" }}>
                   Email Address
                 </label>
                 <input
+                  id="login-email"
                   type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  aria-invalid={!!(fieldTouched.email && fieldErrors.email)}
+                  aria-describedby={fieldTouched.email && fieldErrors.email ? "login-email-err" : undefined}
                   className={inputBase}
                   style={inputSty("email")}
                   value={email}
@@ -158,18 +168,29 @@ export default function Login() {
                   placeholder="you@example.com"
                 />
                 {fieldTouched.email && fieldErrors.email && (
-                  <p className="text-xs mt-1" style={{ color:"#DC2626" }}>{fieldErrors.email}</p>
+                  <p id="login-email-err" role="alert" className="text-xs mt-1" style={{ color:"#DC2626" }}>{fieldErrors.email}</p>
                 )}
               </div>
 
               {/* Password */}
               <div className="mb-6">
-                <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wide"
-                  style={{ color:"#6B7280" }}>
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="login-password" className="block text-xs font-semibold uppercase tracking-wide"
+                    style={{ color:"#6B7280" }}>
+                    Password
+                  </label>
+                  <Link to={forgotHref} className="text-xs hover:underline"
+                    style={{ color:"#1A3A6B",fontWeight:600 }}>
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className="relative">
                   <input
+                    id="login-password"
+                    autoComplete="current-password"
+                    maxLength={72}
+                    aria-invalid={!!(fieldTouched.password && fieldErrors.password)}
+                    aria-describedby={fieldTouched.password && fieldErrors.password ? "login-password-err" : undefined}
                     type={showPw ? "text" : "password"}
                     className={inputBase}
                     style={{ ...inputSty("password"), paddingRight:"44px" }}
@@ -179,13 +200,14 @@ export default function Login() {
                     placeholder="••••••••"
                   />
                   <button type="button" onClick={() => setShowPw(p => !p)}
+                    aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw}
                     className="absolute right-3 top-1/2 -translate-y-1/2"
                     style={{ color:"#9CA3AF",background:"none",border:"none",cursor:"pointer" }}>
                     {showPw ? <EyeOff size={16}/> : <Eye size={16}/>}
                   </button>
                 </div>
                 {fieldTouched.password && fieldErrors.password && (
-                  <p className="text-xs mt-1" style={{ color:"#DC2626" }}>{fieldErrors.password}</p>
+                  <p id="login-password-err" role="alert" className="text-xs mt-1" style={{ color:"#DC2626" }}>{fieldErrors.password}</p>
                 )}
               </div>
 
@@ -196,10 +218,6 @@ export default function Login() {
                 {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
-
-            <p className="text-center text-sm mt-4">
-              <Link to="/forgot-password" style={{ color:"#1A3A6B",fontWeight:600 }}>Forgot your password?</Link>
-            </p>
 
             <p className="text-center text-sm mt-5" style={{ color:"#6B7280" }}>
               Don't have an account?{" "}

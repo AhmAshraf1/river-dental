@@ -3,6 +3,7 @@ import { CheckCircle2, AlertTriangle, Eye, HelpCircle } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
 import { API } from "../../../lib/api";
+import RecordCaseLogModal from "./RecordCaseLogModal";
 
 
 // Added awaiting_submission
@@ -19,6 +20,8 @@ export default function AdminCases() {
   const { data: cases, loading, refetch } = useApi<any[]>("/case-logs");
   const { data: certs, refetch: refetchCerts } = useApi<any[]>("/certificates");
   const [certMsg, setCertMsg] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const selectedCase = (cases ?? []).find((c) => c.id === selected);
   const selectedCert = (certs ?? []).find((c) => c.case_log_id === selected);
 
@@ -63,15 +66,19 @@ export default function AdminCases() {
 
   const confirm = async (id: string) => {
     setProcessing(id);
+    setActionError(null);
     const res = await apiCall("PUT", `/case-logs/${id}/confirm`);
-    if (res.ok) { refetch(); setSelected(null); }
+    if (res.ok) { refetch(); refetchCerts(); setSelected(null); }
+    else setActionError(res.error ?? "Could not confirm this case log.");
     setProcessing(null);
   };
 
   const flag = async (id: string) => {
     setProcessing(id);
+    setActionError(null);
     const res = await apiCall("PUT", `/case-logs/${id}/flag`);
     if (res.ok) { refetch(); setSelected(null); }
+    else setActionError(res.error ?? "Could not flag this case log.");
     setProcessing(null);
   };
 
@@ -84,10 +91,18 @@ export default function AdminCases() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="mb-6">
-        <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Case Tracking</h2>
-        <p className="text-sm" style={{ color: "#9CA3AF" }}>Review instructor-submitted case logs and confirm or flag for refund review.</p>
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Case Tracking</h2>
+          <p className="text-sm" style={{ color: "#9CA3AF" }}>Record instructor-reported case logs, then confirm or flag for refund review.</p>
+        </div>
+        <button type="button" onClick={() => setRecording(true)}
+          className="px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap" style={{ background:"#C9A84C",color:"#0C1B33" }}>
+          + Record case log
+        </button>
       </div>
+      {actionError && <div role="alert" className="px-4 py-3 rounded-xl text-sm mb-5" style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>{actionError}</div>}
+      {recording && <RecordCaseLogModal onClose={() => setRecording(false)} onSaved={() => { setRecording(false); refetch(); }} />}
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">

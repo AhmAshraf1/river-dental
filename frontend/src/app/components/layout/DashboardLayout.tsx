@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.tsx";
 
-type Role = "dentist" | "dso" | "admin" | "clinic" | "provider";
+type Role = "dentist" | "dso" | "admin" | "provider";
 
 interface NavItem {
   label: string;
@@ -44,9 +44,6 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Provider Apps",href: "/admin/provider-applications", icon: Briefcase },
     { label: "Provider Pipeline", href: "/admin/provider-pipeline", icon: Briefcase },
   ],
-  clinic: [
-    { label: "Case Submission", href: "/clinic", icon: ClipboardList },
-  ],
   provider: [
     { label: "Overview",         href: "/provider",             icon: LayoutDashboard },
     { label: "New Requests",     href: "/provider/requests",    icon: Inbox },
@@ -61,7 +58,6 @@ const ROLE_LABELS: Record<Role, string> = {
   dentist: "Dentist Portal",
   dso:     "DSO Portal",
   admin:   "HQ Admin",
-  clinic:  "Clinic Portal",
   provider: "Provider Portal",
 };
 
@@ -69,7 +65,6 @@ const ROLE_COLORS: Record<Role, string> = {
   dentist: "#1A3A6B",
   dso:     "#0F766E",
   admin:   "#6D28D9",
-  clinic:  "#16A34A",
   provider: "#B45309"
 };
 

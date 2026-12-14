@@ -1,5 +1,6 @@
 import { Navigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
+import { ROLE_HOME } from "../lib/roles";
 
 interface Props {
   children: React.ReactNode;
@@ -25,14 +26,7 @@ export function ProtectedRoute({ children, allowedRoles }: Props) {
 
   // Wrong role — send to their correct portal
   if (!allowedRoles.includes(user.role)) {
-    const roleHome: Record<string, string> = {
-      admin:   "/admin",
-      dentist: "/dentist",
-      dso:     "/dso",
-      clinic:  "/clinic",
-      provider: "/provider"
-    };
-    return <Navigate to={roleHome[user.role] ?? "/login"} replace />;
+    return <Navigate to={ROLE_HOME[user.role] ?? "/login"} replace />;
   }
 
   return <>{children}</>;

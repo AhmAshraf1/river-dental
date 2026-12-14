@@ -3,8 +3,9 @@ import { useNavigate, Link } from "react-router";
 import { Eye, EyeOff, Shield, UserCheck, Building2 } from "lucide-react";
 import {
   isRequired, isStrongPassword, isValidEmail, isValidName,
-  isValidPhone,
+  isValidPhone, normalizePhone,
 } from "../../../lib/validation";
+import { formatApiError } from "../../../hooks/useApi";
 import { API } from "../../../lib/api";
 
 
@@ -68,11 +69,13 @@ function PasswordStrengthBar({ password }: { password: string }) {
 
 // ── single-field validator ──────────────────────────────────────────────────
 function validateOne(field: keyof SignUpForm, value: string, form: SignUpForm): string {
-  const v = value.trim();
+  // Passwords are never trimmed; everything else is
+  const v = (field === "password" || field === "confirmPassword") ? value : value.trim();
   switch (field) {
     case "firstName":
       if (!v)                    return "First name is required.";
       if (!isValidName(v))       return "Letters only — no numbers or special characters.";
+      if (v.length > 60)         return "Too long (max 60 characters).";
       break;
     case "lastName":
       if (!v)                    return "Last name is required.";
@@ -81,6 +84,7 @@ function validateOne(field: keyof SignUpForm, value: string, form: SignUpForm): 
     case "username":
       if (!v)                    return "Username is required.";
       if (v.length < 3)          return "Username must be at least 3 characters.";
+      if (v.length > 30)         return "Username must be at most 30 characters.";
       if (!/^[a-zA-Z0-9_]+$/.test(v)) return "Letters, numbers and underscores only.";
       break;
     case "email":
@@ -99,11 +103,13 @@ function validateOne(field: keyof SignUpForm, value: string, form: SignUpForm): 
       break;
     case "password":
       if (!v)                    return "Password is required.";
+      if (v !== v.trim())        return "Password cannot start or end with a space.";
+      if (v.length > 72)         return "Password must be at most 72 characters.";
       if (!isStrongPassword(v))  return "Use 8+ chars with uppercase, lowercase, number and symbol.";
       break;
     case "confirmPassword":
       if (!v)                    return "Please confirm your password.";
-      if (v !== form.password.trim()) return "Passwords do not match.";
+      if (v !== form.password) return "Passwords do not match.";
       break;
   }
   return "";
@@ -119,6 +125,7 @@ export default function SignUp() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading,     setLoading]     = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [serverErrorCode, setServerErrorCode] = useState<number | null>(null);
 
   const set = (field: keyof SignUpForm, val: string) => {
     const updated = { ...form, [field]: val };
@@ -126,6 +133,14 @@ export default function SignUp() {
     if (touched[field]) setErrors(p => ({ ...p, [field]: validateOne(field, val, updated) }));
     if (field === "password" && touched.confirmPassword)
       setErrors(p => ({ ...p, confirmPassword: validateOne("confirmPassword", updated.confirmPassword, updated) }));
+  };
+
+  // For button-style choices: set value, mark touched and validate with the NEW value
+  const choose = (field: keyof SignUpForm, val: string) => {
+    const updated = { ...form, [field]: val };
+    setForm(updated);
+    setTouched(p => ({ ...p, [field]: true }));
+    setErrors(p => ({ ...p, [field]: validateOne(field, val, updated) }));
   };
 
   const touch = (field: keyof SignUpForm) => {
@@ -155,19 +170,24 @@ export default function SignUp() {
     if (!validate()) return;
     setLoading(true);
     setServerError(null);
+    setServerErrorCode(null);
     try {
       const res = await fetch(`${API}/auth/signup`, {
         method:"POST",
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
           firstName:form.firstName, lastName:form.lastName,
-          username:form.username,   email:form.email,
-          phone:form.phone,         country:form.country,
+          username:form.username,   email:form.email.trim().toLowerCase(),
+          phone:normalizePhone(form.phone), country:form.country,
           role:form.role,           password:form.password,
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setServerError(data.error ?? "Something went wrong. Please try again."); return; }
+      if (!res.ok) {
+        setServerErrorCode(res.status);
+        setServerError(formatApiError(data));
+        return;
+      }
       navigate("/login?registered=true");
     } catch {
       setServerError("Network error. Please check your connection and try again.");
@@ -209,12 +229,12 @@ export default function SignUp() {
               {/* Role */}
               <div className="mb-5">
                 <label className={labelCls} style={labelSty}>Account Type *</label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account type">
                   {([
                     { val:"dentist",label:"I'm a Dentist", Icon:UserCheck, desc:"Individual practitioner" },
                     { val:"dso",    label:"I'm a DSO",     Icon:Building2, desc:"Organisation / group"   },
                   ] as const).map(({ val,label,Icon,desc }) => (
-                    <button key={val} type="button" onClick={() => { set("role",val); touch("role"); }}
+                    <button key={val} type="button" onClick={() => choose("role",val)} role="radio" aria-checked={form.role===val}
                       className="flex flex-col items-center gap-1.5 p-4 rounded-xl border text-center transition-all"
                       style={{ borderColor:form.role===val?"#1A3A6B":(touched.role&&errors.role?"#EF4444":"#E8EAED"), background:form.role===val?"#EEF2FF":"white", color:form.role===val?"#1A3A6B":"#6B7280" }}>
                       <Icon size={22} strokeWidth={form.role===val?2.5:1.8}/>
@@ -231,13 +251,13 @@ export default function SignUp() {
                 <div>
                   <label className={labelCls} style={labelSty}>First Name *</label>
                   <input className={inputBase} style={inputSty("firstName")}
-                    value={form.firstName} onChange={e=>set("firstName",e.target.value)} onBlur={()=>touch("firstName")} placeholder="John"/>
+                    autoComplete="given-name" maxLength={60} value={form.firstName} onChange={e=>set("firstName",e.target.value)} onBlur={()=>touch("firstName")} placeholder="John"/>
                   <Err field="firstName"/>
                 </div>
                 <div>
                   <label className={labelCls} style={labelSty}>Last Name *</label>
                   <input className={inputBase} style={inputSty("lastName")}
-                    value={form.lastName} onChange={e=>set("lastName",e.target.value)} onBlur={()=>touch("lastName")} placeholder="Smith"/>
+                    autoComplete="family-name" maxLength={60} value={form.lastName} onChange={e=>set("lastName",e.target.value)} onBlur={()=>touch("lastName")} placeholder="Smith"/>
                   <Err field="lastName"/>
                 </div>
               </div>
@@ -246,7 +266,7 @@ export default function SignUp() {
               <div className="mb-4">
                 <label className={labelCls} style={labelSty}>Username *</label>
                 <input className={inputBase} style={inputSty("username")}
-                  value={form.username} onChange={e=>set("username",e.target.value)} onBlur={()=>touch("username")} placeholder="dr_johnsmith"/>
+                  autoComplete="username" maxLength={30} value={form.username} onChange={e=>set("username",e.target.value)} onBlur={()=>touch("username")} placeholder="dr_johnsmith"/>
                 {touched.username && errors.username
                   ? <p style={{ fontSize:11,color:"#EF4444",marginTop:4 }}>{errors.username}</p>
                   : <p style={{ fontSize:11,color:"#9CA3AF",marginTop:4 }}>Letters, numbers and underscores only.</p>}
@@ -256,7 +276,7 @@ export default function SignUp() {
               <div className="mb-4">
                 <label className={labelCls} style={labelSty}>Email Address *</label>
                 <input type="email" className={inputBase} style={inputSty("email")}
-                  value={form.email} onChange={e=>set("email",e.target.value)} onBlur={()=>touch("email")} placeholder="you@example.com"/>
+                  autoComplete="email" maxLength={254} value={form.email} onChange={e=>set("email",e.target.value)} onBlur={()=>touch("email")} placeholder="you@example.com"/>
                 <Err field="email"/>
               </div>
 
@@ -265,7 +285,7 @@ export default function SignUp() {
                 <div>
                   <label className={labelCls} style={labelSty}>Phone *</label>
                   <input className={inputBase} style={inputSty("phone")}
-                    value={form.phone} onChange={e=>set("phone",e.target.value)} onBlur={()=>touch("phone")} placeholder="+1 555 000 0000"/>
+                    type="tel" inputMode="tel" autoComplete="tel" maxLength={25} value={form.phone} onChange={e=>set("phone",e.target.value)} onBlur={()=>touch("phone")} placeholder="+1 555 000 0000"/>
                   <Err field="phone"/>
                 </div>
                 <div>
@@ -283,7 +303,7 @@ export default function SignUp() {
               <div className="mb-4">
                 <label className={labelCls} style={labelSty}>Password *</label>
                 <div className="relative">
-                  <input type={showPw?"text":"password"} className={inputBase}
+                  <input type={showPw?"text":"password"} autoComplete="new-password" maxLength={72} className={inputBase}
                     style={{ ...inputSty("password"),paddingRight:44 }}
                     value={form.password} onChange={e=>set("password",e.target.value)} onBlur={()=>touch("password")} placeholder="Min. 8 characters"/>
                   <button type="button" onClick={()=>setShowPw(p=>!p)}
@@ -303,7 +323,7 @@ export default function SignUp() {
               <div className="mb-6">
                 <label className={labelCls} style={labelSty}>Confirm Password *</label>
                 <div className="relative">
-                  <input type={showConfirm?"text":"password"} className={inputBase}
+                  <input type={showConfirm?"text":"password"} autoComplete="new-password" maxLength={72} className={inputBase}
                     style={{ ...inputSty("confirmPassword"),paddingRight:44 }}
                     value={form.confirmPassword} onChange={e=>set("confirmPassword",e.target.value)} onBlur={()=>touch("confirmPassword")} placeholder="Re-enter your password"/>
                   <button type="button" onClick={()=>setShowConfirm(p=>!p)}
@@ -320,9 +340,16 @@ export default function SignUp() {
               </div>
 
               {serverError && (
-                <div className="px-4 py-3 rounded-xl text-sm mb-5"
+                <div role="alert" className="px-4 py-3 rounded-xl text-sm mb-5"
                   style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>
                   {serverError}
+                  {serverErrorCode === 409 && /email already exists/i.test(serverError) && (
+                    <span className="block mt-1">
+                      <Link to="/login" style={{ color:"#B91C1C",fontWeight:700,textDecoration:"underline" }}>Sign in</Link>
+                      {" or "}
+                      <Link to={`/forgot-password?email=${encodeURIComponent(form.email.trim())}`} style={{ color:"#B91C1C",fontWeight:700,textDecoration:"underline" }}>reset your password</Link>.
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -339,6 +366,9 @@ export default function SignUp() {
             <p className="text-center text-sm mt-5" style={{ color:"#6B7280" }}>
               Already have an account?{" "}
               <Link to="/login" style={{ color:"#1A3A6B",fontWeight:700 }}>Sign In</Link>
+              {" · "}
+              <Link to={form.email ? `/forgot-password?email=${encodeURIComponent(form.email.trim())}` : "/forgot-password"}
+                style={{ color:"#1A3A6B",fontWeight:600 }}>Forgot your password?</Link>
             </p>
           </div>
         </div>
