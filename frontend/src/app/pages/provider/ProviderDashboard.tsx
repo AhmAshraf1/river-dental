@@ -81,7 +81,8 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
   const [error, setError]               = useState<string | null>(null);
 
   const handleSubmit = async () => {
-    if (!pricing || Number(pricing) <= 0) { setError("Enter a valid price."); return; }
+    if (submitting) return;
+    if (!pricing || !(Number(pricing) > 0) || Number(pricing) > 1_000_000) { setError("Enter a valid price (up to 1,000,000)."); return; }
     if (!proposedDates.trim())            { setError("Proposed dates are required."); return; }
     if (!terms.trim())                    { setError("Terms are required."); return; }
 
@@ -89,9 +90,9 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
     setError(null);
     const res = await apiCall("POST", `/provider/requests/${request.id}/proposals`, {
       pricing: Number(pricing),
-      proposed_dates: proposedDates,
-      terms,
-      notes: notes || undefined,
+      proposed_dates: proposedDates.trim(),
+      terms: terms.trim(),
+      notes: notes.trim() || undefined,
     });
     setSubmitting(false);
 
@@ -105,8 +106,8 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4"
       style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      onClick={(e) => { if (e.target === e.currentTarget && !(pricing || proposedDates || terms || notes) ) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Submit proposal" className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div style={{ height: 4, background: "linear-gradient(90deg, #B45309, #C9A84C)" }} />
         <div className="px-7 py-6">
           <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: "#B45309" }}>Submit Proposal</p>
@@ -116,28 +117,28 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Pricing (USD) *</label>
-              <input type="number" min={0} className={inputClass} style={inputStyle}
+              <input type="number" inputMode="decimal" step="0.01" min={1} max={1000000} className={inputClass} style={inputStyle}
                 value={pricing} onChange={(e) => setPricing(e.target.value)} placeholder="e.g. 4200" />
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Proposed Dates *</label>
-              <input className={inputClass} style={inputStyle}
+              <input maxLength={200} className={inputClass} style={inputStyle}
                 value={proposedDates} onChange={(e) => setProposedDates(e.target.value)} placeholder="e.g. March 10–14, 2026" />
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Terms *</label>
-              <textarea className={inputClass} style={{ ...inputStyle, resize: "none" }} rows={3}
+              <textarea maxLength={2000} className={inputClass} style={{ ...inputStyle, resize: "none" }} rows={3}
                 value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="Deposit, cancellation terms, what's included..." />
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Additional Notes</label>
-              <textarea className={inputClass} style={{ ...inputStyle, resize: "none" }} rows={2}
+              <textarea maxLength={2000} className={inputClass} style={{ ...inputStyle, resize: "none" }} rows={2}
                 value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes for admin review..." />
             </div>
           </div>
 
           {error && (
-            <div className="mt-4 p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
+            <div role="alert" className="mt-4 p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
               {error}
             </div>
           )}

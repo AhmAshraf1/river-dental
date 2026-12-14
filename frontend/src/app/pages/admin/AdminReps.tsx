@@ -36,11 +36,14 @@ export default function AdminReps() {
       setCreateErr("Name and email are required.");
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newRep.email.trim())) { setCreateErr("Enter a valid email address."); return; }
+    const pct = Number(newRep.commission);
+    if (newRep.commission.trim() === "" || isNaN(pct) || pct < 0 || pct > 100) { setCreateErr("Commission must be a number from 0 to 100."); return; }
     setCreating(true);
     setCreateErr(null);
     const res = await apiCall2("POST", "/admin/reps", {
       name:           newRep.name.trim(),
-      email:          newRep.email.trim(),
+      email:          newRep.email.trim().toLowerCase(),
       commissionRate: Number(newRep.commission) / 100,
     });
     setCreating(false);

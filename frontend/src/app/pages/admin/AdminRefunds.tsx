@@ -6,10 +6,15 @@ export default function AdminRefunds() {
   const [processing, setProcessing] = useState<string | null>(null);
   const { data: refunds, loading, refetch } = useApi<any[]>("/refunds");
 
+  const [decideError, setDecideError] = useState<string | null>(null);
+
   const decide = async (id: string, decision: "full" | "partial" | "none", refundAmount?: number) => {
+    const what = decision === "full" ? `a FULL refund of ${refundAmount ?? ""}` : decision === "partial" ? `a PARTIAL refund of ${refundAmount ?? ""}` : "NO refund";
+    if (!window.confirm(`Confirm: issue ${what}? This decision is recorded and the dentist is notified.`)) return;
+    setDecideError(null);
     setProcessing(id);
     const res = await apiCall("PUT", `/refunds/${id}/decide`, { decision, refund_amount: refundAmount });
-    if (res.ok) refetch();
+    if (res.ok) refetch(); else setDecideError(res.error ?? "Could not record the decision.");
     setProcessing(null);
   };
 
@@ -27,6 +32,8 @@ export default function AdminRefunds() {
         <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Refund Trigger System</h2>
         <p className="text-sm" style={{ color: "#9CA3AF" }}>Manage refund decisions when case minimums are not met.</p>
       </div>
+
+      {decideError && <div role="alert" className="px-4 py-3 rounded-xl mb-5 text-sm" style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>{decideError}</div>}
 
       {overdue.length > 0 && (
         <div className="flex items-start gap-3 p-4 rounded-xl mb-5 text-sm" style={{ background: "#FEF2F2", border: "1px solid #FECACA", color: "#B42318" }}>

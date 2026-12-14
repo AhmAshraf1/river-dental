@@ -57,12 +57,19 @@ export default function AdminBookings() {
   const txt = (v: any) => (v === "" ? null : v);
 
   const save = async () => {
-    if (!selected) return;
-    setBusy(true); setMsg(null);
+    if (!selected || busy) return;
+    setMsg(null);
+    const isInt = (v: any) => /^\d+$/.test(String(v).trim());
+    if (!isInt(form.minimum_cases) || !isInt(form.expected_cases)) { setMsg("Minimum and expected cases must be whole numbers (0 or more)."); return; }
+    const total = num(form.total_price), dep = num(form.deposit_amount);
+    if ((total !== null && (isNaN(total) || total < 0)) || (dep !== null && (isNaN(dep) || dep < 0))) { setMsg("Prices must be 0 or more."); return; }
+    if (total !== null && dep !== null && dep > total) { setMsg("Deposit cannot exceed the total price."); return; }
+    if (form.check_in && form.check_out && form.check_out < form.check_in) { setMsg("Check-out must be on or after check-in."); return; }
+    setBusy(true);
     const body = {
       status: form.status, payment_status: form.payment_status, dates: form.dates,
       clinic: txt(form.clinic), instructor: txt(form.instructor),
-      minimum_cases: Number(form.minimum_cases) || 0, expected_cases: Number(form.expected_cases) || 0,
+      minimum_cases: Number(form.minimum_cases), expected_cases: Number(form.expected_cases),
       total_price: num(form.total_price), deposit_amount: num(form.deposit_amount),
       accommodation: txt(form.accommodation), check_in: txt(form.check_in), check_out: txt(form.check_out),
       transfer_info: txt(form.transfer_info), whatsapp_line: txt(form.whatsapp_line),
@@ -198,20 +205,20 @@ export default function AdminBookings() {
                     </select>
                   </Field>
                 </div>
-                <Field label="Dates"><input className={input} style={bd} value={form.dates} onChange={(e) => set("dates", e.target.value)} /></Field>
+                <Field label="Dates"><input maxLength={200} className={input} style={bd} value={form.dates} onChange={(e) => set("dates", e.target.value)} /></Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Clinic"><input className={input} style={bd} value={form.clinic} onChange={(e) => set("clinic", e.target.value)} /></Field>
                   <Field label="Instructor"><input className={input} style={bd} value={form.instructor} onChange={(e) => set("instructor", e.target.value)} /></Field>
-                  <Field label="Minimum cases"><input type="number" min={0} className={input} style={bd} value={form.minimum_cases} onChange={(e) => set("minimum_cases", e.target.value)} /></Field>
-                  <Field label="Expected cases"><input type="number" min={0} className={input} style={bd} value={form.expected_cases} onChange={(e) => set("expected_cases", e.target.value)} /></Field>
+                  <Field label="Minimum cases"><input type="number" inputMode="numeric" step={1} min={0} max={500} className={input} style={bd} value={form.minimum_cases} onChange={(e) => set("minimum_cases", e.target.value)} /></Field>
+                  <Field label="Expected cases"><input type="number" inputMode="numeric" step={1} min={0} max={500} className={input} style={bd} value={form.expected_cases} onChange={(e) => set("expected_cases", e.target.value)} /></Field>
                   <Field label="Total price"><input type="number" min={0} className={input} style={bd} value={form.total_price} onChange={(e) => set("total_price", e.target.value)} /></Field>
                   <Field label="Deposit"><input type="number" min={0} className={input} style={bd} value={form.deposit_amount} onChange={(e) => set("deposit_amount", e.target.value)} /></Field>
                   <Field label="Check-in"><input type="date" className={input} style={bd} value={form.check_in} onChange={(e) => set("check_in", e.target.value)} /></Field>
-                  <Field label="Check-out"><input type="date" className={input} style={bd} value={form.check_out} onChange={(e) => set("check_out", e.target.value)} /></Field>
+                  <Field label="Check-out"><input type="date" min={form.check_in || undefined} className={input} style={bd} value={form.check_out} onChange={(e) => set("check_out", e.target.value)} /></Field>
                 </div>
-                <Field label="Accommodation"><input className={input} style={bd} value={form.accommodation} onChange={(e) => set("accommodation", e.target.value)} /></Field>
-                <Field label="Transfer info"><input className={input} style={bd} value={form.transfer_info} onChange={(e) => set("transfer_info", e.target.value)} /></Field>
-                <Field label="WhatsApp line"><input className={input} style={bd} value={form.whatsapp_line} onChange={(e) => set("whatsapp_line", e.target.value)} /></Field>
+                <Field label="Accommodation"><input maxLength={500} className={input} style={bd} value={form.accommodation} onChange={(e) => set("accommodation", e.target.value)} /></Field>
+                <Field label="Transfer info"><input maxLength={500} className={input} style={bd} value={form.transfer_info} onChange={(e) => set("transfer_info", e.target.value)} /></Field>
+                <Field label="WhatsApp line"><input maxLength={50} className={input} style={bd} value={form.whatsapp_line} onChange={(e) => set("whatsapp_line", e.target.value)} /></Field>
                 <button onClick={save} disabled={busy} className="w-full py-2.5 rounded-lg text-xs font-semibold mb-5"
                   style={{ background: "#0C1B33", color: "white", opacity: busy ? 0.6 : 1 }}>{busy ? "Working…" : "Save changes"}</button>
 

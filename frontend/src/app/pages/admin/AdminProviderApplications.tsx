@@ -57,9 +57,15 @@ export default function AdminProviderApplications() {
   };
 
   const updateStatus = async (id: string, status: string) => {
-    setUpdating(id);
     setError(null);
-    const res = await apiCall("PUT", `/admin/provider-applications/${id}/status`, { status, admin_notes: notes || undefined });
+    if (status === "declined") {
+      if (!notes.trim()) { setError("Add a note explaining the decision — it is emailed to the applicant."); return; }
+      if (!window.confirm("Decline this application? The applicant will be emailed right away.")) return;
+    }
+    if (status === "approved" && !window.confirm("Approve this application and create the provider record?")) return;
+    setUpdating(id);
+    // "" clears the stored note; the server keeps the old one only when the field is omitted
+    const res = await apiCall("PUT", `/admin/provider-applications/${id}/status`, { status, admin_notes: notes.trim() });
     if (res.ok) refetch(); else setError(res.error ?? "Update failed");
     setUpdating(null);
   };
@@ -183,12 +189,12 @@ export default function AdminProviderApplications() {
 
             <div className="mt-4">
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Admin note (emailed on decline)</label>
-              <textarea className="w-full px-3 py-2 text-xs rounded-lg border outline-none" rows={2}
+              <textarea maxLength={2000} className="w-full px-3 py-2 text-xs rounded-lg border outline-none" rows={2}
                 style={{ borderColor: "#E8EAED", color: "#0C1B33", resize: "none" }}
                 value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>
 
-            {error && <p className="text-xs mt-2" style={{ color: "#DC2626" }}>{error}</p>}
+            {error && <p role="alert" className="text-xs mt-2" style={{ color: "#DC2626" }}>{error}</p>}
 
             <div className="mt-3 flex flex-col gap-2">
               <button disabled={updating === selectedApp.id || selectedApp.status === "approved"}

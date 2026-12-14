@@ -23,15 +23,23 @@ export default function AdminPrograms() {
     setFormError(null);
     const price = Number(form.price);
     const caseMinimum = Number(form.caseMinimum);
+    if (saving) return;
     if (!form.title.trim() || !form.destinationId || !form.duration.trim() || !(price > 0) || !(caseMinimum > 0)) {
       setFormError("Title, destination, duration, price and minimum cases are required.");
       return;
     }
+    if (!Number.isInteger(caseMinimum)) { setFormError("Minimum cases must be a whole number."); return; }
+    if (caseMinimum > 500) { setFormError("Minimum cases cannot exceed 500."); return; }
+    if (price > 1_000_000) { setFormError("Price cannot exceed 1,000,000."); return; }
     const body = {
       title: form.title.trim(), destination_id: form.destinationId, duration: form.duration.trim(),
-      price, case_minimum: Math.round(caseMinimum),
-      subtitle: form.subtitle || undefined, instructor: form.instructor || undefined,
-      level: form.level || undefined, next_date: form.dates || undefined, description: form.description || undefined,
+      price, case_minimum: caseMinimum,
+      // null clears the field when editing; omitted on create
+      subtitle: form.subtitle.trim() || (editMode ? null : undefined),
+      instructor: form.instructor.trim() || (editMode ? null : undefined),
+      level: form.level || (editMode ? null : undefined),
+      next_date: form.dates.trim() || (editMode ? null : undefined),
+      description: form.description.trim() || (editMode ? null : undefined),
     };
     setSaving(true);
     const res = editMode && form.id
@@ -88,7 +96,7 @@ export default function AdminPrograms() {
               <input className={inputCls} style={inputSty} value={form.subtitle} onChange={(e) => set("subtitle", e.target.value)} placeholder="e.g. All-on-4 / All-on-6 Mastery" />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Destination</label>
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Destination *</label>
               <select className={`${inputCls} appearance-none`} style={inputSty} value={form.destinationId} onChange={(e) => set("destinationId", e.target.value)}>
                 <option value="">Select destination...</option>
                 {(destinations ?? []).map((d: any) => <option key={d.id} value={d.id}>{d.city}, {d.country}</option>)}
@@ -96,15 +104,15 @@ export default function AdminPrograms() {
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Lead Instructor</label>
-              <input className={inputCls} style={inputSty} value={form.instructor} onChange={(e) => set("instructor", e.target.value)} placeholder="e.g. Dr. Ricardo Salinas, DDS" />
+              <input className={inputCls} style={inputSty} maxLength={120} value={form.instructor} onChange={(e) => set("instructor", e.target.value)} placeholder="e.g. Dr. Ricardo Salinas, DDS" />
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Program Dates</label>
-              <input className={inputCls} style={inputSty} value={form.dates} onChange={(e) => set("dates", e.target.value)} placeholder="e.g. March 10–14, 2026" />
+              <input className={inputCls} style={inputSty} maxLength={60} value={form.dates} onChange={(e) => set("dates", e.target.value)} placeholder="e.g. March 10–14, 2026" />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Duration</label>
-              <input className={inputCls} style={inputSty} value={form.duration} onChange={(e) => set("duration", e.target.value)} placeholder="e.g. 5 Days" />
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Duration *</label>
+              <input className={inputCls} style={inputSty} maxLength={60} value={form.duration} onChange={(e) => set("duration", e.target.value)} placeholder="e.g. 5 Days" />
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Experience Level</label>
@@ -116,22 +124,22 @@ export default function AdminPrograms() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Price (USD)</label>
-              <input type="number" className={inputCls} style={inputSty} value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="e.g. 5800" />
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Price (USD) *</label>
+              <input type="number" inputMode="decimal" min={1} max={1000000} className={inputCls} style={inputSty} value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="e.g. 5800" />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Minimum Case Guarantee</label>
-              <input type="number" className={inputCls} style={inputSty} value={form.caseMinimum} onChange={(e) => set("caseMinimum", e.target.value)} placeholder="e.g. 4" />
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Minimum Case Guarantee *</label>
+              <input type="number" inputMode="numeric" step={1} min={1} max={500} className={inputCls} style={inputSty} value={form.caseMinimum} onChange={(e) => set("caseMinimum", e.target.value)} placeholder="e.g. 4" />
             </div>
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Description</label>
-              <textarea className={inputCls} style={{ ...inputSty, resize: "none" }} rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Program overview..." />
+              <textarea maxLength={2000} className={inputCls} style={{ ...inputSty, resize: "none" }} rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Program overview..." />
             </div>
           </div>
-          {formError && <p className="text-xs mt-3" style={{ color: "#DC2626" }}>{formError}</p>}
+          {formError && <p role="alert" className="text-xs mt-3" style={{ color: "#DC2626" }}>{formError}</p>}
           <div className="flex justify-end gap-2 mt-4 pt-4 border-t" style={{ borderColor: "#F3F4F6" }}>
             <button onClick={() => setShowBuilder(false)} className="px-5 py-2 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>Cancel</button>
-            <button onClick={handleSave} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: "#0C1B33", color: "white" }}>
+            <button onClick={handleSave} disabled={saving || saved} className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold disabled:opacity-60" style={{ background: "#0C1B33", color: "white" }}>
               {saved ? <><CheckCircle2 size={14} /> Saved!</> : saving ? "Saving…" : "Save Program"}
             </button>
           </div>

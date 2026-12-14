@@ -88,8 +88,11 @@ export default function AdminProviderPipeline() {
       () => { setPicked([]); setLeadId(""); }, "Request routed. Providers were notified by email.");
 
   const cancelProject = (id: string) => {
-    const reason = window.prompt("Reason for cancelling (shown to the provider):");
-    if (!reason) return;
+    const raw = window.prompt("Reason for cancelling (shown to the provider, max 500 characters):");
+    const reason = (raw ?? "").trim();
+    if (raw === null) return;
+    if (!reason) { setMsg("A reason is required to cancel a project."); return; }
+    if (reason.length > 500) { setMsg("The reason must be 500 characters or fewer."); return; }
     act(`x${id}`, "PUT", `/admin/projects/${id}/cancel`, { reason }, refreshAll, "Project cancelled.");
   };
 
@@ -164,7 +167,11 @@ export default function AdminProviderPipeline() {
                       <button disabled={busy === `a${p.id}`} className="text-xs font-semibold px-3 py-1.5 rounded-lg mr-2" style={btn("#16A34A", "white")}
                         onClick={() => act(`a${p.id}`, "PUT", `/admin/proposals/${p.id}/approve`, undefined, refreshAll, "Proposal sent to the applicant.")}>Approve</button>
                       <button disabled={busy === `r${p.id}`} className="text-xs font-semibold px-3 py-1.5 rounded-lg" style={btn("#FEF2F2", "#DC2626")}
-                        onClick={() => act(`r${p.id}`, "PUT", `/admin/proposals/${p.id}/reject`, {}, refreshAll, "Proposal rejected.")}>Reject</button>
+                        onClick={() => {
+                          const note = window.prompt("Reject this proposal? Optionally add a reason (emailed to the provider). Press Cancel to keep it pending.");
+                          if (note === null) return;
+                          act(`r${p.id}`, "PUT", `/admin/proposals/${p.id}/reject`, note.trim() ? { admin_notes: note.trim().slice(0, 2000) } : {}, refreshAll, "Proposal rejected.");
+                        }}>Reject</button>
                     </>
                   )}
                 </td>
