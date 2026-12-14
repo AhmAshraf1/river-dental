@@ -11,193 +11,135 @@ export const caseLogsRouter = Router();
 caseLogsRouter.use(authenticate as any);
 
 // ─────────────────────────────────────────────
-// GET /case-logs/clinic-bookings
-// Clinic portal: returns the bookings this clinic user
-// has been assigned to submit case logs for.
-// Looks up bookings where instructor matches the user's name.
+// GET /case-logs/eligible-bookings   (admin)
+// Bookings that can still receive a case log (none recorded yet).
 // ─────────────────────────────────────────────
-caseLogsRouter.get("/clinic-bookings", requireRole("clinic") as any, async (req: AuthRequest, res) => {
-  // Get the clinic user's name to match against booking.instructor
-  const { data: user } = await supabase
-    .from("users")
-    .select("first_name, last_name")
-    .eq("id", req.user!.id)
-    .single();
-
-  if (!user) { res.status(404).json({ error: "User not found" }); return; }
-
-  const instructorName = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim();
-
-  // Find bookings where this user is the instructor
-  // Also include bookings that already have a case log submitted
+caseLogsRouter.get("/eligible-bookings", requireRole("admin") as any, async (_req: AuthRequest, res) => {
   const { data: bookings, error: bErr } = await supabase
     .from("bookings")
     .select(`
-      id,
-      program_title,
-      destination,
-      clinic,
-      instructor,
-      dates,
-      minimum_cases,
-      expected_cases,
-      case_types,
+      id, program_title, destination, clinic, instructor, dates,
+      minimum_cases, expected_cases, case_types,
       users ( first_name, last_name, email )
     `)
-    .ilike("instructor", `%${instructorName}%`)
-    .in("status", ["active", "booked", "completed"]);
+    .in("status", ["booked", "active", "completed"])
+    .order("created_at", { ascending: false });
 
   if (bErr) { res.status(500).json({ error: bErr.message }); return; }
+  if (!bookings || bookings.length === 0) { res.json([]); return; }
 
-  if (!bookings || bookings.length === 0) {
-    res.json([]);
-    return;
-  }
-
-  // For each booking, check if a case log was already submitted
-  const bookingIds = bookings.map(b => b.id);
   const { data: existingLogs } = await supabase
     .from("case_logs")
-    .select("booking_id, status, actual_cases, submitted_at")
-    .in("booking_id", bookingIds);
+    .select("booking_id")
+    .in("booking_id", bookings.map(b => b.id));
+  const logged = new Set((existingLogs ?? []).map(l => l.booking_id));
 
-  const logMap = new Map(
-    (existingLogs ?? []).map(l => [l.booking_id, l])
+  res.json(
+    bookings
+      .filter(b => !logged.has(b.id))
+      .map(b => {
+        const dentist: any = Array.isArray(b.users) ? b.users[0] : b.users;
+        return {
+          bookingId:     b.id,
+          programTitle:  b.program_title,
+          destination:   b.destination,
+          clinic:        b.clinic,
+          instructor:    b.instructor,
+          dates:         b.dates,
+          minimumCases:  b.minimum_cases,
+          expectedCases: b.expected_cases,
+          caseTypes:     b.case_types ?? [],
+          dentistName:   dentist ? `Dr. ${dentist.first_name ?? ""} ${dentist.last_name ?? ""}`.trim() : "Unknown",
+          dentistEmail:  dentist?.email ?? null,
+        };
+      })
   );
-
-  const shaped = bookings.map(b => {
-    const dentist = Array.isArray(b.users) ? b.users[0] : b.users;
-    const existingLog = logMap.get(b.id);
-    return {
-      bookingId:     b.id,
-      programTitle:  b.program_title,
-      destination:   b.destination,
-      clinic:        b.clinic,
-      instructor:    b.instructor,
-      dates:         b.dates,
-      minimumCases:  b.minimum_cases,
-      expectedCases: b.expected_cases,
-      caseTypes:     b.case_types ?? [],
-      dentistName:   dentist
-        ? `Dr. ${dentist.first_name ?? ""} ${dentist.last_name ?? ""}`.trim()
-        : "Unknown",
-      dentistEmail:  dentist?.email ?? null,
-      // Submission state
-      submitted:       !!existingLog,
-      submittedAt:     existingLog?.submitted_at ?? null,
-      logStatus:       existingLog?.status ?? null,
-      actualCasesLogged: existingLog?.actual_cases ?? null,
-    };
-  });
-
-  res.json(shaped);
 });
 
 // ─────────────────────────────────────────────
-// POST /case-logs
-// Clinic instructor submits a case log
+// POST /case-logs   (admin records the instructor's report)
 // ─────────────────────────────────────────────
 const CaseLogSchema = z.object({
-  booking_id:      z.string().uuid(),
-  program_title:   z.string().min(1),
-  destination:     z.string().min(1),
-  instructor:      z.string().min(1),
-  expected_cases:  z.number().int().positive(),
-  actual_cases:    z.number().int().min(0),
-  case_types:      z.array(z.string()).optional(),
-  notes:           z.string().optional(),
-});
+  booking_id:   z.string().uuid(),
+  actual_cases: z.number().int().min(0).max(500),
+  case_types:   z.array(z.string().trim().min(1).max(80)).min(1).max(20),
+  reported_by:  z.string().trim().min(1).max(120),
+  notes:        z.string().trim().max(2000).optional(),
+}).strict();
 
-caseLogsRouter.post("/", requireRole("clinic") as any, async (req: AuthRequest, res) => {
+caseLogsRouter.post("/", requireRole("admin") as any, async (req: AuthRequest, res) => {
   const parsed = CaseLogSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
     return;
   }
 
-  // Verify the booking exists
   const { data: booking } = await supabase
     .from("bookings")
-    .select("id, user_id, minimum_cases, total_price")
+    .select("id, user_id, status, program_title, destination, instructor, minimum_cases, expected_cases")
     .eq("id", parsed.data.booking_id)
     .single();
 
-  if (!booking) {
-    res.status(404).json({ error: "Booking not found" });
+  if (!booking) { res.status(404).json({ error: "Booking not found" }); return; }
+  if (booking.status === "cancelled") {
+    res.status(409).json({ error: "Cannot record a case log for a cancelled booking." });
     return;
   }
 
-  // Prevent duplicate submissions for the same booking
   const { data: duplicate } = await supabase
     .from("case_logs")
     .select("id")
     .eq("booking_id", parsed.data.booking_id)
     .maybeSingle();
-
   if (duplicate) {
-    res.status(409).json({ error: "A case log has already been submitted for this booking." });
+    res.status(409).json({ error: "A case log has already been recorded for this booking." });
     return;
   }
+
+  const trail = `Reported by: ${parsed.data.reported_by} · Recorded by admin ${req.user!.email}`;
+  const notes = parsed.data.notes ? `${trail}\n${parsed.data.notes}` : trail;
 
   const { data, error } = await supabase
     .from("case_logs")
     .insert({
-      ...parsed.data,
-      user_id:      booking.user_id,
-      submitted_at: new Date().toISOString(),
-      status:       "instructor_submitted",
-      refund_flag:  false,
+      booking_id:     booking.id,
+      user_id:        booking.user_id,
+      program_title:  booking.program_title,
+      destination:    booking.destination,
+      instructor:     booking.instructor ?? parsed.data.reported_by,
+      expected_cases: booking.expected_cases ?? booking.minimum_cases ?? 1,
+      actual_cases:   parsed.data.actual_cases,
+      case_types:     parsed.data.case_types,
+      notes,
+      submitted_at:   new Date().toISOString(),
+      status:         "instructor_submitted",
+      refund_flag:    false,
     })
     .select()
     .single();
 
-  if (error) {
-    res.status(500).json({ error: error.message });
-    return;
-  }
-
+  if (error) { res.status(500).json({ error: error.message }); return; }
   res.status(201).json(data);
 });
 
 // ─────────────────────────────────────────────
-// GET /case-logs
-// Admin: all case logs
-// Clinic: only logs for their submissions (query param ?clinic=userId)
+// GET /case-logs   (admin)
 // ─────────────────────────────────────────────
-caseLogsRouter.get("/", requireRole("admin", "clinic") as any, async (req: AuthRequest, res) => {
-  const { clinic, status } = req.query;
+const StatusQuery = z.enum(["awaiting_submission", "instructor_submitted", "admin_confirmed", "refund_flagged"]);
+
+caseLogsRouter.get("/", requireRole("admin") as any, async (req: AuthRequest, res) => {
+  const statusParsed = req.query.status === undefined ? null : StatusQuery.safeParse(req.query.status);
+  if (statusParsed && !statusParsed.success) {
+    res.status(400).json({ error: "Invalid status filter" });
+    return;
+  }
 
   let query = supabase
     .from("case_logs")
     .select(`*, users ( first_name, last_name, email )`)
     .order("created_at", { ascending: false });
 
-  // Clinic users can only see their own submissions
-  // if (req.user!.role === "clinic" || clinic) {
-  //   const filterUserId = clinic ?? req.user!.id;
-  //   query = query.eq("user_id", filterUserId);
-  // }
-
-  if (req.user!.role === "clinic") {
-    // For clinic users, we want logs where the booking's instructor matches this user.
-    // Since case_logs.user_id stores the *dentist* user_id, we can't filter directly.
-    // Instead, join through the booking to match instructor name.
-    // Simpler approach: look up the booking_ids this clinic owns from clinic-bookings logic,
-    // then filter case_logs by those booking_ids.
-    const { data: user } = await supabase
-      .from("users").select("first_name, last_name").eq("id", req.user!.id).single();
-    const instructorName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
-    const { data: clinicBookings } = await supabase
-      .from("bookings").select("id").ilike("instructor", `%${instructorName}%`);
-    const ids = (clinicBookings ?? []).map(b => b.id);
-    if (ids.length === 0) { res.json([]); return; }
-    query = query.in("booking_id", ids);
-  } else if (clinic) {
-    // Admin filtering by a specific clinic user id
-    query = query.eq("user_id", clinic);
-  }
-
-  if (status) query = query.eq("status", status);
+  if (statusParsed?.success) query = query.eq("status", statusParsed.data);
 
   const { data, error } = await query;
 
@@ -206,7 +148,6 @@ caseLogsRouter.get("/", requireRole("admin", "clinic") as any, async (req: AuthR
     return;
   }
 
-  // Shape to match AdminCases.tsx / ClinicPortal.tsx
   const shaped = (data ?? []).map(log => {
     const user = Array.isArray(log.users) ? log.users[0] : log.users;
     return {

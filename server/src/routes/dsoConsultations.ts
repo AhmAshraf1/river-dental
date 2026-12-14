@@ -2,26 +2,27 @@ import { Router } from "express";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
+import { nameRegex, phoneRegex, LIMITS } from "../lib/validators";
 
 export const dsoConsultationsRouter = Router();
-const nameRegex = /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
-const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
 
 const DSOConsultationSchema = z.object({
-  orgName:              z.string().trim().min(1, "Organization name required"),
-  contactName:          z.string().trim().min(1, "Contact name required").regex(nameRegex, "Contact name must contain letters only"),
-  contactRole:          z.string().trim().min(1, "Contact role required"),
-  email:                z.string().trim().email("Valid email required"),
+  orgName:              z.string().trim().min(1, "Organization name required").max(LIMITS.org),
+  contactName:          z.string().trim().min(1, "Contact name required").max(LIMITS.name * 2).regex(nameRegex, "Contact name must contain letters only"),
+  contactRole:          z.string().trim().min(1, "Contact role required").max(LIMITS.short),
+  email:                z.string().trim().max(LIMITS.email).email("Valid email required"),
   phone:                z.string().trim().min(1, "Phone required").regex(phoneRegex, "Valid phone required"),
-  locationCount:        z.coerce.number().int().positive("Location count required"),
-  associateCount:       z.string().trim().min(1, "Associate count required"),
-  specialtyFocus:       z.string().trim().min(1, "Specialty focus required"),
-  currentTraining:      z.string().trim().optional(),
-  trainingGoal:         z.string().trim().min(10, "Training goal required"),
-  timeline:             z.string().trim().min(1, "Timeline required"),
-  budget:               z.string().trim().min(1, "Budget required"),
-  preferredDestination: z.string().trim().min(1, "Preferred destination required"),
-  additionalNotes:      z.string().trim().optional(),
+  locationCount:        z.coerce.number().int().positive("Location count required").max(10000),
+  country:              z.string().trim().max(LIMITS.short).optional(),
+  state:                z.string().trim().max(LIMITS.short).optional(),
+  associateCount:       z.string().trim().min(1, "Associate count required").max(LIMITS.short),
+  specialtyFocus:       z.string().trim().min(1, "Specialty focus required").max(LIMITS.short),
+  currentTraining:      z.string().trim().max(LIMITS.short).optional(),
+  trainingGoal:         z.string().trim().min(10, "Training goal required").max(LIMITS.long),
+  timeline:             z.string().trim().min(1, "Timeline required").max(LIMITS.short),
+  budget:               z.string().trim().min(1, "Budget required").max(LIMITS.short),
+  preferredDestination: z.string().trim().min(1, "Preferred destination required").max(LIMITS.short),
+  additionalNotes:      z.string().trim().max(LIMITS.long).optional(),
 });
 
 // POST /dso-consultations
@@ -53,7 +54,7 @@ dsoConsultationsRouter.post("/", async (req, res) => {
       timeline:              d.timeline ?? null,
       budget:                d.budget ?? null,
       preferred_destination: d.preferredDestination ?? null,
-      additional_notes:      d.additionalNotes ?? null,
+      additional_notes:      [d.country ? `Location: ${[d.state, d.country].filter(Boolean).join(", ")}` : null, d.additionalNotes || null].filter(Boolean).join("\n") || null,
     })
     .select()
     .single();

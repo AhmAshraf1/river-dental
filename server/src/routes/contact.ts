@@ -2,17 +2,21 @@ import { Router } from "express";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
+import { nameRegex, phoneRegex, LIMITS } from "../lib/validators";
 
 export const contactRouter = Router();
-const nameRegex = /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
-const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
+
+const SUBJECTS = [
+  "General Enquiry", "Program Information", "DSO / Group Training",
+  "Partnership Opportunity", "Technical Support", "Other",
+] as const;
 
 const ContactSchema = z.object({
-  fullName: z.string().trim().min(1, "Full name is required").regex(nameRegex, "Full name must contain letters only"),
-  email:    z.string().trim().email("Valid email address is required"),
+  fullName: z.string().trim().min(1, "Full name is required").max(LIMITS.name * 2).regex(nameRegex, "Full name must contain letters only"),
+  email:    z.string().trim().max(LIMITS.email).email("Valid email address is required"),
   phone:    z.string().trim().min(1, "Phone number is required").regex(phoneRegex, "Valid phone number is required"),
-  subject:  z.string().trim().min(1, "Subject is required"),
-  message:  z.string().trim().min(10, "Message must be at least 10 characters"),
+  subject:  z.enum(SUBJECTS, { error: "Please select a valid subject" }),
+  message:  z.string().trim().min(10, "Message must be at least 10 characters").max(LIMITS.message),
 });
 
 // POST /contact

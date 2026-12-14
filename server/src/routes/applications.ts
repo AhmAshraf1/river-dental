@@ -5,10 +5,9 @@ import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
+import { nameRegex, phoneRegex, LIMITS } from "../lib/validators";
 
 export const applicationsRouter = Router();
-const nameRegex = /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
-const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
 
 // GET /applications/me
 // Returns the latest application for the authenticated dentist.
@@ -43,7 +42,7 @@ applicationsRouter.get(
 const ApplicationSchema = z.object({
   firstName:         z.string().trim().min(1, "First name required").regex(nameRegex, "First name must contain letters only"),
   lastName:          z.string().trim().min(1, "Last name required").regex(nameRegex, "Last name must contain letters only"),
-  email:             z.string().trim().email("Valid email required"),
+  email:             z.string().trim().max(LIMITS.email).email("Valid email required"),
   phone:             z.string().trim().min(1, "Phone required").regex(phoneRegex, "Valid phone required"),
   country:           z.string().trim().min(1, "Country required"),
   state:             z.string().optional(),
@@ -52,15 +51,15 @@ const ApplicationSchema = z.object({
   associateCount:    z.string().optional(),
   experience:        z.string().trim().min(1, "Experience level required"),
   procedureInterest: z.string().trim().min(1, "Procedure interest required"),
-  caseDescription:   z.string().trim().min(10, "Case description required"),
+  caseDescription:   z.string().trim().min(10, "Case description required").max(LIMITS.long),
   destination:       z.string().trim().min(1, "Destination required"),
-  dateStart:         z.string().min(1, "Start date required").refine((v) => !Number.isNaN(Date.parse(v)), "Start date is invalid"),
-  dateEnd:           z.string().min(1, "End date required").refine((v) => !Number.isNaN(Date.parse(v)), "End date is invalid"),
+  dateStart:         z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").refine((v) => !Number.isNaN(Date.parse(v)), "Date is invalid"),
+  dateEnd:           z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").refine((v) => !Number.isNaN(Date.parse(v)), "Date is invalid"),
   funded:            z.enum(["Self-funded", "Employer-funded"]),
-  budget:            z.coerce.number().positive(),
-  currency:          z.string().default("USD"),
-  additionalNotes:   z.string().optional(),
-  repCode:           z.string().optional(), // from ?ref= query param
+  budget:            z.coerce.number().positive().max(1_000_000),
+  currency:          z.enum(["USD","EUR","GBP","CAD","AUD","AED","SAR","EGP","MAD","TRY","MYR"]).default("USD"),
+  additionalNotes:   z.string().max(LIMITS.long).optional(),
+  repCode:           z.string().trim().max(20).regex(/^[A-Za-z0-9-]+$/, "Invalid referral code").optional(), // from ?ref= query param
 }).superRefine((d, ctx) => {
   if (d.type === "DSO") {
     if (!d.dsoName?.trim()) {
@@ -116,6 +115,11 @@ applicationsRouter.post("/", async (req, res) => {
   }
 
   // 4. Insert application
+  const extraNotes = [
+    d.type === "DSO" ? `Organization: ${d.dsoName}; Associates: ${d.associateCount}` : null,
+    d.additionalNotes || null,
+  ].filter(Boolean).join("\n") || null;
+
   const { data: app, error } = await supabase
     .from("applications")
     .insert({
@@ -131,20 +135,16 @@ applicationsRouter.post("/", async (req, res) => {
       procedure_interest: d.procedureInterest,
       case_description:   d.caseDescription ?? null,
       destination:        d.destination ?? null,
-      date_start:         d.dateStart
-                            ? new Date(d.dateStart).toISOString().split("T")[0]
-                            : null,
-      date_end:           d.dateEnd
-                            ? new Date(d.dateEnd).toISOString().split("T")[0]
-                            : null,
+      date_start:         d.dateStart,
+      date_end:           d.dateEnd,
       funded:             d.funded === "Self-funded" ? "self_funded"
                             : d.funded === "Employer-funded" ? "employer_funded"
                             : null,
       budget:             d.budget ?? null,
       currency:           d.currency,
-      additional_notes:   d.additionalNotes ?? null,
+      additional_notes:   extraNotes,
       rep_id:             repId,
-      rep_code:           d.repCode ?? null,
+      rep_code:           d.repCode ? d.repCode.toUpperCase() : null,
       status:             "pending_review",
     })
     .select()

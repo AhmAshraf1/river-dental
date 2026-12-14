@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import { supabase } from "../lib/supabase";
 
+// Roles that may use the API. Any other value (e.g. retired roles) is refused.
+const ACTIVE_ROLES = new Set(["admin", "dentist", "dso", "provider"]);
+
 export interface AuthRequest extends Request {
   user?: {
     id: string;
@@ -41,6 +44,14 @@ export async function authenticate(
 
   if (!profile?.role) {
     res.status(403).json({ error: "User profile not found. Contact support." });
+    return;
+  }
+
+  if (!ACTIVE_ROLES.has(profile.role)) {
+    res.status(403).json({
+      error: "This account type is no longer supported. Please contact RIVER Dental support.",
+      code: "ROLE_RETIRED",
+    });
     return;
   }
 

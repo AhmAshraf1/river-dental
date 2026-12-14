@@ -3,14 +3,13 @@ import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { sendEmail, templates } from "../lib/email";
+import { nameRegex, phoneRegex, LIMITS, passwordSchema } from "../lib/validators";
 export const authRouter = Router();
-const nameRegex = /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
-const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
 
 // ── Login ──────────────────────────────────────────
 const LoginSchema = z.object({
   email:    z.string().trim().email(),
-  password: z.string().trim().min(1),
+  password: z.string().min(1).max(72),
 });
 
 // POST /auth/login
@@ -94,29 +93,24 @@ authRouter.post("/logout", authenticate, async (_req, res) => {
 const RegisterSchema = z.object({
   email:     z.string().email(),
   password:  z.string().min(8),
-  role:      z.enum(["dentist", "dso", "admin", "clinic", "provider"]),
+  role:      z.enum(["dentist", "dso", "admin", "provider"]),
   firstName: z.string().min(1),
   lastName:  z.string().min(1),
 });
 
 const SignUpSchema = z.object({
-  firstName: z.string().trim().min(1,  "First name is required").regex(nameRegex, "First name must contain letters only"),
-  lastName:  z.string().trim().min(1,  "Last name is required").regex(nameRegex, "Last name must contain letters only"),
+  firstName: z.string().trim().min(1,  "First name is required").max(LIMITS.name).regex(nameRegex, "First name must contain letters only"),
+  lastName:  z.string().trim().min(1,  "Last name is required").max(LIMITS.name).regex(nameRegex, "Last name must contain letters only"),
   username:  z.string()
     .trim()
     .min(3,  "Username must be at least 3 characters")
+    .max(30, "Username must be at most 30 characters")
     .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers and underscores"),
-  email:     z.string().trim().email("Valid email address is required"),
+  email:     z.string().trim().max(LIMITS.email).email("Valid email address is required"),
   phone:     z.string().trim().min(1,  "Phone number is required").regex(phoneRegex, "Valid phone number is required"),
   country:   z.string().trim().min(1,  "Country is required"),
   role:      z.enum(["dentist", "dso"], { error: "Role must be dentist or dso" }),
-  password:  z.string()
-    .trim()
-    .min(8,  "Password must be at least 8 characters")
-    .regex(/[a-z]/, "Password must contain a lowercase letter")
-    .regex(/[A-Z]/, "Password must contain an uppercase letter")
-    .regex(/[0-9]/, "Password must contain a number")
-    .regex(/[^A-Za-z0-9]/, "Password must contain a symbol"),
+  password:  passwordSchema,
 });
 
 // POST /auth/signup  — public, no authenticate middleware
@@ -170,7 +164,7 @@ authRouter.post("/signup", async (req, res) => {
   }
 
   // 3. Update users table row (trigger already created it) with extra fields
-  await supabase
+  const { error: updateErr } = await supabase
     .from("users")
     .update({
       first_name: d.firstName,
@@ -181,6 +175,7 @@ authRouter.post("/signup", async (req, res) => {
       role:       d.role,
     })
     .eq("id", data.user.id);
+  if (updateErr) console.error("[signup] profile update failed for", data.user.id, updateErr.message);
 
   // 4. Send welcome email
   const welcome = templates.welcomeEmail(d.firstName, d.role);
