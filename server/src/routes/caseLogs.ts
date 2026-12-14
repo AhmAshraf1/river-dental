@@ -81,8 +81,8 @@ caseLogsRouter.post("/", requireRole("admin") as any, async (req: AuthRequest, r
     .single();
 
   if (!booking) { res.status(404).json({ error: "Booking not found" }); return; }
-  if (booking.status === "cancelled") {
-    res.status(409).json({ error: "Cannot record a case log for a cancelled booking." });
+  if (!["booked", "active", "completed"].includes(booking.status)) {
+    res.status(409).json({ error: "A case log can only be recorded for a booked, active or completed booking." });
     return;
   }
 
@@ -96,7 +96,7 @@ caseLogsRouter.post("/", requireRole("admin") as any, async (req: AuthRequest, r
     return;
   }
 
-  const trail = `Reported by: ${parsed.data.reported_by} · Recorded by admin ${req.user!.email}`;
+  const trail = `Reported by: ${parsed.data.reported_by} · Recorded by admin`;
   const notes = parsed.data.notes ? `${trail}\n${parsed.data.notes}` : trail;
 
   const { data, error } = await supabase
@@ -107,7 +107,7 @@ caseLogsRouter.post("/", requireRole("admin") as any, async (req: AuthRequest, r
       program_title:  booking.program_title,
       destination:    booking.destination,
       instructor:     booking.instructor ?? parsed.data.reported_by,
-      expected_cases: booking.expected_cases ?? booking.minimum_cases ?? 1,
+      expected_cases: booking.expected_cases || booking.minimum_cases || 1,
       actual_cases:   parsed.data.actual_cases,
       case_types:     parsed.data.case_types,
       notes,

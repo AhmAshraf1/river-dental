@@ -87,7 +87,7 @@ export default function ProviderApply() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-      const fresh = saved?.savedAt && Date.now() - saved.savedAt < DRAFT_TTL_MS;
+      const fresh = !saved?.savedAt || Date.now() - saved.savedAt < DRAFT_TTL_MS; // drafts from before expiry existed count as fresh
       if (saved && !fresh) { localStorage.removeItem(DRAFT_KEY); }
       else if (saved?.form) {
         // Consent is never restored from a draft — it must be given on this visit

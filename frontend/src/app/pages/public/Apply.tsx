@@ -193,6 +193,7 @@ export default function Apply() {
       };
       let ref = searchParams.get("ref") ?? "";
       try { ref = ref || sessionStorage.getItem("rd_ref") || ""; } catch { /* ignore */ }
+      if (!/^[A-Za-z0-9-]{1,20}$/.test(ref)) ref = "";
       const payload = {
         ...form,
         email:     form.email.trim().toLowerCase(),
@@ -431,7 +432,7 @@ export default function Apply() {
                   <div style={{ padding:16,background:"white" }}>
                     <textarea className="w-full text-sm outline-none"
                       style={{ border:"none",resize:"none",color:"#0C1B33",background:"transparent",lineHeight:1.6 }}
-                      rows={4} value={form.caseDescription}
+                      rows={4} maxLength={2000} value={form.caseDescription}
                       onChange={e=>set("caseDescription",e.target.value)}
                       onBlur={()=>touch("caseDescription")}
                       placeholder="e.g. Full arch implant placements, sinus lifts, bone grafting procedures..."/>
@@ -524,7 +525,7 @@ export default function Apply() {
                 <div>
                   <label className={labelStyle} style={labelColor}>Budget *</label>
                   <div style={{ display:"grid",gridTemplateColumns:"1fr auto",gap:8,marginTop:4 }}>
-                    <input type="number" min={0} className={inputClass} style={inputStyle("budget")}
+                    <input type="number" inputMode="decimal" min={0} max={1000000} className={inputClass} style={inputStyle("budget")}
                       value={form.budget} onChange={e=>set("budget",e.target.value)} onBlur={()=>touch("budget")} placeholder="e.g. 5000"/>
                     <select className={inputClass} style={{ ...inputStyle("currency"),width:110,cursor:"pointer" }}
                       value={form.currency} onChange={e=>set("currency",e.target.value)}>
@@ -538,7 +539,7 @@ export default function Apply() {
 
                 <div>
                   <label className={labelStyle} style={labelColor}>Additional Notes</label>
-                  <textarea className={inputClass} style={{ ...inputStyle("additionalNotes"),resize:"none" }} rows={3}
+                  <textarea maxLength={2000} className={inputClass} style={{ ...inputStyle("additionalNotes"),resize:"none" }} rows={3}
                     value={form.additionalNotes} onChange={e=>set("additionalNotes",e.target.value)}
                     placeholder="Any specific questions, scheduling constraints, or goals..."/>
                 </div>

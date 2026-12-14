@@ -1,6 +1,6 @@
 import { isValidPhoneNumber, parsePhoneNumberFromString } from 'libphonenumber-js';
 
-export const nameRegex = /^\p{L}+(?:[ '’.-]+\p{L}+)*\.?$/u;
+export const nameRegex = /^[\p{L}\p{M}]+(?:[ '’.-]+[\p{L}\p{M}]+)*\.?$/u;
 export const locationRegex   = /^[A-Za-z]+(?:[ '.,-][A-Za-z]+)*$/;
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 // const phoneRegex = /^\+?[1-9]\d{0,2}[-\s]?\d{1,14}$/;

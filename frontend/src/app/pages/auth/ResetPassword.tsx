@@ -39,6 +39,10 @@ export default function ResetPassword() {
   const [saving,   setSaving]   = useState(false);
   const [mailSent, setMailSent] = useState(false);
   const readyRef = useRef(false);
+  // Captured on the first render: supabase-js clears the URL hash before getSession() resolves
+  const hadLinkRef = useRef(
+    /access_token|type=recovery/.test(window.location.hash) || /[?&]code=/.test(window.location.search)
+  );
 
   useEffect(() => {
     if (phase === "expired") return;
@@ -51,12 +55,15 @@ export default function ResetPassword() {
     // A recovery flag is set by AuthContext when the PASSWORD_RECOVERY event
     // already fired before this page mounted (e.g. redirect from the Site URL).
     let flagged = false;
-    try { flagged = sessionStorage.getItem("pw_recovery") === "1"; } catch { /* ignore */ }
+    try {
+      const ts = Number(sessionStorage.getItem("pw_recovery"));
+      flagged = ts > 0 && Date.now() - ts < 15 * 60 * 1000; // recovery window: 15 minutes
+    } catch { /* ignore */ }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (readyRef.current) return;
       if (session && flagged) { markReady(); return; }
-      if (session && !flagged && !window.location.hash.includes("access_token") && !window.location.search.includes("code=")) {
+      if (session && !flagged && !hadLinkRef.current) {
         // Signed in but arrived without a reset link — don't allow changing password blind.
         setEmail(session.user.email ?? null);
         setPhase("signed_in_no_link");

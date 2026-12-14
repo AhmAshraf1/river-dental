@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Unicode-aware person name: letters (any script), spaces, ' ’ - . (e.g. "Dr. Jane O’Brien-Núñez")
-export const nameRegex  = /^\p{L}+(?:[ '’.-]+\p{L}+)*\.?$/u;
+export const nameRegex  = /^[\p{L}\p{M}]+(?:[ '’.-]+[\p{L}\p{M}]+)*\.?$/u;
 // Phone: optional +, digits, spaces, dashes, parentheses (frontend sends E.164)
 export const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
 

@@ -80,11 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // If Supabase sent the user to the Site URL instead of /reset-password,
         // make sure they still land on the reset form.
         if (event === "PASSWORD_RECOVERY") {
-          try { sessionStorage.setItem("pw_recovery", "1"); } catch { /* ignore */ }
+          try { sessionStorage.setItem("pw_recovery", String(Date.now())); } catch { /* ignore */ }
           if (window.location.pathname !== "/reset-password") {
             window.location.replace("/reset-password");
             return;
           }
+        }
+        // A normal sign-in or sign-out ends any pending recovery window
+        if (event === "SIGNED_OUT" || event === "SIGNED_IN") {
+          try { sessionStorage.removeItem("pw_recovery"); } catch { /* ignore */ }
         }
         // Don't call Supabase inside this callback (deadlock risk) — defer.
         setTimeout(async () => {

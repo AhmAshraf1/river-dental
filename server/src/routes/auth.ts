@@ -43,6 +43,11 @@ authRouter.post("/login", async (req, res) => {
     .eq("id", data.user.id)
     .single();
 
+  if (!profile?.role || !["admin", "dentist", "dso", "provider"].includes(profile.role)) {
+    res.status(403).json({ error: "This account type is no longer supported. Please contact RIVER Dental support.", code: "ROLE_RETIRED" });
+    return;
+  }
+
   res.json({
     token:        data.session.access_token,
     refreshToken: data.session.refresh_token,
@@ -92,7 +97,7 @@ authRouter.post("/logout", authenticate, async (_req, res) => {
 // ── Register (admin only) ──────────────────────────
 const RegisterSchema = z.object({
   email:     z.string().email(),
-  password:  z.string().min(8),
+  password:  passwordSchema,
   role:      z.enum(["dentist", "dso", "admin", "provider"]),
   firstName: z.string().min(1),
   lastName:  z.string().min(1),
