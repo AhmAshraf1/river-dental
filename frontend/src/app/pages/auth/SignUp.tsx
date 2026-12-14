@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getCountryCallingCode, type CountryCode } from "libphonenumber-js";
 import { useNavigate, Link } from "react-router";
 import { Eye, EyeOff, Shield, UserCheck, Building2 } from "lucide-react";
 import {
@@ -19,6 +20,17 @@ type SignUpErrors = Partial<Record<keyof SignUpForm, string>>;
 const INITIAL: SignUpForm = {
   firstName:"", lastName:"", username:"", email:"",
   phone:"", country:"", role:"", password:"", confirmPassword:"",
+};
+
+// ISO codes used to prefill the phone's international dialling code
+const COUNTRY_ISO: Record<string, string> = {
+  "United States":"US","United Kingdom":"GB","Canada":"CA","Australia":"AU","Egypt":"EG",
+  "United Arab Emirates":"AE","Saudi Arabia":"SA","Turkey":"TR","Germany":"DE","France":"FR",
+  "Brazil":"BR","Malaysia":"MY","South Africa":"ZA","India":"IN",
+};
+const dialPrefix = (country: string): string => {
+  const iso = COUNTRY_ISO[country];
+  try { return iso ? `+${getCountryCallingCode(iso as CountryCode)} ` : ""; } catch { return ""; }
 };
 
 const COUNTRIES = [
@@ -133,6 +145,23 @@ export default function SignUp() {
     if (touched[field]) setErrors(p => ({ ...p, [field]: validateOne(field, val, updated) }));
     if (field === "password" && touched.confirmPassword)
       setErrors(p => ({ ...p, confirmPassword: validateOne("confirmPassword", updated.confirmPassword, updated) }));
+  };
+
+  // Picking a country prefills (or swaps) the phone's dialling code, e.g. "+20 " for Egypt
+  const changeCountry = (country: string) => {
+    const oldPrefix = dialPrefix(form.country);
+    const newPrefix = dialPrefix(country);
+    let phone = form.phone;
+    if (oldPrefix && phone.startsWith(oldPrefix.trim())) phone = phone.slice(oldPrefix.trim().length).trimStart();
+    if (!phone.trim().startsWith("+")) phone = newPrefix + phone;
+    const updated = { ...form, country, phone };
+    setForm(updated);
+    setTouched(p => ({ ...p, country: true }));
+    setErrors(p => ({
+      ...p,
+      country: validateOne("country", country, updated),
+      ...(touched.phone ? { phone: validateOne("phone", phone, updated) } : {}),
+    }));
   };
 
   // For button-style choices: set value, mark touched and validate with the NEW value
@@ -291,7 +320,7 @@ export default function SignUp() {
                 <div>
                   <label className={labelCls} style={labelSty}>Country *</label>
                   <select className={`${inputBase} appearance-none`} style={inputSty("country")}
-                    value={form.country} onChange={e=>set("country",e.target.value)} onBlur={()=>touch("country")}>
+                    value={form.country} onChange={e=>changeCountry(e.target.value)} onBlur={()=>touch("country")}>
                     <option value="">Select country...</option>
                     {COUNTRIES.map(c=><option key={c} value={c}>{c}</option>)}
                   </select>
@@ -346,8 +375,7 @@ export default function SignUp() {
                   {serverErrorCode === 409 && /email already exists/i.test(serverError) && (
                     <span className="block mt-1">
                       <Link to="/login" style={{ color:"#B91C1C",fontWeight:700,textDecoration:"underline" }}>Sign in</Link>
-                      {" or "}
-                      <Link to={`/forgot-password?email=${encodeURIComponent(form.email.trim())}`} style={{ color:"#B91C1C",fontWeight:700,textDecoration:"underline" }}>reset your password</Link>.
+                      .
                     </span>
                   )}
                 </div>
@@ -366,9 +394,6 @@ export default function SignUp() {
             <p className="text-center text-sm mt-5" style={{ color:"#6B7280" }}>
               Already have an account?{" "}
               <Link to="/login" style={{ color:"#1A3A6B",fontWeight:700 }}>Sign In</Link>
-              {" · "}
-              <Link to={form.email ? `/forgot-password?email=${encodeURIComponent(form.email.trim())}` : "/forgot-password"}
-                style={{ color:"#1A3A6B",fontWeight:600 }}>Forgot your password?</Link>
             </p>
           </div>
         </div>

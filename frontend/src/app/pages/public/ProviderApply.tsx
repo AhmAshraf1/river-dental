@@ -341,11 +341,11 @@ export default function ProviderApply() {
 
       {/* Step tracker */}
       <div className="bg-white border-b px-6 py-4" style={{ borderColor: "#E8EAED" }}>
-        <div className="max-w-4xl mx-auto overflow-x-auto">
-          <div className="flex items-start min-w-max mx-auto justify-center">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-start w-full">
             {STEPS.map((s, i) => (
-              <div key={s} className="flex items-start">
-                <button type="button" onClick={() => handleStepClick(i)} className="flex flex-col items-center gap-1.5" style={{ minWidth: 64 }}>
+              <div key={s} className={`flex items-start ${i < STEPS.length - 1 ? "flex-1" : ""}`}>
+                <button type="button" onClick={() => handleStepClick(i)} className="flex flex-col items-center gap-1.5">
                   <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold"
                     style={{
                       background: i < step ? "#16A34A" : i === step ? "#0C1B33" : "#E8EAED",
@@ -354,12 +354,12 @@ export default function ProviderApply() {
                     {i < step ? "✓" : i + 1}
                   </span>
                   <span className="text-xs hidden md:block text-center leading-tight"
-                    style={{ maxWidth: 78, color: i === step ? "#0C1B33" : "#9CA3AF", fontWeight: i === step ? 600 : 400 }}>
+                    style={{ maxWidth: 64, fontSize: 11, color: i === step ? "#0C1B33" : "#9CA3AF", fontWeight: i === step ? 600 : 400 }}>
                     {s}
                   </span>
                 </button>
                 {i < STEPS.length - 1 && (
-                  <div className="h-0.5 mt-3.5" style={{ width: 20, background: i < step ? "#16A34A" : "#E8EAED" }} />
+                  <div className="h-0.5 mt-3.5 flex-1 mx-1 min-w-[4px]" style={{ background: i < step ? "#16A34A" : "#E8EAED" }} />
                 )}
               </div>
             ))}
