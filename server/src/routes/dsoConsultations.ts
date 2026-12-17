@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
+import { requireTurnstile } from "../lib/turnstile";
 import { nameRegex, phoneRegex, LIMITS } from "../lib/validators";
 
 export const dsoConsultationsRouter = Router();
@@ -23,10 +24,13 @@ const DSOConsultationSchema = z.object({
   budget:               z.string().trim().min(1, "Budget required").max(LIMITS.short),
   preferredDestination: z.string().trim().min(1, "Preferred destination required").max(LIMITS.short),
   additionalNotes:      z.string().trim().max(LIMITS.long).optional(),
+  turnstileToken:       z.string().max(2048).optional(),
 });
 
 // POST /dso-consultations
 dsoConsultationsRouter.post("/", async (req, res) => {
+  if (!(await requireTurnstile(req, res))) return;
+
   const parsed = DSOConsultationSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({

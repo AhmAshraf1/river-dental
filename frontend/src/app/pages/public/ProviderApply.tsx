@@ -6,6 +6,7 @@ import { isRequired, isValidEmail, isValidPhone, normalizePhone, swapDialCode } 
 import { API } from "../../../lib/api";
 import FormPageShell from "../../components/ui/FormPageShell";
 import { CountryPicker } from "../../components/ui/CountrySelect";
+import TurnstileField, { isTurnstileEnabled, type TurnstileFieldHandle } from "../../components/ui/TurnstileField";
 
 const DRAFT_KEY = "provider_draft_v1";
 const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -78,6 +79,9 @@ export default function ProviderApply() {
   const [dragging, setDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileFieldHandle>(null);
+  const needsVerification = isTurnstileEnabled() && !turnstileToken;
   const [reference, setReference] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
@@ -256,11 +260,12 @@ export default function ProviderApply() {
       const res = await fetch(`${API}/provider-applications`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, email: form.email.trim().toLowerCase(), phone: normalizePhone(form.phone), mediaPaths, agreementPath }),
+        body: JSON.stringify({ ...form, email: form.email.trim().toLowerCase(), phone: normalizePhone(form.phone), mediaPaths, agreementPath, turnstileToken }),
       });
       const data = await res.json();
 
       if (!res.ok) {
+        turnstileRef.current?.reset(); // Turnstile tokens are single-use: the server may already have consumed it
         const detail = data.details ? Object.values(data.details).flat().join(" ") : "";
         setSubmitError(data.error === "Validation failed" && detail ? detail : data.error ?? "Something went wrong. Please try again.");
         return;
@@ -655,6 +660,13 @@ export default function ProviderApply() {
               </div>
             )}
 
+            {isLast && (
+              <div className="mt-5">
+                <TurnstileField ref={turnstileRef} onToken={setTurnstileToken} />
+                {needsVerification && <p className="mt-2" style={{ fontSize: 12, color: "#9CA3AF" }}>Please complete the verification check to submit.</p>}
+              </div>
+            )}
+
             {submitError && (
               <div className="mt-5 p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
                 {submitError}
@@ -683,9 +695,9 @@ export default function ProviderApply() {
                     Continue <ArrowRight size={14} />
                   </button>
                 ) : (
-                  <button type="button" onClick={handleSubmit} disabled={submitting}
+                  <button type="button" onClick={handleSubmit} disabled={submitting || needsVerification}
                     className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-                    style={{ background: submitting ? "#9CA3AF" : "#16A34A", color: "white" }}>
+                    style={{ background: (submitting || needsVerification) ? "#9CA3AF" : "#16A34A", color: "white" }}>
                     {submitting ? "Submitting..." : "Submit Application"}
                     {!submitting && <CheckCircle2 size={14} />}
                   </button>

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, CheckCircle2, Send } from "lucide-react";
 import { isValidEmail, isValidName, isValidPhone, normalizePhone } from "../../../lib/validation";
 import { formatApiError } from "../../../hooks/useApi";
 import { API } from "../../../lib/api";
+import TurnstileField, { isTurnstileEnabled, type TurnstileFieldHandle } from "../../components/ui/TurnstileField";
 
 
 interface ContactForm {
@@ -58,6 +59,9 @@ export default function ContactFormModal({ onClose }: Props) {
   const [submitted,  setSubmitted]  = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError,setSubmitError]= useState<string|null>(null);
+  const [turnstileToken,setTurnstileToken] = useState<string|null>(null);
+  const turnstileRef = useRef<TurnstileFieldHandle>(null);
+  const needsVerification = isTurnstileEnabled() && !turnstileToken;
 
   const set = (field: keyof ContactForm, val: string) => {
     setForm(p=>({ ...p,[field]:val }));
@@ -92,10 +96,14 @@ export default function ContactFormModal({ onClose }: Props) {
       const res  = await fetch(`${API}/contact`, {
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({ ...form, fullName:form.fullName.trim(), email:form.email.trim().toLowerCase(), phone:normalizePhone(form.phone) }),
+        body:JSON.stringify({ ...form, fullName:form.fullName.trim(), email:form.email.trim().toLowerCase(), phone:normalizePhone(form.phone), turnstileToken }),
       });
       const data = await res.json();
-      if (!res.ok) { setSubmitError(formatApiError(data)); return; }
+      if (!res.ok) {
+        turnstileRef.current?.reset(); // Turnstile tokens are single-use: the server may already have consumed it
+        setSubmitError(formatApiError(data));
+        return;
+      }
       setSubmitted(true);
     } catch {
       setSubmitError("Network error. Please check your connection and try again.");
@@ -219,6 +227,9 @@ export default function ContactFormModal({ onClose }: Props) {
             </div>
           </div>
 
+          <TurnstileField ref={turnstileRef} onToken={setTurnstileToken}/>
+          {needsVerification && <p style={{ fontSize:12,color:"#9CA3AF" }}>Please complete the verification check to send your message.</p>}
+
           {submitError && (
             <div role="alert" className="px-4 py-3 rounded-xl text-sm" style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>
               {submitError}
@@ -229,9 +240,9 @@ export default function ContactFormModal({ onClose }: Props) {
         {/* Footer */}
         <div className="flex items-center justify-between px-7 py-5 border-t sticky bottom-0 bg-white" style={{ borderColor:"#F3F4F6" }}>
           <p style={{ fontSize:12,color:"#9CA3AF" }}>We reply within 24 hours</p>
-          <button onClick={handleSubmit} disabled={submitting}
+          <button onClick={handleSubmit} disabled={submitting||needsVerification}
             className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90 active:scale-95"
-            style={{ background:submitting?"#9CA3AF":"#1A3A6B",color:"white" }}>
+            style={{ background:(submitting||needsVerification)?"#9CA3AF":"#1A3A6B",color:"white" }}>
             {submitting?"Sending...":"Send Message"}
             {!submitting&&<Send size={14}/>}
           </button>

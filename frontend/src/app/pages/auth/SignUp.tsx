@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, Link } from "react-router";
 import { Eye, EyeOff, Shield, UserCheck, Building2 } from "lucide-react";
 import {
@@ -8,6 +8,7 @@ import {
 import { formatApiError } from "../../../hooks/useApi";
 import { API } from "../../../lib/api";
 import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
+import TurnstileField, { isTurnstileEnabled, type TurnstileFieldHandle } from "../../components/ui/TurnstileField";
 
 
 interface SignUpForm {
@@ -160,6 +161,10 @@ export default function SignUp() {
     return ok;
   };
 
+  const [turnstileToken, setTurnstileToken] = useState<string|null>(null);
+  const turnstileRef = useRef<TurnstileFieldHandle>(null);
+  const needsVerification = isTurnstileEnabled() && !turnstileToken;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
@@ -175,10 +180,12 @@ export default function SignUp() {
           username:form.username,   email:form.email.trim().toLowerCase(),
           phone:normalizePhone(form.phone), country:form.country,
           role:form.role,           password:form.password,
+          turnstileToken,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
+        turnstileRef.current?.reset(); // Turnstile tokens are single-use: the server may already have consumed it
         setServerErrorCode(res.status);
         setServerError(formatApiError(data));
         return;
@@ -337,6 +344,11 @@ export default function SignUp() {
                 <Err field="confirmPassword"/>
               </div>
 
+              <div className="mb-5">
+                <TurnstileField ref={turnstileRef} onToken={setTurnstileToken}/>
+                {needsVerification && <p className="mt-2" style={{ fontSize:12,color:"#9CA3AF" }}>Please complete the verification check to continue.</p>}
+              </div>
+
               {serverError && (
                 <div role="alert" className="px-4 py-3 rounded-xl text-sm mb-5"
                   style={{ background:"#FEF2F2",border:"1px solid #FECACA",color:"#DC2626" }}>
@@ -350,9 +362,9 @@ export default function SignUp() {
                 </div>
               )}
 
-              <button type="submit" disabled={loading}
+              <button type="submit" disabled={loading||needsVerification}
                 className="w-full py-3 rounded-xl text-sm font-bold transition-all hover:opacity-90 active:scale-95"
-                style={{ background:loading?"#9CA3AF":"#1A3A6B",color:"white" }}>
+                style={{ background:(loading||needsVerification)?"#9CA3AF":"#1A3A6B",color:"white" }}>
                 {loading?"Creating account...":"Create Account"}
               </button>
             </form>

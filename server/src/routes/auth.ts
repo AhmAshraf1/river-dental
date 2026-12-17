@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { sendEmail, templates } from "../lib/email";
+import { requireTurnstile } from "../lib/turnstile";
 import { nameRegex, phoneRegex, LIMITS, passwordSchema } from "../lib/validators";
 export const authRouter = Router();
 
@@ -116,10 +117,13 @@ const SignUpSchema = z.object({
   country:   z.string().trim().min(1,  "Country is required"),
   role:      z.enum(["dentist", "dso"], { error: "Role must be dentist or dso" }),
   password:  passwordSchema,
+  turnstileToken: z.string().max(2048).optional(),
 });
 
 // POST /auth/signup  — public, no authenticate middleware
 authRouter.post("/signup", async (req, res) => {
+  if (!(await requireTurnstile(req, res))) return;
+
   const parsed = SignUpSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({

@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
+import { requireTurnstile } from "../lib/turnstile";
 import { nameRegex, phoneRegex, LIMITS } from "../lib/validators";
 
 export const applicationsRouter = Router();
@@ -59,6 +60,7 @@ const ApplicationSchema = z.object({
   budget:            z.coerce.number().positive().max(1_000_000),
   currency:          z.enum(["USD","EUR","GBP","CAD","AUD","AED","SAR","EGP","MAD","TRY","MYR"]).default("USD"),
   additionalNotes:   z.string().max(LIMITS.long).optional(),
+  turnstileToken:    z.string().max(2048).optional(),
   repCode:           z.string().trim().max(20).regex(/^[A-Za-z0-9-]+$/, "Invalid referral code").optional(), // from ?ref= query param
 }).superRefine((d, ctx) => {
   if (d.type === "DSO") {
@@ -76,6 +78,8 @@ const ApplicationSchema = z.object({
 
 // POST /applications
 applicationsRouter.post("/", async (req, res) => {
+  if (!(await requireTurnstile(req, res))) return;
+
   // 1. Merge body with optional ?ref= query param
   const payload = {
     ...req.body,

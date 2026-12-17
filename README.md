@@ -56,6 +56,14 @@ Server `.env` or `.dev.vars`: see `server/.dev.vars.example`.
 | API Worker (variable, optional) | `CERT_AUTO_GENERATE` | `true` generates certificate PDFs on confirm (needs more CPU than the free plan); default is manual upload |
 | Frontend Worker (**build** variable) | `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Baked in at build time; rebuild after changing |
 
+### Bot protection (Cloudflare Turnstile, optional)
+| Where | Name | Notes |
+|---|---|---|
+| API Worker (secret) | `TURNSTILE_SECRET` | If unset, verification is skipped (safe rollout). If set, public forms fail closed without a valid token |
+| Frontend Worker (**build** variable) | `VITE_TURNSTILE_SITE_KEY` | Public site key; if unset the widget is hidden and forms do not require it. Set both or neither |
+
+Setup steps and recommended WAF rate-limiting rules: [`docs/cloudflare-waf.md`](docs/cloudflare-waf.md).
+
 ## Deployment
 Both Workers build from `main` through Cloudflare Workers Builds.
 - `river-dental`: root `frontend`, build `npm install && npm run build`, assets from `dist`.

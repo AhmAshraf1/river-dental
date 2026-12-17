@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
@@ -8,6 +8,7 @@ import { Country } from "country-state-city";
 import { API } from "../../../lib/api";
 import FormPageShell from "../../components/ui/FormPageShell";
 import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
+import TurnstileField, { isTurnstileEnabled, type TurnstileFieldHandle } from "../../components/ui/TurnstileField";
 
 
 const STEPS = ["Personal Info","Experience","Learning Objectives","Timeline & Funding","Review"];
@@ -78,6 +79,9 @@ export default function Apply() {
   const [submitted,   setSubmitted]   = useState(false);
   const [submitting,  setSubmitting]  = useState(false);
   const [submitError, setSubmitError] = useState<string|null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string|null>(null);
+  const turnstileRef = useRef<TurnstileFieldHandle>(null);
+  const needsVerification = isTurnstileEnabled() && !turnstileToken;
   const [errors,      setErrors]      = useState<Partial<Record<keyof FormData,string>>>({});
   const [touched,     setTouched]     = useState<Partial<Record<keyof FormData,boolean>>>({});
   const [searchParams] = useSearchParams();
@@ -204,6 +208,7 @@ export default function Apply() {
         dateStart: ymd(form.dateStart),
         dateEnd:   ymd(form.dateEnd),
         ...(ref ? { repCode: ref } : {}),
+        turnstileToken,
       };
       const res = await fetch(`${API}/applications`, {
         method:"POST",
@@ -211,7 +216,11 @@ export default function Apply() {
         body:JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) { setSubmitError(formatApiError(data)); return; }
+      if (!res.ok) {
+        turnstileRef.current?.reset(); // Turnstile tokens are single-use: the server may already have consumed it
+        setSubmitError(formatApiError(data));
+        return;
+      }
       setSubmitted(true);
     } catch { setSubmitError("Network error. Please check your connection and try again."); }
     finally   { setSubmitting(false); }
@@ -526,6 +535,13 @@ export default function Apply() {
               </div>
             )}
 
+            {step===STEPS.length-1&&(
+              <div className="mt-5">
+                <TurnstileField ref={turnstileRef} onToken={setTurnstileToken}/>
+                {needsVerification&&<p className="mt-2" style={{ fontSize:12,color:"#9CA3AF" }}>Please complete the verification check to submit.</p>}
+              </div>
+            )}
+
             {submitError&&(
               <div className="mt-4 p-3 rounded-lg text-sm" style={{ background:"#FEF2F2",color:"#DC2626",border:"1px solid #FECACA" }}>
                 {submitError}
@@ -548,9 +564,9 @@ export default function Apply() {
                     style={{ background:"#1A3A5C",color:"white" }}>
                     Continue <ArrowRight size={14}/>
                   </button>
-                : <button onClick={handleSubmit} disabled={submitting}
+                : <button onClick={handleSubmit} disabled={submitting||needsVerification}
                     className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-                    style={{ background:submitting?"#9CA3AF":"#16A34A",color:"white" }}>
+                    style={{ background:(submitting||needsVerification)?"#9CA3AF":"#16A34A",color:"white" }}>
                     {submitting?"Submitting...":"Submit Application"}
                     {!submitting&&<CheckCircle2 size={14}/>}
                   </button>

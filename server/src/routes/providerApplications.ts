@@ -12,6 +12,7 @@ import { randomUUID } from "crypto";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
+import { requireTurnstile } from "../lib/turnstile";
 import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
 
@@ -138,6 +139,8 @@ const ApplicationSchema = z.object({
 
   mediaPaths:     z.array(z.string()).max(MAX_PHOTOS).default([]),
   agreementPath:  optStr,
+
+  turnstileToken: z.string().max(2048).optional(),
 });
 
 function validStoragePath(p: string) {
@@ -145,6 +148,8 @@ function validStoragePath(p: string) {
 }
 
 providerApplicationsRouter.post("/", async (req, res) => {
+  if (!(await requireTurnstile(req, res))) return;
+
   const parsed = ApplicationSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });

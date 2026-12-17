@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
+import { requireTurnstile } from "../lib/turnstile";
 import { nameRegex, phoneRegex, LIMITS } from "../lib/validators";
 
 export const contactRouter = Router();
@@ -17,10 +18,13 @@ const ContactSchema = z.object({
   phone:    z.string().trim().min(1, "Phone number is required").regex(phoneRegex, "Valid phone number is required"),
   subject:  z.enum(SUBJECTS, { error: "Please select a valid subject" }),
   message:  z.string().trim().min(10, "Message must be at least 10 characters").max(LIMITS.message),
+  turnstileToken: z.string().max(2048).optional(),
 });
 
 // POST /contact
 contactRouter.post("/", async (req, res) => {
+  if (!(await requireTurnstile(req, res))) return;
+
   const parsed = ContactSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
