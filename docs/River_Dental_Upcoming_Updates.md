@@ -141,7 +141,7 @@ Needs from you before F starts: approve this order; decide the provider name mas
 - Apply and Provider forms: link step error messages to their fields for screen readers.
 - Audit log: confirm rows appear in production after the migration (depends on the response "finish" event in Workers).
 - GitHub Actions: move `actions/checkout` and `setup-node` to versions on Node 24 (deprecation notice).
-- Admin lists for DSO consultations and contact messages do not exist (they are emailed only); add them, with CSV export, if wanted.
+- Admin lists for DSO consultations and contact messages: moved to Phase F (Admin → Enquiries inbox).
 
 **Still open from earlier**
 
