@@ -378,7 +378,9 @@ export default function DentistDashboard() {
                       Remaining balance of <strong>${payment.remaining?.toLocaleString()}</strong> is due by <strong>{payment.dueDate}</strong>.
                     </p>
                   </div>
-                  <button className="flex-shrink-0 px-4 py-2 min-h-10 rounded-lg text-sm font-semibold" style={{ background: "#D97706", color: "white" }}>Pay Now</button>
+                  <p className="flex-shrink-0 max-w-xs text-xs font-semibold" style={{ color: "#78350F" }}>
+                    Our team will email you the payment details and a secure payment link.
+                  </p>
                 </div>
               )}
             </div>
@@ -522,7 +524,7 @@ export default function DentistDashboard() {
                       Your case log summary, CE documentation, and completion certificate will appear here within 72 hours of program completion.
                     </p>
                     <div className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full text-xs font-semibold" style={{ background: "#FEF3C7", color: "#D97706" }}>
-                      <Clock size={12} /> Program not yet completed — {daysLeft} days remaining
+                      <Clock size={12} /> Program not yet completed{typeof daysLeft === "number" ? ` — ${daysLeft} days remaining` : ""}
                     </div>
                   </div>
                   <div className="p-5 rounded-xl border" style={{ borderColor: "#E8EAED", background: "#F8F9FB" }}>

@@ -1,11 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { Download, AlertCircle } from "lucide-react";
 import { useApi } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
 import { API } from "../../../lib/api";
+import { toCsv, downloadCsv, localDateStamp, type CsvColumn } from "../../../lib/csv";
 
 
 type CertMap = Record<string, string>;
+
+interface CertRecord {
+  bookingId: string;
+  certificateId: string;
+  issuedAt: string;
+  ceCredits: number;
+}
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   "Booked":                   { bg: "#C9A84C20",  text: "#C9A84C" },
@@ -17,47 +26,93 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
 
 const TABS = ["Overview", "Cohorts", "Completions", "Reports"];
 
+const TAB_PATHS: Record<string, string> = {
+  Overview:    "/dso",
+  Cohorts:     "/dso/cohorts",
+  Completions: "/dso/completions",
+  Reports:     "/dso/reports",
+};
+
+const pathToTab: Record<string, string> = Object.fromEntries(
+  Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab]),
+);
+
+const slugify = (text: string) =>
+  text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "cohort";
+
 export default function DSODashboard() {
-  const [tab,     setTab    ] = useState("Overview");
-  const [certMap, setCertMap] = useState<CertMap>({});
+  const location = useLocation();
+  const navigate = useNavigate();
+  const tab = pathToTab[location.pathname.replace(/\/+$/, "") || "/"] ?? "Overview";
+
+  const [pdfBusy,  setPdfBusy ] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const { data: profile, loading: profileLoading, error: profileError } = useApi<any>("/dso/profile");
-  const { data: cohorts, loading: cohortsLoading, error: cohortsError } = useApi<any[]>("/dso/cohorts");
+  const { data: cohorts, loading: cohortsLoading } = useApi<any[]>("/dso/cohorts");
+  const { data: certRecords } = useApi<CertRecord[]>("/dso/certificates");
 
-  // Fetch cert IDs when Completions tab opens
-  useEffect(() => {
-    if (tab !== "Completions" || !cohorts) return;
+  const certMap: CertMap = useMemo(
+    () => Object.fromEntries((certRecords ?? []).map((c) => [c.bookingId, c.certificateId])),
+    [certRecords],
+  );
+  const certByBooking = useMemo(
+    () => new Map((certRecords ?? []).map((c) => [c.bookingId, c])),
+    [certRecords],
+  );
 
-    const certifiedBookingIds = cohorts
-      .flatMap((c) => c.associates)
-      .filter((a: any) => a.completion === "Certified" && a.bookingId)
-      .map((a: any) => a.bookingId as string);
-
-    if (certifiedBookingIds.length === 0) return;
-
-    (async () => {
+  // The PDF link needs the Bearer token, so fetch a short-lived signed URL first
+  // The tab is opened synchronously in the click handler (popup blockers reject
+  // window.open after an await), then pointed at the signed URL once it arrives.
+  const openCertificatePdf = async (certId: string) => {
+    setPdfBusy(certId);
+    setPdfError(null);
+    const win = window.open("", "_blank");
+    if (win) win.opener = null;
+    try {
       const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      if (!token) return;
+      const res = await fetch(`${API}/certificates/${certId}/pdf-url`, {
+        headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
+      });
+      const json = res.ok ? await res.json() : null;
+      if (!json?.url) throw new Error("no url");
+      if (win) win.location.href = json.url;
+      else window.location.assign(json.url);
+    } catch {
+      win?.close();
+      setPdfError("Could not open the certificate. Please try again.");
+    } finally {
+      setPdfBusy(null);
+    }
+  };
 
-      const results = await Promise.allSettled(
-        certifiedBookingIds.map((bookingId) =>
-          fetch(`${API}/certificates/booking/${bookingId}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((cert: { id: string } | null) => cert ? { bookingId, certId: cert.id } : null)
-            .catch(() => null)
-        )
-      );
-
-      const map: CertMap = {};
-      for (const r of results) {
-        if (r.status === "fulfilled" && r.value) map[r.value.bookingId] = r.value.certId;
-      }
-      setCertMap(map);
-    })();
-  }, [tab, cohorts]);
+  const downloadCohortCsv = (cohort: any) => {
+    const associates: any[] = cohort.associates ?? [];
+    const hasEmail = associates.some((a) => a.email);
+    const columns: CsvColumn[] = [
+      { key: "name",       label: "Associate" },
+      ...(hasEmail ? [{ key: "email", label: "Email" }] : []),
+      { key: "status",     label: "Status" },
+      { key: "completion", label: "Completion" },
+      { key: "cases",      label: "Cases Completed" },
+      { key: "certified",  label: "Certificate Issued" },
+      { key: "issuedOn",   label: "Certificate Date" },
+    ];
+    const rows = associates.map((a) => {
+      const cert = a.bookingId ? certByBooking.get(a.bookingId) : undefined;
+      return {
+        name:       a.name,
+        email:      a.email ?? "",
+        status:     a.status ?? "",
+        completion: a.completion ?? "",
+        cases:      a.cases ?? "",
+        certified:  cert ? "Yes" : "No",
+        issuedOn:   cert ? localDateStamp(new Date(cert.issuedAt)) : "",
+      };
+    });
+    const filename = `river-dental-${slugify(`${cohort.program} ${cohort.dates ?? ""}`)}-${localDateStamp()}.csv`;
+    downloadCsv(filename, toCsv(rows, columns));
+  };
 
   const loading = profileLoading || cohortsLoading;
 
@@ -79,9 +134,6 @@ export default function DSODashboard() {
         {profileError === "404"
           ? "No DSO organisation is linked to this account. Contact the admin team to set one up."
           : "Could not connect to the server. Please check your connection and try again."}
-      </p>
-      <p className="text-xs font-mono p-2 rounded-lg" style={{ background: "#FEE2E2", color: "#DC2626" }}>
-        {profileError ?? cohortsError ?? "No DSO record linked to this account"}
       </p>
     </div>
   );
@@ -125,7 +177,7 @@ export default function DSODashboard() {
       <div className="bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
         <div className="flex overflow-x-auto border-b" style={{ borderColor: "#E8EAED" }}>
           {TABS.map((t) => (
-            <button key={t} onClick={() => setTab(t)}
+            <button key={t} onClick={() => navigate(TAB_PATHS[t])}
               className="px-4 sm:px-5 py-3.5 min-h-11 text-sm font-semibold whitespace-nowrap border-b-2 transition-all"
               style={{
                 borderBottomColor: tab === t ? "#C9A84C" : "transparent",
@@ -209,7 +261,8 @@ export default function DSODashboard() {
                         );
                       })}
                     </div>
-                    <button className="text-xs px-4 py-2 min-h-10 lg:min-h-0 rounded-lg font-semibold flex items-center gap-1.5"
+                    <button onClick={() => downloadCohortCsv(cohort)} disabled={cohort.associates.length === 0}
+                      className="text-xs px-4 py-2 min-h-10 lg:min-h-0 rounded-lg font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                       style={{ background: "#0C1B33", color: "white" }}>
                       <Download size={11} /> Download Report
                     </button>
@@ -248,11 +301,11 @@ export default function DSODashboard() {
                           </td>
                           <td className="px-4 py-3.5">
                             {a.completion === "Certified" && certId ? (
-                              <a href={`${API}/certificates/${certId}/pdf`} target="_blank" rel="noreferrer"
-                                className="flex w-fit items-center gap-1 text-xs px-3 py-1.5 min-h-10 lg:min-h-0 rounded-lg font-semibold"
+                              <button onClick={() => openCertificatePdf(certId)} disabled={pdfBusy === certId}
+                                className="flex w-fit items-center gap-1 text-xs px-3 py-1.5 min-h-10 lg:min-h-0 rounded-lg font-semibold disabled:opacity-60"
                                 style={{ background: "#0C1B33", color: "white" }}>
-                                <Download size={11} /> PDF
-                              </a>
+                                <Download size={11} /> {pdfBusy === certId ? "Opening…" : "PDF"}
+                              </button>
                             ) : a.completion === "Certified" ? (
                               <span className="text-xs" style={{ color: "#9CA3AF" }}>Generating…</span>
                             ) : (
@@ -266,6 +319,9 @@ export default function DSODashboard() {
                 </tbody>
               </table>
             </div>
+          )}
+          {tab === "Completions" && pdfError && (
+            <p role="alert" className="mt-3 text-xs font-semibold" style={{ color: "#DC2626" }}>{pdfError}</p>
           )}
 
           {/* Reports */}
@@ -282,7 +338,8 @@ export default function DSODashboard() {
                     <p className="text-sm font-semibold break-words" style={{ color: "#0C1B33" }}>{c.program} — {c.destination}</p>
                     <p className="text-xs" style={{ color: "#9CA3AF" }}>{c.associates.length} associates · {c.dates}</p>
                   </div>
-                  <button className="flex items-center gap-1.5 text-xs px-4 py-2 min-h-10 lg:min-h-0 rounded-lg font-semibold"
+                  <button onClick={() => downloadCohortCsv(c)} disabled={c.associates.length === 0}
+                    className="flex items-center gap-1.5 text-xs px-4 py-2 min-h-10 lg:min-h-0 rounded-lg font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ background: "#0C1B33", color: "white" }}>
                     <Download size={12} /> Download
                   </button>

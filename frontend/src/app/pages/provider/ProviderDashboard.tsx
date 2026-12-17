@@ -187,13 +187,28 @@ export default function ProviderDashboard() {
     ...(history ?? []).map((h: any) => projectToItem({ ...h, status: h.status }, "history")),
   ]), [requests, projects, history]);
 
-  const [withdrawing, setWithdrawing] = useState<string | null>(null);
-  const withdrawProposal = async (proposalId: string) => {
-    if (!window.confirm("Withdraw this proposal? You can submit a new one afterwards.")) return;
+  const [withdrawing, setWithdrawing]       = useState<string | null>(null);
+  const [withdrawTarget, setWithdrawTarget] = useState<string | null>(null);
+  const [withdrawError, setWithdrawError]   = useState<string | null>(null);
+  const closeWithdraw = () => {
+    if (withdrawing) return;
+    setWithdrawTarget(null);
+    setWithdrawError(null);
+  };
+  const confirmWithdraw = async () => {
+    if (!withdrawTarget || withdrawing) return;
+    const proposalId = withdrawTarget;
     setWithdrawing(proposalId);
+    setWithdrawError(null);
     const res = await apiCall("POST", `/provider/proposals/${proposalId}/withdraw`);
     setWithdrawing(null);
-    if (res.ok) { refetchProjects(); refetchRequests(); }
+    if (res.ok) {
+      setWithdrawTarget(null);
+      refetchProjects();
+      refetchRequests();
+    } else {
+      setWithdrawError(res.error ?? "Could not withdraw this proposal. Please try again.");
+    }
   };
 
   const loading = profileLoading || metricsLoading;
@@ -399,7 +414,7 @@ export default function ProviderDashboard() {
                           <td className="px-4 py-3.5 text-xs" style={{ color: "#9CA3AF" }}>{p.startDate ?? "TBD"}</td>
                           <td className="px-4 py-3.5 text-right">
                             {p.status === "awaiting_admin" && p.proposalId && (
-                              <button onClick={() => withdrawProposal(p.proposalId)} disabled={withdrawing === p.proposalId}
+                              <button onClick={() => { setWithdrawError(null); setWithdrawTarget(p.proposalId); }} disabled={withdrawing === p.proposalId}
                                 className="text-xs font-semibold px-3 py-1.5 min-h-10 lg:min-h-0 rounded-lg"
                                 style={{ background: "#FEF2F2", color: "#DC2626" }}>
                                 {withdrawing === p.proposalId ? "Withdrawing…" : "Withdraw"}
@@ -544,6 +559,32 @@ export default function ProviderDashboard() {
 
       {/* Support block visible on all non-overview/profile tabs too */}
       {tab !== "overview" && tab !== "profile" && <SupportBlock />}
+
+      <AppModal
+        open={!!withdrawTarget}
+        onClose={closeWithdraw}
+        title="Withdraw this proposal?"
+        description="You can submit a new one afterwards."
+        busy={!!withdrawing}
+        size="sm"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <button onClick={closeWithdraw} disabled={!!withdrawing} className="px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>
+              Cancel
+            </button>
+            <button onClick={confirmWithdraw} disabled={!!withdrawing}
+              className="px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm font-semibold"
+              style={{ background: "#DC2626", color: "white" }}>
+              {withdrawing ? "Withdrawing…" : "Withdraw"}
+            </button>
+          </div>
+        }>
+        {withdrawError && (
+          <div role="alert" className="p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
+            {withdrawError}
+          </div>
+        )}
+      </AppModal>
 
       {proposalTarget && (
         <ProposalModal
