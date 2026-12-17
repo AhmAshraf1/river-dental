@@ -4,6 +4,9 @@ import { RouterProvider } from "react-router";
 import { AuthProvider } from "./context/AuthContext";  // relative, not absolute
 import { router } from "./app/routes";
 import "./styles/index.css";
+import { initMonitoring } from "./lib/monitor";
+
+initMonitoring();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

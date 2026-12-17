@@ -43,6 +43,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Rep Tracking", href: "/admin/reps",        icon: Building2 },
     { label: "Provider Apps",href: "/admin/provider-applications", icon: Briefcase },
     { label: "Provider Pipeline", href: "/admin/provider-pipeline", icon: Briefcase },
+    { label: "Audit Log",    href: "/admin/audit-log",   icon: ShieldCheck },
   ],
   provider: [
     { label: "Overview",         href: "/provider",             icon: LayoutDashboard },

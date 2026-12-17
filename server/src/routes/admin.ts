@@ -12,6 +12,52 @@ adminRouter.use(authenticate as any);
 adminRouter.use(requireRole("admin") as any);
 
 // ─────────────────────────────────────────────
+// GET /admin/audit-logs
+// ─────────────────────────────────────────────
+const auditQuerySchema = z.object({
+  entity: z.string().trim().max(60).optional(),
+  actor:  z.string().uuid().optional(),
+  action: z.string().trim().max(100).optional(),
+  from:   z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to:     z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  limit:  z.coerce.number().int().min(1).max(200).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+adminRouter.get("/audit-logs", async (req, res) => {
+  const parsed = auditQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid query", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+  const q = parsed.data;
+
+  let query = supabase
+    .from("audit_logs")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(q.offset, q.offset + q.limit - 1);
+
+  if (q.entity) query = query.eq("entity", q.entity);
+  if (q.actor)  query = query.eq("actor_id", q.actor);
+  if (q.action) query = query.ilike("action", `%${q.action.replace(/[%_,()]/g, " ")}%`);
+  if (q.from)   query = query.gte("created_at", `${q.from}T00:00:00Z`);
+  if (q.to)     query = query.lte("created_at", `${q.to}T23:59:59.999Z`);
+
+  const { data, error, count } = await query;
+  if (error) {
+    const missing = error.code === "42P01" || error.code === "PGRST205" || /audit_logs/.test(error.message ?? "");
+    if (missing) {
+      res.json({ items: [], total: 0, notInstalled: true });
+      return;
+    }
+    res.status(500).json({ error: "Failed to load audit log" });
+    return;
+  }
+  res.json({ items: data ?? [], total: count ?? 0 });
+});
+
+// ─────────────────────────────────────────────
 // GET /admin/stats
 // ─────────────────────────────────────────────
 adminRouter.get("/stats", async (_req, res) => {

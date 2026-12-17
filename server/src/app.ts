@@ -20,11 +20,21 @@ import { providerRouter }         from "./routes/provider";
 import { publicLimiter, authLimiter, apiLimiter, uploadLimiter } from "./middleware/rateLimiter";
 import { sanitizeBody }           from "./middleware/sanitize";
 import { errorHandler }           from "./middleware/errorHandler";
+import { auditAdmin }             from "./middleware/audit";
 
 const app = express();
 
 // Behind a proxy (Cloudflare / Railway): use the forwarded client IP
 app.set("trust proxy", 1);
+
+// ── 0. Request id ────────────────────────────────────────────────────────────
+app.use((req, res, next) => {
+  const id = crypto.randomUUID();
+  (req as any).id = id;
+  res.locals.requestId = id;
+  res.setHeader("X-Request-Id", id);
+  next();
+});
 
 // ── 1. CORS ─────────────────────────────────────────────────────────────────
 app.use(cors({
@@ -38,6 +48,7 @@ app.use(cors({
   credentials: true,
   methods:     ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
+  exposedHeaders: ["X-Request-Id"],
 }));
 
 // ── 2. Logging ───────────────────────────────────────────────────────────────
@@ -76,14 +87,14 @@ app.use("/auth", apiLimiter, authRouter);
 
 // Protected — JWT required inside each router
 // Must be mounted BEFORE /admin so these routes are matched first
-app.use("/admin/provider-applications", apiLimiter, adminProviderApplicationsRouter);
-app.use("/admin/bookings", apiLimiter, adminBookingsRouter);
-app.use("/admin",        apiLimiter, adminRouter);
+app.use("/admin/provider-applications", apiLimiter, auditAdmin, adminProviderApplicationsRouter);
+app.use("/admin/bookings", apiLimiter, auditAdmin, adminBookingsRouter);
+app.use("/admin",        apiLimiter, auditAdmin, adminRouter);
 app.use("/bookings",     apiLimiter, bookingsRouter);
 app.use("/dso",          apiLimiter, dsoRouter);
-app.use("/case-logs",    apiLimiter, caseLogsRouter);
-app.use("/refunds",      apiLimiter, refundsRouter);
-app.use("/certificates", apiLimiter, certificateRoutes);
+app.use("/case-logs",    apiLimiter, auditAdmin, caseLogsRouter);
+app.use("/refunds",      apiLimiter, auditAdmin, refundsRouter);
+app.use("/certificates", apiLimiter, auditAdmin, certificateRoutes);
 app.use("/provider",     apiLimiter, providerRouter);
 
 

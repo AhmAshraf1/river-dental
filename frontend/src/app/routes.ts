@@ -42,6 +42,9 @@ import AdminBookings from "./pages/admin/AdminBookings";
 import AdminProviderPipeline from "./pages/admin/AdminProviderPipeline";
 
 
+import AdminAuditLog from "./pages/admin/AdminAuditLog";
+import RouteError, { NotFoundPage } from "./components/RouteError";
+
 import ProviderDashboard from "./pages/provider/ProviderDashboard";
 
 // Role-specific layout wrappers — React.createElement used instead of JSX (file is .ts not .tsx)
@@ -55,10 +58,15 @@ function protect(roles: string[], layout: React.ReactElement) {
   return React.createElement(ProtectedRoute, { allowedRoles: roles, children: layout });
 }
 
+// Catch-all inside the public layout (header/footer stay). Rendered directly: a Response
+// thrown during render is NOT a route error response (isRouteErrorResponse() would be false),
+// so it would show "Something went wrong" and be reported to Sentry as an error.
+
 export const router = createBrowserRouter([
   {
     path: "/",
     Component: PublicLayout,
+    ErrorBoundary: RouteError,
     children: [
       { index: true,          Component: Home },
       { path: "for-dentists", Component: ForDentists },
@@ -71,15 +79,17 @@ export const router = createBrowserRouter([
       { path: "destinations", Component: Destinations },
       { path: "apply",        Component: Apply },
       { path: "user-agreement",  Component: UserAgreement },
+      { path: "*",               Component: NotFoundPage },
     ],
   },
-  { path: "/login", Component: Login },
-  { path: "/signup", Component: SignUp },
+  { path: "/login", Component: Login, ErrorBoundary: RouteError },
+  { path: "/signup", Component: SignUp, ErrorBoundary: RouteError },
   { path: "/forgot-password", Component: ForgotPassword },
   { path: "/reset-password",  Component: ResetPassword },
 
   {
     path: "/dentist",
+    ErrorBoundary: RouteError,
     element: protect(["dentist"], React.createElement(DentistLayout)),
     children: [
       { index: true,        Component: DentistDashboard },
@@ -93,6 +103,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/dso",
+    ErrorBoundary: RouteError,
     element: protect(["dso"], React.createElement(DSOLayout)),
     children: [
       { index: true,         Component: DSODashboard },
@@ -103,6 +114,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/admin",
+    ErrorBoundary: RouteError,
     element: protect(["admin"], React.createElement(AdminLayout)),
     children: [
       { index: true,         Component: AdminOverview },
@@ -115,10 +127,12 @@ export const router = createBrowserRouter([
       { path: "reps",        Component: AdminReps },
       { path: "provider-applications", Component: AdminProviderApplications },
       { path: "provider-pipeline", Component: AdminProviderPipeline },
+      { path: "audit-log",   Component: AdminAuditLog },
     ],
   },
   {
     path: "/provider",
+    ErrorBoundary: RouteError,
     element: protect(["provider"], React.createElement(ProviderLayout)),
     children: [
       { index: true,       Component: ProviderDashboard },
