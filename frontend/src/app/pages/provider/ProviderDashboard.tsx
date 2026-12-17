@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, Fragment } from "react";
+import { useState, useEffect, useMemo, useRef, Fragment } from "react";
 import { useLocation } from "react-router";
 import {
   Inbox, Briefcase, History as HistoryIcon, TrendingUp, ShieldCheck,
@@ -82,13 +82,68 @@ function SupportBlock() {
 }
 
 // ── Submit proposal modal ───────────────────────────────────────────
-function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClose: () => void; onSubmitted: () => void }) {
-  const [pricing, setPricing]           = useState("");
-  const [proposedDates, setProposedDates] = useState("");
-  const [terms, setTerms]               = useState("");
-  const [notes, setNotes]               = useState("");
+function ProposalModal({ request, proposal, userId, onClose, onSubmitted }: {
+  request: any; proposal?: any; userId: string; onClose: () => void; onSubmitted: () => void;
+}) {
+  const editing = !!proposal?.id;
+  const initial = {
+    pricing: editing && proposal.pricing != null ? String(proposal.pricing) : "",
+    proposedDates: editing ? proposal.proposedDates ?? "" : "",
+    terms: editing ? proposal.terms ?? "" : "",
+    notes: editing ? proposal.notes ?? "" : "",
+  };
+  const draftKey = `rd_proposal_draft_${userId}_${editing ? `edit-${proposal.id}` : request.id}`;
+
+  const [pricing, setPricing]           = useState(initial.pricing);
+  const [proposedDates, setProposedDates] = useState(initial.proposedDates);
+  const [terms, setTerms]               = useState(initial.terms);
+  const [notes, setNotes]               = useState(initial.notes);
   const [submitting, setSubmitting]     = useState(false);
   const [error, setError]               = useState<string | null>(null);
+  const [restored, setRestored]         = useState(false);
+  const [saved, setSaved]               = useState(false);
+  const hydrated = useRef(false);
+
+  // Restore a saved draft once on open
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && typeof d === "object") {
+          setPricing(String(d.pricing ?? ""));
+          setProposedDates(String(d.proposedDates ?? ""));
+          setTerms(String(d.terms ?? ""));
+          setNotes(String(d.notes ?? ""));
+          setRestored(true);
+        }
+      }
+    } catch { /* ignore corrupt/unavailable storage */ }
+    hydrated.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Debounced autosave (skipped while untouched/identical to the starting values)
+  useEffect(() => {
+    if (!hydrated.current || submitting) return;
+    const t = setTimeout(() => {
+      try {
+        const same = pricing === initial.pricing && proposedDates === initial.proposedDates && terms === initial.terms && notes === initial.notes;
+        if (same) { localStorage.removeItem(draftKey); setSaved(false); return; }
+        localStorage.setItem(draftKey, JSON.stringify({ pricing, proposedDates, terms, notes }));
+        setSaved(true);
+      } catch { /* storage full/blocked */ }
+    }, 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pricing, proposedDates, terms, notes, submitting]);
+
+  const clearDraft = () => { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } };
+  const discardDraft = () => {
+    clearDraft();
+    setPricing(initial.pricing); setProposedDates(initial.proposedDates); setTerms(initial.terms); setNotes(initial.notes);
+    setRestored(false); setSaved(false);
+  };
 
   const handleSubmit = async () => {
     if (submitting) return;
@@ -98,26 +153,31 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
 
     setSubmitting(true);
     setError(null);
-    const res = await apiCall("POST", `/provider/requests/${request.id}/proposals`, {
-      pricing: Number(pricing),
-      proposed_dates: proposedDates.trim(),
-      terms: terms.trim(),
-      notes: notes.trim() || undefined,
-    });
+    const res = await apiCall(
+      editing ? "PUT" : "POST",
+      editing ? `/provider/proposals/${proposal.id}` : `/provider/requests/${request.id}/proposals`,
+      {
+        pricing: Number(pricing),
+        proposed_dates: proposedDates.trim(),
+        terms: terms.trim(),
+        notes: notes.trim() || undefined,
+      },
+    );
     setSubmitting(false);
 
-    if (!res.ok) { setError(res.error ?? "Failed to submit proposal."); return; }
+    if (!res.ok) { setError(res.error ?? (editing ? "Failed to save changes." : "Failed to submit proposal.")); return; }
+    clearDraft();
     onSubmitted();
   };
 
   const inputClass = "w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]";
   const inputStyle = { borderColor: "#E8EAED", color: "#0C1B33", background: "white" };
 
-  const dirty = !!(pricing || proposedDates || terms || notes);
+  const dirty = pricing !== initial.pricing || proposedDates !== initial.proposedDates || terms !== initial.terms || notes !== initial.notes;
 
   return (
-    <AppModal open onClose={onClose} title="Submit Proposal"
-      description={`${request.applicantName} · ${request.specialty} · ${request.country}`}
+    <AppModal open onClose={onClose} title={editing ? "Edit Proposal" : "Submit Proposal"}
+      description={[request.applicantName, request.specialty, request.country].filter(Boolean).join(" · ")}
       dirty={dirty && !submitting} busy={submitting}
       footer={({ requestClose }) => (
         <div className="flex flex-wrap justify-end gap-2">
@@ -127,10 +187,16 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
           <button onClick={handleSubmit} disabled={submitting}
             className="flex items-center gap-2 px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm font-semibold"
             style={{ background: submitting ? "#9CA3AF" : "#0C1B33", color: "white" }}>
-            <Send size={13} /> {submitting ? "Submitting…" : "Submit Proposal"}
+            <Send size={13} /> {editing ? (submitting ? "Saving…" : "Save Changes") : (submitting ? "Submitting…" : "Submit Proposal")}
           </button>
         </div>
       )}>
+  {restored && (
+    <div className="mb-3 flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-lg" style={{ background: "#F8F9FB", color: "#6B7280" }}>
+      <span>Draft restored</span>
+      <button type="button" onClick={discardDraft} disabled={submitting} className="font-semibold underline" style={{ color: "#0C1B33" }}>Discard draft</button>
+    </div>
+  )}
   <div className="space-y-4">
     <div>
       <label htmlFor="pm-pricing" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Pricing (USD) *</label>
@@ -153,6 +219,8 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
         value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes for admin review..." />
     </div>
   </div>
+
+  {saved && <p className="mt-2 text-[11px]" style={{ color: "#9CA3AF" }} aria-live="polite">Draft saved</p>}
 
   {error && (
     <div role="alert" className="mt-4 p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
@@ -364,6 +432,7 @@ export default function ProviderDashboard() {
     ...(history ?? []).map((h: any) => projectToItem({ ...h, status: h.status }, "history")),
   ]), [requests, projects, history]);
 
+  const [editTarget, setEditTarget] = useState<any>(null);
   const [withdrawing, setWithdrawing]       = useState<string | null>(null);
   const [withdrawTarget, setWithdrawTarget] = useState<string | null>(null);
   const [withdrawError, setWithdrawError]   = useState<string | null>(null);
@@ -603,6 +672,13 @@ export default function ProviderDashboard() {
                           <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>${(p.value ?? 0).toLocaleString()}</td>
                           <td className="px-4 py-3.5 text-xs" style={{ color: "#9CA3AF" }}>{p.startDate ?? "TBD"}</td>
                           <td className="px-4 py-3.5 text-right">
+                            {p.status === "awaiting_admin" && p.proposalId && (
+                              <button onClick={() => setEditTarget(p)} disabled={withdrawing === p.proposalId}
+                                className="text-xs font-semibold px-3 py-1.5 min-h-10 lg:min-h-0 rounded-lg mr-2"
+                                style={{ background: "#F3F4F6", color: "#0C1B33" }}>
+                                Edit proposal
+                              </button>
+                            )}
                             {p.status === "awaiting_admin" && p.proposalId && (
                               <button onClick={() => { setWithdrawError(null); setWithdrawTarget(p.proposalId); }} disabled={withdrawing === p.proposalId}
                                 className="text-xs font-semibold px-3 py-1.5 min-h-10 lg:min-h-0 rounded-lg"
@@ -884,9 +960,20 @@ export default function ProviderDashboard() {
         />
       )}
 
+      {editTarget && (
+        <ProposalModal
+          request={{ id: editTarget.id, applicantName: editTarget.applicantName }}
+          proposal={{ id: editTarget.proposalId, pricing: editTarget.pricing ?? editTarget.value, proposedDates: editTarget.proposedDates, terms: editTarget.terms, notes: editTarget.notes }}
+          userId={user?.id ?? "anonymous"}
+          onClose={() => setEditTarget(null)}
+          onSubmitted={() => { setEditTarget(null); refetchProjects(); }}
+        />
+      )}
+
       {proposalTarget && (
         <ProposalModal
           request={proposalTarget}
+          userId={user?.id ?? "anonymous"}
           onClose={() => setProposalTarget(null)}
           onSubmitted={() => { setProposalTarget(null); refetchRequests(); }}
         />

@@ -141,6 +141,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logout() {
     await supabase.auth.signOut();
     clearApiCache(); // drop cached GET data from this session on shared devices
+    // Unsent provider proposal drafts (pricing/terms) must not outlive the session on a shared device.
+    try {
+      const stale: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("rd_proposal_draft_")) stale.push(k);
+      }
+      stale.forEach((k) => localStorage.removeItem(k));
+    } catch { /* storage unavailable */ }
     setUser(null);
   }
 

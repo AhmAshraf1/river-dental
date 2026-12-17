@@ -12,8 +12,8 @@
 //   `MASK_APPLICANT_UNTIL_APPROVED` below if product decides otherwise.
 // - Multi-seat institutions: one login per provider (owner_id), same
 //   pattern as `dsos`. Revisit if product asks for multiple staff seats.
-// - Proposal editing: providers may only withdraw + resubmit while a
-//   proposal sits at admin review — no in-place edit endpoint yet.
+// - Proposal editing: while a proposal sits at admin review the provider can
+//   edit it in place (PUT /proposals/:id) or withdraw + resubmit.
 import { Router } from "express";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
@@ -435,6 +435,66 @@ providerRouter.get("/profile-change-requests", async (req: AuthRequest, res) => 
 });
 
 // ─────────────────────────────────────────────
+// PUT /provider/proposals/:id
+// Edit a proposal while it still awaits admin review. Same fields/validation
+// as create. Only the owning provider (others get 404, no existence leak).
+// ─────────────────────────────────────────────
+providerRouter.put("/proposals/:id", async (req: AuthRequest, res) => {
+  const parsed = ProposalSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const { data: existing } = await supabase
+    .from("proposals")
+    .select("id, status")
+    .eq("id", req.params.id)
+    .eq("provider_id", providerId)
+    .maybeSingle();
+
+  if (!existing) { res.status(404).json({ error: "Proposal not found" }); return; }
+  if (existing.status !== "pending_admin_review") {
+    res.status(409).json({ error: "Only proposals awaiting admin review can be edited", code: "NOT_EDITABLE" });
+    return;
+  }
+
+  const d = parsed.data;
+  const now = new Date().toISOString();
+  const { data: updated, error } = await supabase
+    .from("proposals")
+    .update({
+      pricing: d.pricing,
+      currency: d.currency,
+      proposed_dates: d.proposed_dates,
+      terms: d.terms,
+      notes: d.notes ?? null,
+      updated_at: now,
+    })
+    .eq("id", existing.id)
+    .eq("provider_id", providerId)
+    .eq("status", "pending_admin_review")
+    .select()
+    .single();
+
+  if (error || !updated) {
+    res.status(500).json({ error: error?.message ?? "Failed to update proposal" });
+    return;
+  }
+
+  // Keep the placeholder project's displayed value in sync
+  await supabase.from("provider_projects")
+    .update({ value: d.pricing, updated_at: now })
+    .eq("proposal_id", existing.id)
+    .eq("status", "awaiting_admin");
+
+  res.json(updated);
+});
+
+// ─────────────────────────────────────────────
 // POST /provider/proposals/:id/withdraw
 // Only while the proposal still sits at admin review. The request goes back
 // to "routed" so the provider can resubmit; the placeholder project is cancelled.
@@ -483,7 +543,7 @@ providerRouter.get("/projects", async (req: AuthRequest, res) => {
     .from("provider_projects")
     .select(`
       id, status, start_date, value, created_at, updated_at,
-      proposals ( id, pricing, proposed_dates, terms, status, submitted_at, sent_to_applicant_at ),
+      proposals ( id, pricing, currency, proposed_dates, terms, notes, status, submitted_at, sent_to_applicant_at ),
       users ( first_name, last_name )
     `)
     .eq("provider_id", providerId)
@@ -515,6 +575,9 @@ providerRouter.get("/projects", async (req: AuthRequest, res) => {
       proposalId: proposal?.id ?? null,
       proposedDates: proposal?.proposed_dates ?? null,
       terms: proposal?.terms ?? null,
+      pricing: proposal?.pricing ?? null,
+      currency: proposal?.currency ?? null,
+      notes: proposal?.notes ?? null,
       applicantName: !applicant
         ? null
         : projectShowsIdentity(p.status)
