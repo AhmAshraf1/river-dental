@@ -1,8 +1,10 @@
 # River Dental — Upcoming Updates (as of 17 Dec 2026)
 
-Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `2a90753`). CI: GitHub Actions on every push. Detailed status tables are in `docs/River_Dental_Project_Review.tex` / `.pdf`. From 17 Dec this Markdown file is the plan of record (no LaTeX/PDF copies).
+Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `a1b54e7`). CI: GitHub Actions on every push. Detailed status tables are in `docs/River_Dental_Project_Review.tex` / `.pdf`. From 17 Dec this Markdown file is the plan of record (no LaTeX/PDF copies).
 
 ## 1. What is finished (no action needed)
+
+**Phase F — portal improvements for Admin, Dentist, DSO and Provider: done 17 Dec** (details in section 5).
 
 **Before this round (up to 14 Dec)**
 
@@ -36,22 +38,22 @@ Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `2a90753`). CI: GitH
 ## 2. Your actions (needed, in this order)
 
 1. **Run `0005_audit_log.sql`** in the Supabase SQL Editor. Then Admin → Audit Log starts recording.
-2. **Run migration `0003_retire_clinic_role.sql`** steps 1, 2, 3a and 4 (still open from last round). Step 6 can follow.
-3. **Run only the read-only Step 1 of `0004_harden_user_roles.sql`** and tell me what it shows.
-4. **Turnstile:** create a widget in Cloudflare (hostnames: the frontend `workers.dev` host and `localhost`), then set `VITE_TURNSTILE_SITE_KEY` as a build variable on the `river-dental` Worker and `TURNSTILE_SECRET` as a secret on `river-dental-api`. Set **both together**; with only the secret, every form is rejected. Steps in `docs/cloudflare-waf.md`.
-5. **Sentry (optional):** create a free project and set `SENTRY_DSN` (API secret) and `VITE_SENTRY_DSN` (frontend build variable). Without it, errors are still in Workers Logs.
-6. **E2E admin test (optional):** add `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` as GitHub repository secrets, using a dedicated test admin account.
-7. In Supabase → Authentication → URL Configuration, add the `/reset-password` redirect URLs; set up custom SMTP (Resend).
-8. Rotate or disable seed accounts listed in `backend-docs`.
-9. Optional: run `0002_provider_earnings_unique.sql`.
-10. Tell me when to delete the test data (contact row "TEST Claude Verification", declined application `RDP-49920C` and its photo). Delete Railway when you are ready.
+2. **Run `0006_portal_improvements.sql`** (after 0005). It turns on enquiry status/notes, DSO associate requests, provider profile change requests and decline reasons.
+3. **Run migration `0003_retire_clinic_role.sql`** steps 1, 2, 3a and 4 (still open from last round). Step 6 can follow.
+4. **Run only the read-only Step 1 of `0004_harden_user_roles.sql`** and tell me what it shows.
+5. **Turnstile:** create a widget in Cloudflare (hostnames: the frontend `workers.dev` host and `localhost`), then set `VITE_TURNSTILE_SITE_KEY` as a build variable on the `river-dental` Worker and `TURNSTILE_SECRET` as a secret on `river-dental-api`. Set **both together**; with only the secret, every form is rejected. Steps in `docs/cloudflare-waf.md`.
+6. **Sentry (optional):** create a free project and set `SENTRY_DSN` (API secret) and `VITE_SENTRY_DSN` (frontend build variable). Without it, errors are still in Workers Logs.
+7. **E2E admin test (optional):** add `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` as GitHub repository secrets, using a dedicated test admin account.
+8. In Supabase → Authentication → URL Configuration, add the `/reset-password` redirect URLs; set up custom SMTP (Resend).
+9. Disable or change the seed accounts (`dentist@`, `dso@`, `clinic@riverdental.com`): Admin → Users now has Disable and Reset link. The `clinic@` user still has the retired clinic role.
+10. Optional: run `0002_provider_earnings_unique.sql`.
+11. Tell me when to delete the test data (contact row "TEST Claude Verification", declined application `RDP-49920C` and its photo). Delete Railway when you are ready.
 
 ## 3. Decisions needed
 
 | Decision | Why it matters |
 |---|---|
-| **Provider sees applicant names before approval?** | `/provider/projects` and `/provider/history` return the applicant's name once a proposal is submitted; only `/provider/requests` is masked. The new bell and timeline show this name. Mask both if identity must stay hidden until approval. |
-| Phase F order and scope (section 5) | Which portal work comes first; whether DSOs may add associates themselves |
+| Email confirmation at sign-up | Sign-up creates accounts without verifying the email. Turning on confirmation would make email-based linking (bookings, cohort members, DSO owners) safe and allow automatic booking links. |
 | Custom domain for the site | Cloudflare WAF rate-limit rules need a zone; `workers.dev` cannot have them. In-app rate limits stay on meanwhile. |
 | Free vs paid Workers plan (~$5/month) | Cron-based refund auto-flagging, PDF auto-generation, higher CPU budget |
 | Migrations via Supabase CLI or manual SQL | Reproducible schema |
@@ -63,77 +65,65 @@ Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `2a90753`). CI: GitH
 - C2 Checkout, webhook handler, payment status on bookings, emailed receipts.
 - C3 Commission accrual from paid bookings; provider payout records.
 
-## 5. Phase F — Portal improvements (proposed, not started)
+## 5. Phase F — Portal improvements (done 17 Dec)
 
-Review of the four portals on 17 Dec 2026: **Admin**, **Dentist**, **DSO** and **Provider**. (The provider portal exists at `/provider`: overview, requests, projects, history, earnings, profile.) Items are grouped by priority: **P1** = bug or security gap, fix first; **P2** = missing feature that blocks real use; **P3** = polish. Nothing here is built yet; it follows the usual flow (plan approved by you → build → Opus review → live check).
+Built in four waves (Sonnet and Haiku builders, Opus orchestrator, an Opus review after every wave). 308 API tests; CI green; each wave checked on the live site. Your decisions applied: providers see the applicant's name only once the project is **confirmed**; DSOs **request** associates and an admin approves.
 
-### F0 — Fixes across portals (P1, do first)
+**Features marked † need migration `0006_portal_improvements.sql`.** Until you run it they show a "run migration 0006" notice to admins and "not available yet" to DSOs and providers.
 
-| # | Issue | Where | Fix |
-|---|---|---|---|
-| F0.1 | **Any signed-in role can read any certificate.** `GET /certificates/booking/:id` and `GET /certificates/:id/pdf-url` only check ownership when the role is `dentist`; a provider or a DSO from another organisation passes. | `server/src/routes/certificates.ts` | Allow admin; dentist only for own booking; DSO only when the booking belongs to one of its cohorts; everyone else 403. Add tests. |
-| F0.2 | No account page in any portal: users cannot change their password, name or phone after sign-up. | all portals | Shared **Account settings** page (`/account`) linked from every sidebar: edit name/phone (with the shared country picker), change password, sign out of other sessions. |
-| F0.3 | Withdraw/confirm actions still use `window.confirm` and fail silently on error. | `ProviderDashboard.tsx` withdraw | Use `AppModal` confirm and show the error message. |
+### Wave 1 — security and bugs
 
-### Admin portal (`/admin`)
+| Item | Status |
+|---|---|
+| Certificate access: admin, the owning dentist, or the owning DSO only; everyone else 403 | Done, verified live |
+| Providers see applicant name and email only once the project is confirmed (requests, projects, history) | Done |
+| Dentist portal shows the current/next booking (not the oldest); live "days until"; `/bookings/me/all` | Done |
+| DSO: tabs follow the URL; certificate PDFs open; cohort CSV reports; one request for all certificates | Done |
+| Provider Withdraw: proper confirm dialog with errors; "Pay Now" replaced by a payment note (until Phase C) | Done |
 
-| P | Improvement | Why |
-|---|---|---|
-| P2 | **DSO and cohort management**: create a DSO organisation, link the DSO user, create cohorts, add/remove associates, attach bookings. | Today no screen or API creates `dsos`, `cohorts` or `cohort_members`; the DSO portal only works with rows entered by hand in Supabase ("DSO profile not found" otherwise). |
-| P2 | **User management**: list users by role, search, change role (admin only), disable/enable sign-in, resend invite or reset link. | Seed accounts, retired clinic users and test users can only be handled in Supabase today. |
-| P2 | **Enquiries inbox**: DSO consultation requests and Contact messages as admin lists with status (new / contacted / closed), notes and CSV export. | They are only emailed today; nothing is tracked. |
-| P2 | **Booking creation and linking**: a booking is created only when a lead is approved *and* an account with the same email already exists. Add "Create booking" from a lead, and auto-link when the dentist signs up later. | Dentists who sign up after approval have no booking. |
-| P3 | Destinations management (add/edit destinations used by Programs). | Destinations are read-only today. |
-| P3 | Overview: date-range filter, conversion funnel (lead → approved → booked → completed), links from each card to the filtered list. | Better daily use. |
-| P3 | Bulk actions on Leads (status change, export selected) and saved filters. | Speed. |
+### Wave 2 — admin tools
 
-### Dentist portal (`/dentist`)
+| Item | Status |
+|---|---|
+| Admin → DSOs: organisations, owner link, cohorts, members, associate-request queue† | Done |
+| Admin → Users: search, change role, disable/enable sign-in (blocked at once), send reset link; cannot change or disable yourself | Done, verified live |
+| Admin → Enquiries: DSO consultations and contact messages with status, notes† and CSV | Done, verified live (list works now; status/notes need 0006) |
+| "Create booking" on approved dentist leads | Done |
+| Sign-up auto-linking of bookings by email | **Not done on purpose:** sign-up does not verify email, so auto-linking would let anyone claim another person's booking. Admins use "Create booking" after the dentist signs up. |
 
-| P | Improvement | Why |
-|---|---|---|
-| P1 | **Shows the wrong booking for returning dentists**: `/bookings/me` returns the *oldest* booking (`limit 1`, oldest first). | A second program is never shown. Return the current/next booking, and list past bookings. |
-| P1 | **"Days until" is frozen**: `days_until` is stored when the booking is created and never updated. | Compute it from the start date when read. |
-| P2 | **My programs** list: past and upcoming bookings, each with its report and certificate. | Follows from the fix above. |
-| P2 | "Pay Now" button does nothing. | Until Phase C, replace it with clear payment instructions or "Our team will contact you"; wire it in Phase C. |
-| P3 | Program timeline (applied → approved → booked → travel → completed → certified), like the provider timeline. | Clear status at a glance. |
-| P3 | Notifications bell (materials released, checklist items due, certificate ready). | Fewer support emails. |
-| P3 | Refund/support request form linked to the booking (writes a request admins see). | Today it is email only. |
+### Wave 3 — portal features
 
-### DSO portal (`/dso`)
+| Item | Status |
+|---|---|
+| Account settings in every portal: edit name/phone/country, change password (signs out other devices), sign out other devices | Done, verified live |
+| Dentist → My Programs: past and upcoming programs with certificate downloads | Done |
+| DSO → Requests: request associates (paste many), track status† | Done |
+| Provider: "Not interested" on requests; profile change requests approved in Admin → Provider Apps → Profile changes†; earnings range, payout status, CSV | Done |
 
-| P | Improvement | Why |
-|---|---|---|
-| P1 | **Download buttons do nothing**: "Download Report" (Cohorts tab) and "Download" (Reports tab) have no action. | Build cohort and associate reports (CSV now; PDF later with the PDF work), or hide the buttons until ready. |
-| P1 | **Certificate PDF link is broken**: it points to `/certificates/:id/pdf`, which does not exist, and a plain link cannot send the sign-in token. | Use `/certificates/:id/pdf-url` like the dentist portal (after F0.1 allows DSO access to its own associates). |
-| P2 | Tabs are not linked to the URL: `/dso/cohorts`, `/dso/completions`, `/dso/reports` all open Overview. | Read the tab from the URL, as the dentist and provider portals do. |
-| P2 | Certificates are fetched one request per associate. | Add one endpoint that returns all certificates for the DSO's cohorts. |
-| P2 | Request a new cohort / add associates from the portal (goes to admin for approval). | Today the DSO must email. |
-| P3 | Per-cohort progress (booked, travelled, completed, certified), CE credits total, spend summary (after Phase C). | Value for DSO managers. |
-| P3 | Error screen shows raw codes ("404"); use friendly text only. | Polish. |
+### Wave 4 — polish
 
-### Provider portal (`/provider`)
-
-| P | Improvement | Why |
-|---|---|---|
-| P1 | Applicant name visible before approval on Projects and History (see Decisions). | Decide, then mask like `/provider/requests` if needed. |
-| P2 | **Profile can't be updated**: the Profile tab is read-only. Allow editing contact details, capacity, specialties and payout details, and uploading renewed credentials (changes go to admin for approval). | Providers must email today. |
-| P2 | "Not interested" / decline a request, with an optional reason. | Lets admins re-route faster; improves the acceptance-rate metric. |
-| P2 | Earnings: date-range filter (fixed to 6 months today), payout status per item, CSV export. | Bookkeeping. |
-| P3 | Proposal drafts (save and finish later) and edit while still pending admin review. | Fewer withdrawn proposals. |
-| P3 | Notifications by email digest as well as the bell. | Providers who rarely sign in. |
-
-### Suggested order
-
-1. **F0** (security and shared fixes) together with the Dentist P1 and DSO P1 items: small, high value.
-2. **Admin P2**: DSO/cohort management, users, enquiries inbox, booking linking. These unblock the DSO portal and real operations.
-3. **Portal P2** items (dentist programs list, DSO URL tabs and requests, provider profile editing and decline).
-4. **P3** polish, then Phase C hooks (Pay Now, spend summaries) when Phase C starts.
-
-Needs from you before F starts: approve this order; decide the provider name masking; say whether DSOs may add associates themselves or only request it.
+| Item | Status |
+|---|---|
+| Admin → Destinations (add, edit, activate/deactivate) | Done |
+| Admin overview: date range, lead → approved → booked → completed funnel, cards link to filtered lists | Done |
+| Leads: bulk status (never touches approved leads; approve one at a time), export selected | Done |
+| Dentist: program timeline, notifications bell (real dates), "Need help?" support requests into Enquiries | Done |
+| DSO: per-cohort progress bars and CE credits | Done |
+| Provider: proposal drafts saved automatically (cleared on sign-out); edit a proposal while it awaits admin review | Done |
+| Provider email digest | Not in Phase F: needs scheduled jobs (paid Workers plan) |
 
 ## 6. Smaller follow-ups
 
-**New from Phase D/E reviews**
+**New from Phase F reviews**
+
+- Admin lists (`/admin/leads`, monthly stats) load up to 1,000 rows; add server paging as data grows.
+- DSO counts: cohort header "X/N completed" and the progress bar count certified members differently; align them.
+- Provider proposal edit does not notify the admin, and always sends USD.
+- Escape the name in the contact-message email template.
+- When an admin changes a role, related records (DSO owner, provider profile) are not created or unlinked.
+- Provider change-request queue: a second pending request is blocked; DSO requests have no pending cap.
+
+**From Phase D/E reviews**
 
 - Admin account creation (`POST /auth/register`) is not yet in the audit log; audit `changes` may hold names and notes from admin forms.
 - `/provider-applications/upload-url` has no Turnstile check (rate-limited only).
@@ -141,7 +131,6 @@ Needs from you before F starts: approve this order; decide the provider name mas
 - Apply and Provider forms: link step error messages to their fields for screen readers.
 - Audit log: confirm rows appear in production after the migration (depends on the response "finish" event in Workers).
 - GitHub Actions: move `actions/checkout` and `setup-node` to versions on Node 24 (deprecation notice).
-- Admin lists for DSO consultations and contact messages: moved to Phase F (Admin → Enquiries inbox).
 
 **Still open from earlier**
 
