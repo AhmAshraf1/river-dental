@@ -1,11 +1,27 @@
 import { useState, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { Download, AlertCircle } from "lucide-react";
+import { Download, AlertCircle, Plus, X } from "lucide-react";
 import { useApi } from "../../../hooks/useApi";
+import { apiCallCoded, NOT_AVAILABLE_MSG as MIGRATION_MSG } from "../../../lib/apiCode";
 import { supabase } from "../../../lib/supabase";
 import { API } from "../../../lib/api";
 import { toCsv, downloadCsv, localDateStamp, type CsvColumn } from "../../../lib/csv";
 
+
+interface AssocRow { name: string; email: string }
+interface AssocRequest {
+  id: string; cohortId: string | null; cohortTitle: string | null;
+  associates: AssocRow[]; note: string | null; status: string;
+  adminNotes: string | null; createdAt: string; decidedAt: string | null;
+}
+const MAX_ASSOCIATES = 50;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REQUEST_BADGE: Record<string, { bg: string; text: string }> = {
+  pending:  { bg: "#FEF3C7", text: "#B45309" },
+  approved: { bg: "#16A34A15", text: "#16A34A" },
+  rejected: { bg: "#DC262615", text: "#DC2626" },
+};
+const inputStyle = { borderColor: "#E8EAED", color: "#0C1B33" };
 
 type CertMap = Record<string, string>;
 
@@ -24,13 +40,14 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   "Partial — Refund Pending": { bg: "#FEF2F215",  text: "#DC2626" },
 };
 
-const TABS = ["Overview", "Cohorts", "Completions", "Reports"];
+const TABS = ["Overview", "Cohorts", "Completions", "Reports", "Requests"];
 
 const TAB_PATHS: Record<string, string> = {
   Overview:    "/dso",
   Cohorts:     "/dso/cohorts",
   Completions: "/dso/completions",
   Reports:     "/dso/reports",
+  Requests:    "/dso/requests",
 };
 
 const pathToTab: Record<string, string> = Object.fromEntries(
@@ -51,6 +68,71 @@ export default function DSODashboard() {
   const { data: profile, loading: profileLoading, error: profileError } = useApi<any>("/dso/profile");
   const { data: cohorts, loading: cohortsLoading } = useApi<any[]>("/dso/cohorts");
   const { data: certRecords } = useApi<CertRecord[]>("/dso/certificates");
+
+  const { data: requestsData, refetch: refetchRequests } =
+    useApi<{ items: AssocRequest[]; notInstalled?: boolean }>("/dso/associate-requests");
+
+  const [reqCohort, setReqCohort] = useState("");
+  const [reqRows,   setReqRows  ] = useState<AssocRow[]>([{ name: "", email: "" }]);
+  const [reqNote,   setReqNote  ] = useState("");
+  const [reqPaste,  setReqPaste ] = useState("");
+  const [reqBusy,   setReqBusy  ] = useState(false);
+  const [reqError,  setReqError ] = useState<string | null>(null);
+  const [reqDone,   setReqDone  ] = useState<string | null>(null);
+  const [reqMigration, setReqMigration] = useState(false);
+
+  const updateRow = (i: number, patch: Partial<AssocRow>) =>
+    setReqRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  const removeRow = (i: number) =>
+    setReqRows((rows) => (rows.length > 1 ? rows.filter((_, idx) => idx !== i) : [{ name: "", email: "" }]));
+  const addRow = () =>
+    setReqRows((rows) => (rows.length < MAX_ASSOCIATES ? [...rows, { name: "", email: "" }] : rows));
+
+  const applyPaste = () => {
+    const parsed: AssocRow[] = reqPaste.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((line) => {
+      const m = line.match(/^(.*?)[,;\t]\s*([^,;\t\s]+@[^,;\t\s]+)\s*$/) ?? line.match(/^(.*?)\s+(\S+@\S+)$/);
+      return m ? { name: m[1].trim(), email: m[2].trim() } : { name: line, email: "" };
+    });
+    if (parsed.length === 0) return;
+    setReqRows((rows) => {
+      const kept = rows.filter((r) => r.name.trim() || r.email.trim());
+      return [...kept, ...parsed].slice(0, MAX_ASSOCIATES);
+    });
+    setReqPaste("");
+  };
+
+  const submitRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReqError(null);
+    setReqDone(null);
+    const rows = reqRows.map((r) => ({ name: r.name.trim(), email: r.email.trim().toLowerCase() }));
+    if (rows.some((r) => !r.name || !EMAIL_RE.test(r.email))) {
+      setReqError("Every row needs a name and a valid email address.");
+      return;
+    }
+    if (new Set(rows.map((r) => r.email)).size !== rows.length) {
+      setReqError("Each associate must have a unique email address.");
+      return;
+    }
+    setReqBusy(true);
+    const r = await apiCallCoded("POST", "/dso/associate-requests", {
+      ...(reqCohort ? { cohortId: reqCohort } : {}),
+      associates: rows,
+      ...(reqNote.trim() ? { note: reqNote.trim() } : {}),
+    });
+    setReqBusy(false);
+    if (r.ok) {
+      setReqDone("Request submitted. Our team will review it shortly.");
+      setReqRows([{ name: "", email: "" }]);
+      setReqNote("");
+      setReqCohort("");
+      refetchRequests();
+    } else if (r.code === "MIGRATION_REQUIRED") {
+      setReqMigration(true);
+    } else {
+      setReqError(r.error ?? "Could not submit the request.");
+    }
+  };
 
   const certMap: CertMap = useMemo(
     () => Object.fromEntries((certRecords ?? []).map((c) => [c.bookingId, c.certificateId])),
@@ -345,6 +427,131 @@ export default function DSODashboard() {
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Requests */}
+          {tab === "Requests" && (
+            <div className="space-y-8">
+              {(requestsData?.notInstalled || reqMigration) && (
+                <p role="alert" className="text-sm rounded-lg px-4 py-3"
+                  style={{ background: "#FEF3C7", color: "#B45309" }}>{MIGRATION_MSG}</p>
+              )}
+
+              <form onSubmit={submitRequest} noValidate className="space-y-4">
+                <div>
+                  <h3 className="text-base mb-1" style={{ color: "#0C1B33", fontWeight: 700 }}>Request associates</h3>
+                  <p className="text-sm" style={{ color: "#6B7280" }}>
+                    Tell us which associates to add. Our team reviews every request.
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="req-cohort" className="block text-xs font-semibold mb-1" style={{ color: "#374151" }}>Cohort</label>
+                  <select id="req-cohort" value={reqCohort} onChange={(e) => setReqCohort(e.target.value)}
+                    className="w-full min-h-11 px-3 rounded-lg border text-sm bg-white" style={inputStyle}>
+                    <option value="">Any / new cohort</option>
+                    {cohorts.map((c: any) => (
+                      <option key={c.id} value={c.id}>{c.program} — {c.dates}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <fieldset className="space-y-3">
+                  <legend className="text-xs font-semibold mb-1" style={{ color: "#374151" }}>
+                    Associates ({reqRows.length}/{MAX_ASSOCIATES})
+                  </legend>
+                  {reqRows.map((row, i) => (
+                    <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end">
+                      <div>
+                        <label htmlFor={`req-name-${i}`} className="block text-xs mb-1" style={{ color: "#6B7280" }}>Name</label>
+                        <input id={`req-name-${i}`} type="text" value={row.name} maxLength={120} autoComplete="off"
+                          onChange={(e) => updateRow(i, { name: e.target.value })}
+                          className="w-full min-h-11 px-3 rounded-lg border text-sm" style={inputStyle} />
+                      </div>
+                      <div>
+                        <label htmlFor={`req-email-${i}`} className="block text-xs mb-1" style={{ color: "#6B7280" }}>Email</label>
+                        <input id={`req-email-${i}`} type="email" value={row.email} autoComplete="off"
+                          onChange={(e) => updateRow(i, { email: e.target.value })}
+                          className="w-full min-h-11 px-3 rounded-lg border text-sm" style={inputStyle} />
+                      </div>
+                      <button type="button" onClick={() => removeRow(i)} aria-label={`Remove associate ${i + 1}`}
+                        className="min-h-11 min-w-11 flex items-center justify-center rounded-lg border"
+                        style={{ borderColor: "#E8EAED", color: "#6B7280" }}>
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ))}
+                  <button type="button" onClick={addRow} disabled={reqRows.length >= MAX_ASSOCIATES}
+                    className="flex items-center gap-1.5 text-xs px-4 min-h-11 rounded-lg font-semibold border disabled:opacity-40"
+                    style={{ borderColor: "#C9A84C", color: "#0C1B33" }}>
+                    <Plus size={13} /> Add associate
+                  </button>
+                </fieldset>
+
+                <div>
+                  <label htmlFor="req-paste" className="block text-xs font-semibold mb-1" style={{ color: "#374151" }}>
+                    Paste many (one "Name, email" per line)
+                  </label>
+                  <textarea id="req-paste" rows={3} value={reqPaste} onChange={(e) => setReqPaste(e.target.value)}
+                    placeholder={"Jane Smith, jane@example.com\nJohn Doe, john@example.com"}
+                    className="w-full px-3 py-2 rounded-lg border text-sm" style={inputStyle} />
+                  <button type="button" onClick={applyPaste} disabled={!reqPaste.trim()}
+                    className="mt-2 text-xs px-4 min-h-11 rounded-lg font-semibold disabled:opacity-40"
+                    style={{ background: "#0C1B33", color: "white" }}>
+                    Fill rows from pasted list
+                  </button>
+                </div>
+
+                <div>
+                  <label htmlFor="req-note" className="block text-xs font-semibold mb-1" style={{ color: "#374151" }}>Note (optional)</label>
+                  <textarea id="req-note" rows={3} maxLength={1000} value={reqNote} onChange={(e) => setReqNote(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border text-sm" style={inputStyle} />
+                </div>
+
+                {reqError && <p role="alert" className="text-sm font-semibold" style={{ color: "#DC2626" }}>{reqError}</p>}
+                {reqDone && <p role="status" className="text-sm font-semibold" style={{ color: "#16A34A" }}>{reqDone}</p>}
+
+                <button type="submit" disabled={reqBusy}
+                  className="w-full sm:w-auto px-6 min-h-11 rounded-lg text-sm font-semibold disabled:opacity-60"
+                  style={{ background: "#C9A84C", color: "#0C1B33" }}>
+                  {reqBusy ? "Submitting…" : "Submit request"}
+                </button>
+              </form>
+
+              <div>
+                <h3 className="text-base mb-3" style={{ color: "#0C1B33", fontWeight: 700 }}>Your requests</h3>
+                {(requestsData?.items ?? []).length === 0 ? (
+                  <p className="text-sm" style={{ color: "#9CA3AF" }}>No requests yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {requestsData!.items.map((r) => {
+                      const b = REQUEST_BADGE[r.status] ?? REQUEST_BADGE.pending;
+                      return (
+                        <div key={r.id} className="rounded-xl border p-4" style={{ borderColor: "#E8EAED" }}>
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <p className="text-sm font-semibold break-words" style={{ color: "#0C1B33" }}>
+                              {r.cohortTitle ?? "Any / new cohort"} · {r.associates.length} associate{r.associates.length === 1 ? "" : "s"}
+                            </p>
+                            <span className="text-xs px-2.5 py-1 rounded-full font-semibold capitalize"
+                              style={{ background: b.bg, color: b.text }}>{r.status}</span>
+                          </div>
+                          <p className="text-xs mb-2" style={{ color: "#9CA3AF" }}>
+                            Submitted {new Date(r.createdAt).toLocaleDateString()}
+                          </p>
+                          <ul className="text-xs space-y-0.5 break-all" style={{ color: "#374151" }}>
+                            {r.associates.map((a) => <li key={a.email}>{a.name} · {a.email}</li>)}
+                          </ul>
+                          {r.note && <p className="text-xs mt-2" style={{ color: "#6B7280" }}>Note: {r.note}</p>}
+                          {r.status === "rejected" && r.adminNotes && (
+                            <p className="text-xs mt-2 font-semibold" style={{ color: "#DC2626" }}>Admin notes: {r.adminNotes}</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

@@ -2,6 +2,9 @@ import { Router } from "express";
 import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
+import { z } from "zod";
+import { nameRegex } from "../lib/validators";
+import { isMissingSchema, migrationRequired } from "../lib/migration";
 
 export const dsoRouter = Router();
 
@@ -229,5 +232,106 @@ dsoRouter.get("/cohorts/:id", async (req: AuthRequest, res) => {
         completion: m.completion,
       };
     }),
+  });
+});
+
+// ─────────────────────────────────────────────
+// Associate requests (dso_associate_requests, migration 0006)
+// ─────────────────────────────────────────────
+const AssociateRequestSchema = z.object({
+  cohortId: z.string().uuid().nullish(),
+  associates: z.array(z.object({
+    name:  z.string().trim().min(1).max(120).regex(nameRegex, "Enter a valid name"),
+    email: z.string().trim().toLowerCase().email().max(254),
+  })).min(1).max(50),
+  note: z.string().trim().max(1000).nullish(),
+}).superRefine((v, ctx) => {
+  const seen = new Set<string>();
+  v.associates.forEach((a, i) => {
+    if (seen.has(a.email)) ctx.addIssue({ code: "custom", path: ["associates", i, "email"], message: "Duplicate email" });
+    seen.add(a.email);
+  });
+});
+
+// POST /dso/associate-requests
+dsoRouter.post("/associate-requests", async (req: AuthRequest, res) => {
+  const parsed = AssociateRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+  const { cohortId, associates, note } = parsed.data;
+
+  const { data: dso } = await supabase.from("dsos").select("id").eq("owner_id", req.user!.id).single();
+  if (!dso) { res.status(404).json({ error: "DSO profile not found" }); return; }
+
+  if (cohortId) {
+    const { data: cohort } = await supabase
+      .from("cohorts").select("id").eq("id", cohortId).eq("dso_id", dso.id).maybeSingle();
+    if (!cohort) { res.status(400).json({ error: "Cohort not found for this DSO", code: "BAD_COHORT" }); return; }
+  }
+
+  const { data, error } = await supabase
+    .from("dso_associate_requests")
+    .insert({
+      dso_id: dso.id,
+      cohort_id: cohortId ?? null,
+      requested_by: req.user!.id,
+      associates,
+      note: note || null,
+      status: "pending",
+    })
+    .select("id, cohort_id, associates, note, status, created_at")
+    .single();
+
+  if (error) {
+    if (isMissingSchema(error)) { migrationRequired(res); return; }
+    res.status(500).json({ error: error.message });
+    return;
+  }
+  if (!data) { res.status(500).json({ error: "Could not create request" }); return; }
+
+  res.status(201).json({
+    id: data.id, status: data.status, cohortId: data.cohort_id,
+    associates: data.associates, note: data.note, createdAt: data.created_at,
+  });
+});
+
+// GET /dso/associate-requests
+dsoRouter.get("/associate-requests", async (req: AuthRequest, res) => {
+  const { data: dso } = await supabase.from("dsos").select("id").eq("owner_id", req.user!.id).single();
+  if (!dso) { res.status(404).json({ error: "DSO profile not found" }); return; }
+
+  const { data: rows, error } = await supabase
+    .from("dso_associate_requests")
+    .select("id, cohort_id, associates, note, status, admin_notes, created_at, decided_at")
+    .eq("dso_id", dso.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    if (isMissingSchema(error)) { res.json({ items: [], notInstalled: true }); return; }
+    res.status(500).json({ error: error.message });
+    return;
+  }
+
+  const list = rows ?? [];
+  const titles = new Map<string, string>();
+  if (list.some((r: any) => r.cohort_id)) {
+    const { data: cohorts } = await supabase.from("cohorts").select("id, program_title").eq("dso_id", dso.id);
+    (cohorts ?? []).forEach((c: any) => titles.set(c.id, c.program_title));
+  }
+
+  res.json({
+    items: list.map((r: any) => ({
+      id: r.id,
+      cohortId: r.cohort_id ?? null,
+      cohortTitle: r.cohort_id ? titles.get(r.cohort_id) ?? null : null,
+      associates: r.associates ?? [],
+      note: r.note ?? null,
+      status: r.status,
+      adminNotes: r.admin_notes ?? null,
+      createdAt: r.created_at,
+      decidedAt: r.decided_at ?? null,
+    })),
   });
 });
