@@ -6,8 +6,9 @@
 // cross-provider data exposure (mirrors dso.ts conventions exactly).
 //
 // NOTE on open product questions (see provider-dashboard-brief.md §7):
-// - Identity masking: applicant name/email are withheld on /requests
-//   until the matched proposal has been approved by admin. Flip
+// - Identity masking: applicant name/email are withheld on /requests,
+//   /projects and /history until the applicant has accepted (project
+//   confirmed/completed). Flip
 //   `MASK_APPLICANT_UNTIL_APPROVED` below if product decides otherwise.
 // - Multi-seat institutions: one login per provider (owner_id), same
 //   pattern as `dsos`. Revisit if product asks for multiple staff seats.
@@ -23,6 +24,14 @@ import { sendEmail, templates } from "../lib/email";
 export const providerRouter = Router();
 
 const MASK_APPLICANT_UNTIL_APPROVED = true;
+
+// Same placeholder /requests uses pre-approval. On projects, identity is
+// revealed only once the project is confirmed (or completed).
+const MASKED_APPLICANT_NAME = "Applicant (pending match)";
+const IDENTITY_VISIBLE_PROJECT_STATUSES = ["confirmed", "completed"];
+function projectShowsIdentity(status: string): boolean {
+  return !MASK_APPLICANT_UNTIL_APPROVED || IDENTITY_VISIBLE_PROJECT_STATUSES.includes(status);
+}
 
 providerRouter.use(authenticate as any);
 providerRouter.use(requireRole("provider") as any);
@@ -149,9 +158,10 @@ providerRouter.get("/requests", async (req: AuthRequest, res) => {
   const shaped = (data ?? []).map((r: any) => {
     const app = Array.isArray(r.applications) ? r.applications[0] : r.applications;
     const proposal = proposalByRequest[r.id];
-    // Identity is revealed only after admin has approved the proposal
-    const approved = proposal && ["sent_to_applicant", "accepted"].includes(proposal.status);
-    const showIdentity = !MASK_APPLICANT_UNTIL_APPROVED || !!approved;
+    // Identity is revealed only once the applicant has accepted (project
+    // confirmed) — same rule as /projects and /history.
+    const accepted = proposal?.status === "accepted";
+    const showIdentity = !MASK_APPLICANT_UNTIL_APPROVED || accepted;
     return {
       id: r.id,
       applicationId: r.application_id,
@@ -344,7 +354,11 @@ providerRouter.get("/projects", async (req: AuthRequest, res) => {
       proposalId: proposal?.id ?? null,
       proposedDates: proposal?.proposed_dates ?? null,
       terms: proposal?.terms ?? null,
-      applicantName: applicant ? `${applicant.first_name ?? ""} ${applicant.last_name ?? ""}`.trim() : null,
+      applicantName: !applicant
+        ? null
+        : projectShowsIdentity(p.status)
+          ? `${applicant.first_name ?? ""} ${applicant.last_name ?? ""}`.trim()
+          : MASKED_APPLICANT_NAME,
     };
   });
 
@@ -394,7 +408,11 @@ providerRouter.get("/history", async (req: AuthRequest, res) => {
       reason: p.cancellation_reason ?? null,
       value: p.value,
       date: p.updated_at,
-      applicantName: applicant ? `${applicant.first_name ?? ""} ${applicant.last_name ?? ""}`.trim() : null,
+      applicantName: !applicant
+        ? null
+        : projectShowsIdentity(p.status)
+          ? `${applicant.first_name ?? ""} ${applicant.last_name ?? ""}`.trim()
+          : MASKED_APPLICANT_NAME,
     };
   });
 
