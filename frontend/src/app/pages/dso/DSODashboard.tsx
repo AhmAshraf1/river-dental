@@ -57,6 +57,57 @@ const pathToTab: Record<string, string> = Object.fromEntries(
 const slugify = (text: string) =>
   text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "cohort";
 
+const fmtCe = (n: number) => String(Math.round(n * 100) / 100);
+
+// Each associate counts once, in its furthest stage.
+type ProgressStage = "certified" | "completed" | "booked";
+const stageOf = (a: any): ProgressStage =>
+  a.completion === "Certified" ? "certified" : a.status === "Completed" ? "completed" : "booked";
+
+const PROGRESS_SEGMENTS: { stage: ProgressStage; label: string; color: string }[] = [
+  { stage: "certified", label: "Certified",        color: "#16A34A" },
+  { stage: "completed", label: "Completed",        color: "#C9A84C" },
+  { stage: "booked",    label: "Booked / Pending", color: "#CBD5E1" },
+];
+
+function CohortProgress({ associates, ceCredits }: { associates: any[]; ceCredits: number }) {
+  const total = associates.length;
+  const counts: Record<ProgressStage, number> = { certified: 0, completed: 0, booked: 0 };
+  associates.forEach((a) => { counts[stageOf(a)] += 1; });
+  const pct = total ? Math.round((counts.certified / total) * 100) : 0;
+  const summary = total
+    ? `${counts.certified} of ${total} certified (${pct}%). ${counts.completed} completed. ${counts.booked} booked or pending.`
+    : "No associates yet.";
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-sm font-semibold" style={{ color: "#0C1B33" }}>
+          {counts.certified} of {total} certified{" "}
+          <span style={{ color: "#6B7280", fontWeight: 500 }}>({pct}%)</span>
+        </p>
+        <p className="text-xs font-semibold" style={{ color: "#0C1B33" }}>CE credits: {fmtCe(ceCredits)}</p>
+      </div>
+      <div role="img" aria-label={summary}
+        className="flex w-full h-3 rounded-full overflow-hidden" style={{ background: "#F3F4F6" }}>
+        {PROGRESS_SEGMENTS.map((seg) =>
+          counts[seg.stage] > 0 ? (
+            <div key={seg.stage} style={{ width: `${(counts[seg.stage] / total) * 100}%`, background: seg.color }} />
+          ) : null,
+        )}
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "#374151" }}>
+        {PROGRESS_SEGMENTS.map((seg) => (
+          <li key={seg.stage} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-block w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: seg.color }} />
+            {seg.label}: <span className="font-semibold">{counts[seg.stage]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function DSODashboard() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -196,6 +247,13 @@ export default function DSODashboard() {
     downloadCsv(filename, toCsv(rows, columns));
   };
 
+  const ceTotal = (certRecords ?? []).reduce((s, c) => s + (Number(c.ceCredits) || 0), 0);
+  const cohortCe = (cohort: any) =>
+    (cohort.associates ?? []).reduce((s: number, a: any) => {
+      const cert = a.bookingId ? certByBooking.get(a.bookingId) : undefined;
+      return s + (cert ? Number(cert.ceCredits) || 0 : 0);
+    }, 0);
+
   const loading = profileLoading || cohortsLoading;
 
   if (loading) return (
@@ -222,7 +280,7 @@ export default function DSODashboard() {
 
   const allAssociates = cohorts.flatMap((c) => c.associates);
   const booked    = allAssociates.filter((a: any) => a.status === "Booked" || a.status === "Pending").length;
-  const certified = allAssociates.filter((a: any) => a.status === "Completed" || a.completion === "Certified").length;
+  const certified = allAssociates.filter((a: any) => a.completion === "Certified").length;
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -241,14 +299,17 @@ export default function DSODashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         {[
-          { label: "Total Associates",  val: allAssociates.length, color: "#0C1B33" },
-          { label: "Active Cohorts",    val: cohorts.length,       color: "#C9A84C" },
-          { label: "Upcoming / Booked", val: booked,               color: "#0E7490" },
-          { label: "Certified",         val: certified,            color: "#16A34A" },
+          { label: "Total Associates",  val: allAssociates.length as number | string, color: "#0C1B33", wide: false },
+          { label: "Active Cohorts",    val: cohorts.length as number | string,       color: "#C9A84C", wide: false },
+          { label: "Upcoming / Booked", val: booked as number | string,               color: "#0E7490", wide: false },
+          { label: "Certified",         val: certified as number | string,            color: "#16A34A", wide: false },
+          { label: "CE Credits Earned", val: fmtCe(ceTotal) as number | string,       color: "#1A3A5C", wide: true },
         ].map((s) => (
-          <div key={s.label} className="bg-white rounded-xl p-4 border" style={{ borderColor: "#E8EAED" }}>
+          <div key={s.label}
+            className={`bg-white rounded-xl p-4 border${s.wide ? " min-[420px]:col-span-2 md:col-span-1" : ""}`}
+            style={{ borderColor: "#E8EAED" }}>
             <p className="text-xs uppercase tracking-wider mb-1 font-semibold" style={{ color: "#9CA3AF" }}>{s.label}</p>
             <p className="text-2xl font-bold" style={{ color: s.color }}>{s.val}</p>
           </div>
@@ -292,6 +353,9 @@ export default function DSODashboard() {
                         {completed}/{cohort.associates.length} completed
                       </span>
                     </div>
+                    <div className="px-5 py-4 border-b" style={{ borderColor: "#F3F4F6" }}>
+                      <CohortProgress associates={cohort.associates} ceCredits={cohortCe(cohort)} />
+                    </div>
                     <div className="divide-y" style={{ borderColor: "#F3F4F6" }}>
                       {cohort.associates.map((a: any) => {
                         const sc = STATUS_COLORS[a.status] ?? STATUS_COLORS["Pending"];
@@ -326,6 +390,9 @@ export default function DSODashboard() {
                     <p className="text-sm mt-0.5" style={{ color: "#9CA3AF" }}>{cohort.destination} · {cohort.dates}</p>
                   </div>
                   <div className="p-5">
+                    <div className="mb-5 pb-5 border-b" style={{ borderColor: "#F3F4F6" }}>
+                      <CohortProgress associates={cohort.associates} ceCredits={cohortCe(cohort)} />
+                    </div>
                     <div className="flex flex-wrap gap-2 mb-4">
                       {cohort.associates.map((a: any) => {
                         const sc = STATUS_COLORS[a.status] ?? STATUS_COLORS["Pending"];
