@@ -107,6 +107,7 @@ export const router = createBrowserRouter([
       { index: true,         lazy: lazyPage(() => import("./pages/admin/AdminOverview")) },
       { path: "leads",       lazy: lazyPage(() => import("./pages/admin/AdminLeads")) },
       { path: "programs",    lazy: lazyPage(() => import("./pages/admin/AdminPrograms")) },
+      { path: "destinations", lazy: lazyPage(() => import("./pages/admin/AdminDestinations")) },
       { path: "bookings",    lazy: lazyPage(() => import("./pages/admin/AdminBookings")) },
       { path: "cases",       lazy: lazyPage(() => import("./pages/admin/AdminCases")) },
       { path: "refunds",     lazy: lazyPage(() => import("./pages/admin/AdminRefunds")) },

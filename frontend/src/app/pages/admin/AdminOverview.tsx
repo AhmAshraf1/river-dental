@@ -1,18 +1,56 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Users, Layers, AlertTriangle, DollarSign, ArrowRight } from "lucide-react";
 import { useApi } from "../../../hooks/useApi";
+import { localDateStamp } from "../../../lib/csv";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+
+type Preset = "30d" | "90d" | "12m" | "all" | "custom";
+const PRESETS: { key: Preset; label: string }[] = [
+  { key: "30d", label: "30 days" }, { key: "90d", label: "90 days" }, { key: "12m", label: "12 months" },
+  { key: "all", label: "All time" }, { key: "custom", label: "Custom" },
+];
+
+/** Returns { from, to } (YYYY-MM-DD, local) for a preset; empty strings mean "no bound". */
+function presetRange(preset: Preset, customFrom: string, customTo: string) {
+  const today = new Date();
+  const back = (days: number) => { const d = new Date(today); d.setDate(d.getDate() - days); return localDateStamp(d); };
+  if (preset === "30d") return { from: back(30), to: localDateStamp(today) };
+  if (preset === "90d") return { from: back(90), to: localDateStamp(today) };
+  if (preset === "12m") { const d = new Date(today); d.setFullYear(d.getFullYear() - 1); return { from: localDateStamp(d), to: localDateStamp(today) }; }
+  if (preset === "custom") return { from: customFrom, to: customTo };
+  return { from: "", to: "" };
+}
 
 export default function AdminOverview() {
   const navigate = useNavigate();
+  const [preset, setPreset] = useState<Preset>("all");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
 
-  const { data: chartData } = useApi<any[]>("/admin/monthly-stats");
-  const { data: stats,   loading: sl } = useApi<any>("/admin/stats");
+  const { from, to } = presetRange(preset, customFrom, customTo);
+  const rangeInvalid = Boolean(from && to && from > to);
+  const qs = (extra: Record<string, string> = {}) => {
+    const p = new URLSearchParams();
+    const f = extra.from ?? (rangeInvalid ? "" : from);
+    const t = extra.to ?? (rangeInvalid ? "" : to);
+    if (f) p.set("from", f);
+    if (t) p.set("to", t);
+    const q = p.toString();
+    return q ? `?${q}` : "";
+  };
+  // "All time" asks the chart for its widest window (24 months); the other presets pass their range.
+  const chartQs = preset === "all" ? qs({ from: "2000-01-01" }) : qs();
+  const chartTitle = preset === "all" ? "last 24 months" : (from || to) && !rangeInvalid ? "selected range" : "last 6 months";
+
+  const { data: chartData } = useApi<any[]>(`/admin/monthly-stats${chartQs}`);
+  const { data: funnel } = useApi<{ leads: number; approved: number; booked: number; completed: number }>(`/admin/funnel${qs()}`);
+  const { data: stats,   loading: sl } = useApi<any>(`/admin/stats${qs()}`);
   const { data: leads,   loading: ll } = useApi<any[]>("/admin/leads?limit=4");
   const { data: refunds, loading: rl } = useApi<any[]>("/refunds?status=decision_pending");
   const { data: commissions, loading: cl } = useApi<any[]>("/admin/commissions?status=pending");
 
-  const loading = sl || ll || rl || cl;
+  const loading = (sl && !stats) || ll || rl || cl;
   if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading dashboard…</div>;
 
   const statusColors: Record<string, string> = {
@@ -27,12 +65,34 @@ export default function AdminOverview() {
         <p className="text-sm" style={{ color: "#9CA3AF" }}>Real-time overview of leads, programs, cases, and financials.</p>
       </div>
 
+      {/* Date range */}
+      <div className="bg-white rounded-xl border p-3 flex flex-wrap items-center gap-2" style={{ borderColor: "#E8EAED" }}>
+        <span className="text-xs font-semibold mr-1" style={{ color: "#6B7280" }}>Range</span>
+        {PRESETS.map((p) => (
+          <button key={p.key} type="button" onClick={() => setPreset(p.key)} aria-pressed={preset === p.key}
+            className="text-xs px-3 py-1.5 rounded-full font-semibold min-h-10 lg:min-h-0 focus-visible:ring-2 focus-visible:ring-[#C9A84C]"
+            style={preset === p.key ? { background: "#0C1B33", color: "white" } : { background: "#F3F4F6", color: "#374151" }}>
+            {p.label}
+          </button>
+        ))}
+        {preset === "custom" && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <input type="date" aria-label="From date" value={customFrom} max={customTo || undefined} onChange={(e) => setCustomFrom(e.target.value)}
+              className="border rounded-lg px-2 py-1" style={{ borderColor: "#E8EAED", color: "#0C1B33" }} />
+            <span style={{ color: "#9CA3AF" }}>to</span>
+            <input type="date" aria-label="To date" value={customTo} min={customFrom || undefined} onChange={(e) => setCustomTo(e.target.value)}
+              className="border rounded-lg px-2 py-1" style={{ borderColor: "#E8EAED", color: "#0C1B33" }} />
+            {rangeInvalid && <span role="alert" style={{ color: "#DC2626" }}>From must be before To.</span>}
+          </div>
+        )}
+      </div>
+
       {/* KPI Grid */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Total Leads",       val: stats?.totalLeads     ?? 0, icon: Users,     color: "#0E7490", path: "/admin/leads"       },
-          { label: "Active Bookings",   val: stats?.activeBookings ?? 0, icon: Layers,    color: "#16A34A", path: "/admin/programs"    },
-          { label: "Total Revenue",     val: `$${(stats?.totalRevenue ?? 0).toLocaleString()}`, icon: DollarSign, color: "#0C1B33", path: "/admin/commissions" },
+          { label: "Active Bookings",   val: stats?.activeBookings ?? 0, icon: Layers,    color: "#16A34A", path: "/admin/bookings"    },
+          { label: "Total Revenue",     val: `$${(stats?.totalRevenue ?? 0).toLocaleString()}`, icon: DollarSign, color: "#0C1B33", path: "/admin/bookings" },
           { label: "Pending Refunds",   val: stats?.pendingRefunds ?? 0, icon: AlertTriangle, color: "#DC2626", path: "/admin/refunds" },
         ].map((s) => {
           const Icon = s.icon;
@@ -53,13 +113,42 @@ export default function AdminOverview() {
         })}
       </div>
 
+      {/* Funnel */}
+      <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
+        <p className="text-sm font-semibold mb-4" style={{ color: "#0C1B33" }}>Conversion Funnel</p>
+        <div className="space-y-3">
+          {[
+            { label: "Leads",     val: funnel?.leads     ?? 0, color: "#0C1B33", path: "/admin/leads" },
+            { label: "Approved",  val: funnel?.approved  ?? 0, color: "#16A34A", path: "/admin/leads?status=approved" },
+            { label: "Booked",    val: funnel?.booked    ?? 0, color: "#C9A84C", path: "/admin/bookings" },
+            { label: "Completed", val: funnel?.completed ?? 0, color: "#0E7490", path: "/admin/bookings" },
+          ].map((step) => {
+            const total = funnel?.leads ?? 0;
+            const pct = total > 0 ? Math.round((step.val / total) * 100) : 0;
+            return (
+              <button key={step.label} type="button" onClick={() => navigate(step.path)}
+                className="w-full text-left group focus-visible:ring-2 focus-visible:ring-[#C9A84C] rounded-lg"
+                aria-label={`${step.label}: ${step.val}, ${pct}% of leads`}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="font-semibold" style={{ color: "#0C1B33" }}>{step.label}</span>
+                  <span style={{ color: "#6B7280" }}>{step.val.toLocaleString()} · {pct}%</span>
+                </div>
+                <div className="h-3 rounded-full overflow-hidden group-hover:opacity-80 transition-opacity" style={{ background: "#F3F4F6" }}>
+                  <div className="h-full rounded-full" style={{ width: `${pct}%`, minWidth: step.val > 0 ? 6 : 0, background: step.color }} />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid md:grid-cols-2 gap-6 [&>*]:min-w-0">
         {/* Real chart data from /admin/monthly-stats */}
         <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
-          <p className="text-sm font-semibold mb-4" style={{ color: "#0C1B33" }}>Lead & Enrollment Trend</p>
+          <p className="text-sm font-semibold mb-4" style={{ color: "#0C1B33" }}>Lead & Enrollment Trend <span className="font-normal text-xs" style={{ color: "#9CA3AF" }}>({chartTitle})</span></p>
           {(chartData ?? []).length === 0 ? (
             <div className="h-[200px] flex items-center justify-center text-sm" style={{ color: "#9CA3AF" }}>
-              No data yet for the last 6 months.
+              No data yet for this range.
             </div>
           ) : (
           <ResponsiveContainer width="100%" height={200}>

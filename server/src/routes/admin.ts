@@ -61,21 +61,56 @@ adminRouter.get("/audit-logs", async (req, res) => {
 // ─────────────────────────────────────────────
 // GET /admin/stats
 // ─────────────────────────────────────────────
-adminRouter.get("/stats", async (_req, res) => {
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const rangeSchema = z.object({
+  from: z.string().regex(DATE_RE).optional(),
+  to:   z.string().regex(DATE_RE).optional(),
+}).refine((r) => !r.from || !r.to || r.from <= r.to, { message: "from must not be after to" });
+
+/** Parses optional ?from=&to= (YYYY-MM-DD). Sends a 400 and returns null when invalid. */
+function parseRange(req: any, res: any): { fromTs?: string; toTs?: string } | null {
+  const parsed = rangeSchema.safeParse({ from: req.query.from || undefined, to: req.query.to || undefined });
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid date range", details: parsed.error.flatten().fieldErrors });
+    return null;
+  }
+  const { from, to } = parsed.data;
+  return {
+    fromTs: from ? `${from}T00:00:00Z` : undefined,
+    toTs:   to   ? `${to}T23:59:59.999Z` : undefined,
+  };
+}
+
+// ─────────────────────────────────────────────
+// GET /admin/stats?from=&to=
+// Range filters applications (applied_at) and bookings (created_at). Pending refunds are a
+// current-state count and are never date filtered.
+// ─────────────────────────────────────────────
+adminRouter.get("/stats", async (req, res) => {
+  const range = parseRange(req, res);
+  if (!range) return;
+  const { fromTs, toTs } = range;
+
+  let leadsQ    = supabase.from("applications").select("*", { count: "exact", head: true });
+  let activeQ   = supabase.from("bookings").select("*", { count: "exact", head: true }).eq("status", "active");
+  let revenueQ  = supabase.from("bookings").select("total_price").eq("status", "active");
+  if (fromTs) { leadsQ = leadsQ.gte("applied_at", fromTs); activeQ = activeQ.gte("created_at", fromTs); revenueQ = revenueQ.gte("created_at", fromTs); }
+  if (toTs)   { leadsQ = leadsQ.lte("applied_at", toTs);   activeQ = activeQ.lte("created_at", toTs);   revenueQ = revenueQ.lte("created_at", toTs); }
+
   const [
     { count: totalLeads },
     { count: activeBookings },
     { count: pendingRefunds },
     { data: revenueData },
   ] = await Promise.all([
-    supabase.from("applications").select("*", { count: "exact", head: true }),
-    supabase.from("bookings").select("*", { count: "exact", head: true }).eq("status", "active"),
+    leadsQ,
+    activeQ,
     // refund_status enum: 'decision_pending' is the pending state
     supabase.from("refunds").select("*", { count: "exact", head: true }).eq("status", "decision_pending"),
-    supabase.from("bookings").select("total_price").eq("status", "active"),
+    revenueQ,
   ]);
 
-  const totalRevenue = revenueData?.reduce((sum, b) => sum + (b.total_price ?? 0), 0) ?? 0;
+  const totalRevenue = revenueData?.reduce((sum: number, b: any) => sum + (b.total_price ?? 0), 0) ?? 0;
 
   res.json({
     totalLeads:     totalLeads     ?? 0,
@@ -86,15 +121,63 @@ adminRouter.get("/stats", async (_req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// GET /admin/monthly-stats
-// Returns last 6 months of lead + booking counts for the overview chart.
+// GET /admin/funnel?from=&to=
+// leads = applications in range; approved = those with status approved;
+// booked = non-cancelled bookings linked to those applications; completed = linked bookings completed.
 // ─────────────────────────────────────────────
-adminRouter.get("/monthly-stats", async (_req, res) => {
-  // Build the last 6 month buckets (newest last, for chart left→right)
-  const months: { year: number; month: number; label: string }[] = [];
+adminRouter.get("/funnel", async (req, res) => {
+  const range = parseRange(req, res);
+  if (!range) return;
+  const { fromTs, toTs } = range;
+
+  let leadsQ    = supabase.from("applications").select("id", { count: "exact", head: true });
+  let approvedQ = supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "approved");
+  let bookedQ   = supabase.from("bookings").select("id, applications!inner(applied_at)", { count: "exact", head: true }).neq("status", "cancelled");
+  let doneQ     = supabase.from("bookings").select("id, applications!inner(applied_at)", { count: "exact", head: true }).eq("status", "completed");
+  if (fromTs) {
+    leadsQ = leadsQ.gte("applied_at", fromTs); approvedQ = approvedQ.gte("applied_at", fromTs);
+    bookedQ = bookedQ.gte("applications.applied_at", fromTs); doneQ = doneQ.gte("applications.applied_at", fromTs);
+  }
+  if (toTs) {
+    leadsQ = leadsQ.lte("applied_at", toTs); approvedQ = approvedQ.lte("applied_at", toTs);
+    bookedQ = bookedQ.lte("applications.applied_at", toTs); doneQ = doneQ.lte("applications.applied_at", toTs);
+  }
+
+  const [l, a, b, c] = await Promise.all([leadsQ, approvedQ, bookedQ, doneQ]);
+  if (l.error || a.error || b.error || c.error) {
+    res.status(500).json({ error: "Failed to load funnel" });
+    return;
+  }
+  res.json({ leads: l.count ?? 0, approved: a.count ?? 0, booked: b.count ?? 0, completed: c.count ?? 0 });
+});
+
+// ─────────────────────────────────────────────
+// GET /admin/monthly-stats?from=&to=
+// Default: last 6 months of lead + booking counts. With a range: the months it spans
+// (capped at the 24 months ending at `to`).
+// ─────────────────────────────────────────────
+adminRouter.get("/monthly-stats", async (req, res) => {
+  const range = parseRange(req, res);
+  if (!range) return;
   const now = new Date();
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+  const hasRange = Boolean(range.fromTs || range.toTs);
+
+  let startYear = now.getFullYear();
+  let startMonth0 = now.getMonth() - 5;
+  let count = 6;
+  if (hasRange) {
+    const end = range.toTs ? new Date(range.toTs) : now;
+    const startSrc = range.fromTs ? new Date(range.fromTs) : new Date(end.getUTCFullYear(), end.getUTCMonth() - 5, 1);
+    const span = (end.getUTCFullYear() - startSrc.getUTCFullYear()) * 12 + (end.getUTCMonth() - startSrc.getUTCMonth()) + 1;
+    count = Math.min(Math.max(span, 1), 24);
+    startYear = end.getUTCFullYear();
+    startMonth0 = end.getUTCMonth() - (count - 1);
+  }
+
+  // Month buckets (oldest first, for chart left→right)
+  const months: { year: number; month: number; label: string }[] = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(startYear, startMonth0 + i, 1);
     months.push({
       year:  d.getFullYear(),
       month: d.getMonth() + 1,                           // 1-indexed
@@ -102,19 +185,13 @@ adminRouter.get("/monthly-stats", async (_req, res) => {
     });
   }
 
-  // Fetch all applications and bookings created in the last 6 months
-  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString();
+  const firstBucket = new Date(startYear, startMonth0, 1).toISOString();
+  const lowerBound = hasRange && range.fromTs && range.fromTs > firstBucket ? range.fromTs : firstBucket;
 
-  const [{ data: apps }, { data: bookings }] = await Promise.all([
-    supabase
-      .from("applications")
-      .select("applied_at")
-      .gte("applied_at", sixMonthsAgo),
-    supabase
-      .from("bookings")
-      .select("created_at")
-      .gte("created_at", sixMonthsAgo),
-  ]);
+  let appsQ = supabase.from("applications").select("applied_at").gte("applied_at", lowerBound);
+  let bookQ = supabase.from("bookings").select("created_at").gte("created_at", lowerBound);
+  if (range.toTs) { appsQ = appsQ.lte("applied_at", range.toTs); bookQ = bookQ.lte("created_at", range.toTs); }
+  const [{ data: apps }, { data: bookings }] = await Promise.all([appsQ, bookQ]);
 
   // Bucket counts per month
   const countByMonth = (
@@ -173,6 +250,44 @@ adminRouter.get("/leads", async (req, res) => {
   }
 
   res.json(data);
+});
+
+// ─────────────────────────────────────────────
+// PUT /admin/leads/bulk-status
+// Approving stays per-lead (booking creation / emails live in PUT /leads/:id/status).
+// Already-approved leads are skipped too: they may have a booking, so demoting them stays a
+// deliberate per-lead action. Response: { updated, skipped }.
+// ─────────────────────────────────────────────
+const BulkStatusSchema = z.object({
+  ids:    z.array(z.string().uuid()).min(1).max(100),
+  status: z.enum(["pending_review", "approved", "in_discussion", "waitlisted", "declined"]),
+});
+
+adminRouter.put("/leads/bulk-status", async (req, res) => {
+  const parsed = BulkStatusSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+  if (parsed.data.status === "approved") {
+    res.status(400).json({ error: "Approve leads one at a time so bookings and emails are created", code: "USE_SINGLE_APPROVE" });
+    return;
+  }
+
+  const ids = [...new Set(parsed.data.ids)];
+  const { data, error } = await supabase
+    .from("applications")
+    .update({ status: parsed.data.status, updated_at: new Date().toISOString() })
+    .in("id", ids)
+    .neq("status", "approved")
+    .select("id");
+
+  if (error) {
+    res.status(500).json({ error: "Failed to update leads" });
+    return;
+  }
+  const updated = (data ?? []).length;
+  res.json({ updated, skipped: ids.length - updated });
 });
 
 // ─────────────────────────────────────────────
@@ -408,6 +523,72 @@ adminRouter.delete("/programs/:id", async (req, res) => {
   }
 
   res.json({ ok: true, deleted_at: data.deleted_at });
+});
+
+// ─────────────────────────────────────────────
+// Destinations (columns: country, city, flag, focus, description, image_url, is_active)
+// No delete: programs reference destinations, so admins deactivate via is_active instead.
+// ─────────────────────────────────────────────
+const nullableText = (max: number) =>
+  z.string().trim().max(max).nullable().optional().transform((v) => (v === "" ? null : v));
+
+const DestinationSchema = z.object({
+  country:     z.string().trim().min(1).max(100),
+  city:        z.string().trim().min(1).max(100),
+  flag:        nullableText(16),
+  focus:       nullableText(200),
+  description: nullableText(2000),
+  // http(s) only: z.url() alone also accepts javascript:/data: schemes.
+  image_url:   z.string().trim().url().max(500).regex(/^https?:\/\//i, "Image URL must start with http:// or https://").nullable().optional().or(z.literal("").transform(() => null)),
+  is_active:   z.boolean().optional(),
+});
+const DestinationUpdateSchema = DestinationSchema.partial();
+
+adminRouter.get("/destinations", async (_req, res) => {
+  const { data, error } = await supabase.from("destinations").select("*").order("country").order("city");
+  if (error) {
+    res.status(500).json({ error: "Failed to load destinations" });
+    return;
+  }
+  res.json(data ?? []);
+});
+
+adminRouter.post("/destinations", async (req, res) => {
+  const parsed = DestinationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+  const { data, error } = await supabase.from("destinations").insert(parsed.data).select().single();
+  if (error) {
+    res.status(500).json({ error: "Failed to create destination" });
+    return;
+  }
+  res.status(201).json(data);
+});
+
+adminRouter.put("/destinations/:id", async (req, res) => {
+  const idOk = z.string().uuid().safeParse(req.params.id);
+  const parsed = DestinationUpdateSchema.safeParse(req.body);
+  if (!idOk.success || !parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.success ? undefined : parsed.error.flatten().fieldErrors });
+    return;
+  }
+  if (Object.keys(parsed.data).length === 0) {
+    res.status(400).json({ error: "Nothing to update" });
+    return;
+  }
+  const { data: existing } = await supabase.from("destinations").select("id").eq("id", req.params.id).maybeSingle();
+  if (!existing) {
+    res.status(404).json({ error: "Destination not found" });
+    return;
+  }
+  const { data, error } = await supabase.from("destinations").update(parsed.data).eq("id", req.params.id).select().single();
+  if (error) {
+    res.status(500).json({ error: "Failed to update destination" });
+    return;
+  }
+  res.json(data);
 });
 
 // ─────────────────────────────────────────────

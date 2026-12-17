@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { Search, ChevronDown, Eye, CheckCircle2, XCircle, Clock, Download } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
 import { apiCallCoded } from "../../../lib/apiCode";
+import AppModal from "../../components/ui/AppModal";
 import { toCsv, downloadCsv, localDateStamp, type CsvColumn } from "../../../lib/csv";
 
 const LEAD_EXPORT_COLUMNS: CsvColumn[] = [
@@ -28,12 +30,25 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   declined:       { bg: "#FEF2F2",   text: "#DC2626" },
 };
 
+const LEAD_STATUSES = ["pending_review", "approved", "in_discussion", "waitlisted", "declined"];
+const BULK_STATUSES = LEAD_STATUSES.filter((s) => s !== "approved");
+const BULK_LIMIT = 100;
+const label = (s: string) => s.replace(/_/g, " ");
+
 const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
   dentist: { bg: "#0E749015", text: "#0E7490" },
   dso:     { bg: "#7C3AED15", text: "#7C3AED" },
 };
 
 export default function AdminLeads() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlStatus = searchParams.get("status") ?? "";
+  const statusFilter = LEAD_STATUSES.includes(urlStatus) ? urlStatus : "";
+  const [checked,   setChecked  ] = useState<Set<string>>(new Set());
+  const [bulkStatus, setBulkStatus] = useState(BULK_STATUSES[0]);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [bulkBusy,  setBulkBusy ] = useState(false);
+  const [bulkMsg,   setBulkMsg  ] = useState<{ ok: boolean; text: string } | null>(null);
   const [search,    setSearch   ] = useState("");
   const [selected,  setSelected ] = useState<string | null>(null);
   const [updating,  setUpdating ] = useState<string | null>(null);
@@ -42,7 +57,15 @@ export default function AdminLeads() {
 
   const { data: leads, loading, refetch } = useApi<any[]>("/admin/leads");
 
+  const setStatusFilter = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set("status", value); else next.delete("status");
+    setSearchParams(next, { replace: true });
+    setChecked(new Set());
+  };
+
   const filtered = (leads ?? []).filter((l) => {
+    if (statusFilter && l.status !== statusFilter) return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return (
@@ -50,6 +73,36 @@ export default function AdminLeads() {
       l.email?.toLowerCase().includes(q)
     );
   });
+
+  const allChecked = filtered.length > 0 && filtered.every((l) => checked.has(l.id));
+  const toggleAll = () => setChecked(allChecked ? new Set() : new Set(filtered.map((l) => l.id)));
+  const toggleOne = (id: string) => setChecked((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  // Only rows still visible under the current filter/search count as selected.
+  const checkedRows = filtered.filter((l) => checked.has(l.id));
+  const overLimit = checkedRows.length > BULK_LIMIT;
+
+  const applyBulk = async () => {
+    if (bulkBusy || checkedRows.length === 0 || overLimit) return;
+    setBulkBusy(true);
+    const res = await apiCallCoded<{ updated: number; skipped?: number }>("PUT", "/admin/leads/bulk-status", {
+      ids: checkedRows.map((l) => l.id), status: bulkStatus,
+    });
+    setBulkBusy(false);
+    setConfirmOpen(false);
+    if (res.ok) {
+      const skipped = res.data?.skipped ?? 0;
+      setBulkMsg({ ok: true, text: `Updated ${res.data?.updated ?? checkedRows.length} lead(s) to ${label(bulkStatus)}.`
+        + (skipped ? ` ${skipped} approved lead(s) were left unchanged; change those one at a time.` : "") });
+      setChecked(new Set());
+      refetch();
+    } else {
+      setBulkMsg({ ok: false, text: res.error ?? "Could not update the selected leads." });
+    }
+  };
 
   const selectedLead = (leads ?? []).find((l) => l.id === selected);
 
@@ -100,15 +153,71 @@ export default function AdminLeads() {
           <input type="search" aria-label="Search leads by name or email" className="flex-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C] focus-visible:ring-offset-2 rounded" placeholder="Search name or email…"
             value={search} onChange={(e) => setSearch(e.target.value)} style={{ color: "#0C1B33" }} />
         </div>
+        <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+          className="border rounded-lg px-3 py-2 text-sm capitalize min-h-10 lg:min-h-0" style={{ borderColor: "#E8EAED", color: "#0C1B33" }}>
+          <option value="">All statuses</option>
+          {LEAD_STATUSES.map((st) => <option key={st} value={st}>{label(st)}</option>)}
+        </select>
       </div>
+
+      {bulkMsg && (
+        <p role="status" className="text-xs p-3 rounded-lg mb-4" style={{ background: bulkMsg.ok ? "#F0FDF4" : "#FEF2F2", color: bulkMsg.ok ? "#15803D" : "#DC2626" }}>
+          {bulkMsg.text}
+        </p>
+      )}
+
+      {checkedRows.length > 0 && (
+        <div className="rounded-xl border p-3 mb-5 flex flex-wrap items-center gap-3" style={{ borderColor: "#C9A84C", background: "#FFFDF5" }}>
+          <span className="text-sm font-semibold" style={{ color: "#0C1B33" }}>{checkedRows.length} selected</span>
+          <select aria-label="Bulk status" value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)}
+            className="border rounded-lg px-3 py-1.5 text-sm capitalize min-h-10 lg:min-h-0" style={{ borderColor: "#E8EAED", color: "#0C1B33" }}>
+            {BULK_STATUSES.map((st) => <option key={st} value={st}>{label(st)}</option>)}
+          </select>
+          <button type="button" disabled={overLimit} onClick={() => setConfirmOpen(true)}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold min-h-10 lg:min-h-0 disabled:opacity-40" style={{ background: "#0C1B33", color: "white" }}>
+            Apply
+          </button>
+          <button type="button"
+            onClick={() => downloadCsv(`river-dental-leads-selected-${localDateStamp()}.csv`, toCsv(checkedRows, LEAD_EXPORT_COLUMNS))}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold min-h-10 lg:min-h-0" style={{ background: "#0C1B3315", color: "#0C1B33" }}>
+            <Download size={13} /> Export selected
+          </button>
+          <button type="button" onClick={() => setChecked(new Set())} className="text-xs px-2 min-h-10 lg:min-h-0" style={{ color: "#6B7280" }}>Clear</button>
+          <span className="text-xs w-full" style={{ color: overLimit ? "#DC2626" : "#9CA3AF" }}>
+            {overLimit ? `Bulk updates are limited to ${BULK_LIMIT} leads at a time.` : "Approved leads are skipped. To approve or un-approve a lead, open it and change its status there."}
+          </span>
+        </div>
+      )}
+
+      <AppModal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Update selected leads?"
+        size="sm"
+        busy={bulkBusy}
+        footer={({ requestClose }) => (
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={requestClose} disabled={bulkBusy} className="px-4 py-2 rounded-lg text-sm font-semibold border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>Cancel</button>
+            <button type="button" onClick={applyBulk} disabled={bulkBusy} className="px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50" style={{ background: "#C9A84C", color: "#0C1B33" }}>
+              {bulkBusy ? "Updating…" : "Confirm"}
+            </button>
+          </div>
+        )}>
+        <p className="text-sm" style={{ color: "#374151" }}>
+          Set {checkedRows.length} lead(s) to <strong className="capitalize">{label(bulkStatus)}</strong>?
+        </p>
+      </AppModal>
 
       <div className="flex flex-col lg:flex-row gap-5">
         {/* Table */}
         <div className="flex-1 min-w-0 bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr style={{ background: "#F8F9FB" }}>
+                  <th className="px-4 py-3 w-10">
+                    <input type="checkbox" aria-label="Select all filtered leads" checked={allChecked} onChange={toggleAll} disabled={filtered.length === 0} />
+                  </th>
                   {["Name", "Type", "Procedure", "Destination", "Applied", "Status", "Action"].map((h) => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "#9CA3AF" }}>{h}</th>
                   ))}
@@ -122,6 +231,9 @@ export default function AdminLeads() {
                     <tr key={l.id} className="border-t cursor-pointer transition-colors"
                       style={{ borderColor: "#F3F4F6", background: selected === l.id ? "#FFFDF5" : "white" }}
                       onClick={() => { setSelected(selected === l.id ? null : l.id); setBookingMsg(null); }}>
+                      <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" aria-label={`Select ${l.first_name} ${l.last_name}`} checked={checked.has(l.id)} onChange={() => toggleOne(l.id)} />
+                      </td>
                       <td className="px-4 py-3.5">
                         <p className="font-semibold" style={{ color: "#0C1B33" }}>{l.first_name} {l.last_name}</p>
                         <p className="text-xs" style={{ color: "#9CA3AF" }}>{l.email}</p>

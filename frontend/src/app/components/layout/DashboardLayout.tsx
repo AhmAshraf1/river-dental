@@ -42,6 +42,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Leads",        href: "/admin/leads",       icon: Users },
     { label: "Enquiries",    href: "/admin/enquiries",   icon: Inbox },
     { label: "Programs",     href: "/admin/programs",    icon: Layers },
+    { label: "Destinations", href: "/admin/destinations", icon: MapPin },
     { label: "Bookings",     href: "/admin/bookings",    icon: ClipboardList },
     { label: "DSOs",         href: "/admin/dsos",        icon: Building2 },
     { label: "Case Tracking",href: "/admin/cases",       icon: FlaskConical },
