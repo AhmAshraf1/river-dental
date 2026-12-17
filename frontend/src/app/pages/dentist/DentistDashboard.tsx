@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import {
   Calendar, CreditCard, BookOpen,
   CheckCircle2, Clock, AlertCircle, Download,
-  Award, Shield, Plane, Phone
+  Award, Shield, Plane, Phone, Briefcase
 } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
@@ -12,6 +12,7 @@ import { API } from "../../../lib/api";
 
 const TABS = [
   { id: "overview",   label: "Overview",            icon: Calendar   },
+  { id: "programs",   label: "My Programs",          icon: Briefcase  },
   { id: "commitment", label: "Clinical Commitment",  icon: Shield     },
   { id: "payment",    label: "Payment",              icon: CreditCard },
   { id: "concierge",  label: "Concierge",            icon: Plane      },
@@ -22,6 +23,7 @@ const TABS = [
 const pathToTab: Record<string, string> = {
   "/dentist":            "overview",
   "/dentist/program":    "overview",
+  "/dentist/programs":   "programs",
   "/dentist/commitment": "commitment",
   "/dentist/payment":    "payment",
   "/dentist/concierge":  "concierge",
@@ -88,6 +90,189 @@ function NoBookingState({ name, applicationStatus }: { name: string; application
   );
 }
 
+/**
+ * Opens a certificate PDF in a new tab. The PDF link needs the Bearer token, so a
+ * short-lived signed URL is fetched first. The window is opened synchronously (before
+ * any await) so popup blockers allow it, then pointed at the URL once it is known.
+ * Pass a certId directly, or a bookingId to look the certificate up first.
+ */
+async function openCertificatePdf(by: { certId?: string; bookingId?: string }): Promise<boolean> {
+  const win = window.open("", "_blank");
+  if (!win) return false;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const headers = { Authorization: `Bearer ${session?.access_token ?? ""}` };
+
+    let certId = by.certId;
+    if (!certId) {
+      const res = await fetch(`${API}/certificates/booking/${by.bookingId}`, { headers });
+      if (!res.ok) throw new Error(`certificate ${res.status}`);
+      certId = (await res.json())?.id;
+    }
+    if (!certId) throw new Error("certificate id missing");
+
+    const res = await fetch(`${API}/certificates/${certId}/pdf-url`, { headers });
+    if (!res.ok) throw new Error(`pdf-url ${res.status}`);
+    const { url } = await res.json();
+
+    win.opener = null;
+    win.location.href = url;
+    return true;
+  } catch {
+    win.close();
+    return false;
+  }
+}
+
+type ProgramRow = {
+  bookingId: string;
+  programTitle: string;
+  destination: string;
+  dates: string;
+  status: string;
+  paymentStatus: string;
+  startDate: string | null;
+  daysUntil: number | null;
+  hasCertificate: boolean;
+};
+
+const PAST_STATUSES = new Set(["completed", "cancelled"]);
+
+const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
+  pending:   { bg: "#FEF3C7",   color: "#D97706", label: "Pending"   },
+  booked:    { bg: "#0E749015", color: "#0E7490", label: "Booked"    },
+  active:    { bg: "#F0FDF4",   color: "#16A34A", label: "Active"    },
+  completed: { bg: "#0C1B3315", color: "#0C1B33", label: "Completed" },
+  cancelled: { bg: "#FEE2E2",   color: "#DC2626", label: "Cancelled" },
+};
+
+/** Sorts by startDate; rows with no known date always go last. dir 1 = ascending, -1 = descending. */
+const byStartDate = (dir: 1 | -1) => (a: ProgramRow, b: ProgramRow) => {
+  if (!a.startDate && !b.startDate) return 0;
+  if (!a.startDate) return 1;
+  if (!b.startDate) return -1;
+  return dir * a.startDate.localeCompare(b.startDate);
+};
+
+function ProgramCard({ row, isCurrent, busy, onDownload }: {
+  row: ProgramRow;
+  isCurrent: boolean;
+  busy: boolean;
+  onDownload: (bookingId: string) => void;
+}) {
+  const st = STATUS_STYLE[row.status] ?? { bg: "#E8EAED", color: "#6B7280", label: row.status };
+  const showDays = typeof row.daysUntil === "number" && row.daysUntil >= 0;
+
+  return (
+    <div className="p-4 sm:p-5 rounded-xl border flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+      style={{ borderColor: "#E8EAED", background: "white" }}>
+      <div className="flex-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 mb-0.5">
+          <p className="text-sm font-bold break-words" style={{ color: "#0C1B33" }}>{row.programTitle}</p>
+          {isCurrent && (
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+              style={{ background: "#C9A84C25", color: "#8A6D1F" }}>Current</span>
+          )}
+        </div>
+        <p className="text-xs break-words" style={{ color: "#6B7280" }}>{row.destination}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs" style={{ color: "#9CA3AF" }}>
+          <span>{row.dates || "Dates TBC"}</span>
+          {showDays && (
+            <span className="font-semibold" style={{ color: "#0C1B33" }}>
+              {row.daysUntil === 0 ? "Today" : `in ${row.daysUntil} day${row.daysUntil === 1 ? "" : "s"}`}
+            </span>
+          )}
+          <span>Payment: {row.paymentStatus || "—"}</span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end flex-shrink-0">
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-full"
+          style={{ background: st.bg, color: st.color }}>{st.label}</span>
+        {row.hasCertificate && (
+          <button onClick={() => onDownload(row.bookingId)} disabled={busy}
+            className="flex items-center gap-1.5 text-xs px-3 py-2 min-h-10 sm:min-h-0 rounded-lg font-semibold disabled:opacity-60"
+            style={{ background: "#0C1B33", color: "white" }}>
+            <Download size={12} /> {busy ? "Opening…" : "Download certificate"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MyPrograms({ currentBookingId }: { currentBookingId?: string }) {
+  const { data, loading, error, refetch } = useApi<ProgramRow[]>("/bookings/me/all");
+  const [busyId,    setBusyId   ] = useState<string | null>(null);
+  const [certError, setCertError] = useState<string | null>(null);
+
+  const rows     = data ?? [];
+  const upcoming = rows.filter((r) => !PAST_STATUSES.has(r.status)).sort(byStartDate(1));
+  const past     = rows.filter((r) =>  PAST_STATUSES.has(r.status)).sort(byStartDate(-1));
+
+  const downloadForBooking = async (bookingId: string) => {
+    setBusyId(bookingId);
+    setCertError(null);
+    const ok = await openCertificatePdf({ bookingId });
+    setBusyId(null);
+    if (!ok) setCertError("Could not open the certificate. If pop-ups are blocked, allow them for this site and try again.");
+  };
+
+  if (loading && !data) return (
+    <div className="p-8 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading your programs…</div>
+  );
+
+  if (error) return (
+    <div className="p-5 rounded-xl border text-center" style={{ borderColor: "#FECACA", background: "#FEF2F2" }}>
+      <p className="text-sm mb-3" style={{ color: "#6B7280" }}>Could not load your programs. Please check your connection and try again.</p>
+      <button onClick={refetch} className="text-xs font-semibold px-4 py-2 rounded-lg" style={{ background: "#0C1B33", color: "white" }}>
+        Try again
+      </button>
+    </div>
+  );
+
+  if (rows.length === 0) return (
+    <div className="p-6 sm:p-8 rounded-xl border text-center" style={{ borderColor: "#E8EAED", background: "#F8F9FB" }}>
+      <Briefcase size={32} className="mx-auto mb-3" style={{ color: "#C9A84C" }} />
+      <h3 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700 }}>No programs yet</h3>
+      <p className="text-sm mb-5" style={{ color: "#6B7280" }}>Programs you book will be listed here.</p>
+      <a href="/apply"
+        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
+        style={{ background: "#1A3A6B", color: "white" }}>
+        Apply for a Program
+      </a>
+    </div>
+  );
+
+  const renderGroup = (title: string, list: ProgramRow[], emptyText: string) => (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>{title}</p>
+      {list.length === 0 ? (
+        <p className="text-sm p-4 rounded-xl border" style={{ borderColor: "#E8EAED", color: "#9CA3AF" }}>{emptyText}</p>
+      ) : (
+        <div className="space-y-3">
+          {list.map((r) => (
+            <ProgramCard key={r.bookingId} row={r}
+              isCurrent={r.bookingId === currentBookingId}
+              busy={busyId === r.bookingId}
+              onDownload={downloadForBooking} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      {certError && (
+        <p className="text-xs p-3 rounded-lg" style={{ background: "#FEF2F2", color: "#DC2626" }}>{certError}</p>
+      )}
+      {renderGroup("Upcoming & current", upcoming, "No upcoming programs.")}
+      {past.length > 0 && renderGroup("Past", past, "")}
+    </div>
+  );
+}
+
 export default function DentistDashboard() {
   const location = useLocation();
   const [tab, setTab] = useState(pathToTab[location.pathname] ?? "overview");
@@ -130,14 +315,8 @@ export default function DentistDashboard() {
     })();
   }, [tab, booking?.bookingId]);
 
-  // The PDF link needs the Bearer token, so fetch a short-lived signed URL first
-  const downloadCertificate = async () => {
-    if (!cert?.id) return;
-    const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch(`${API}/certificates/${cert.id}/pdf-url`, {
-      headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
-    });
-    if (res.ok) window.open((await res.json()).url, "_blank", "noopener");
+  const downloadCertificate = () => {
+    if (cert?.id) openCertificatePdf({ certId: cert.id });
   };
 
   // Optimistic checklist toggle — updates local state immediately, then calls API
@@ -165,6 +344,12 @@ export default function DentistDashboard() {
   
   // 404 = no booking yet → friendly empty state
   if (error === "404" || !booking) {
+    // Past programs stay reachable even without an active booking
+    if (tab === "programs") return (
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl border p-6" style={{ borderColor: "#E8EAED" }}>
+        <MyPrograms />
+      </div>
+    );
     const name = me ? `${me.firstName ?? ""} ${me.lastName ?? ""}`.trim() : "";
     return <NoBookingState name={name} applicationStatus={application?.status} />;
   }
@@ -298,6 +483,9 @@ export default function DentistDashboard() {
               </div>
             </div>
           )}
+
+          {/* MY PROGRAMS */}
+          {tab === "programs" && <MyPrograms currentBookingId={booking.bookingId} />}
 
           {/* CLINICAL COMMITMENT */}
           {tab === "commitment" && (
