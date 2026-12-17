@@ -82,15 +82,15 @@ export default function AdminProviderApplications() {
       <div className="bg-white rounded-xl border p-4 mb-5" style={{ borderColor: "#E8EAED" }}>
         <div className="flex items-center gap-2 border rounded-lg px-3 py-2" style={{ borderColor: "#E8EAED" }}>
           <Search size={14} style={{ color: "#9CA3AF" }} />
-          <input className="flex-1 text-sm outline-none" placeholder="Search name, email or country…"
+          <input type="search" aria-label="Search provider applications" className="flex-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C] focus-visible:ring-offset-2 rounded" placeholder="Search name, email or country…"
             value={search} onChange={(e) => setSearch(e.target.value)} style={{ color: "#0C1B33" }} />
         </div>
       </div>
 
-      <div className="flex gap-5">
-        <div className="flex-1 bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
+      <div className="flex flex-col lg:flex-row gap-5">
+        <div className="flex-1 min-w-0 bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr style={{ background: "#F8F9FB" }}>
                   {["Provider", "Type", "Location", "Specialities", "Submitted", "Status", ""].map((h) => (
@@ -133,10 +133,10 @@ export default function AdminProviderApplications() {
         </div>
 
         {selectedApp && (
-          <div className="w-80 flex-shrink-0 bg-white rounded-2xl border p-5 self-start" style={{ borderColor: "#E8EAED" }}>
+          <div className="w-full lg:w-80 flex-shrink-0 bg-white rounded-2xl border p-5 self-start" style={{ borderColor: "#E8EAED" }}>
             <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>Application Detail</p>
             <p className="text-base font-bold mb-0.5" style={{ color: "#0C1B33" }}>{selectedApp.legal_name}</p>
-            <p className="text-xs mb-4" style={{ color: "#9CA3AF" }}>{selectedApp.trading_name || selectedApp.email}</p>
+            <p className="text-xs mb-4 break-all" style={{ color: "#9CA3AF" }}>{selectedApp.trading_name || selectedApp.email}</p>
             {[
               { label: "Type",           val: selectedApp.provider_type },
               { label: "Address",        val: `${selectedApp.street}, ${selectedApp.city}, ${selectedApp.country}` },
@@ -158,7 +158,7 @@ export default function AdminProviderApplications() {
             ].map((r) => (
               <div key={r.label} className="flex justify-between gap-3 py-1.5 text-xs border-b" style={{ borderColor: "#F3F4F6" }}>
                 <span style={{ color: "#9CA3AF", flexShrink: 0 }}>{r.label}</span>
-                <span className="text-right" style={{ color: "#0C1B33", fontWeight: 500 }}>{r.val ?? "—"}</span>
+                <span className="text-right break-words min-w-0" style={{ color: "#0C1B33", fontWeight: 500 }}>{r.val ?? "—"}</span>
               </div>
             ))}
 
@@ -188,8 +188,8 @@ export default function AdminProviderApplications() {
             )}
 
             <div className="mt-4">
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Admin note (emailed on decline)</label>
-              <textarea maxLength={2000} className="w-full px-3 py-2 text-xs rounded-lg border outline-none" rows={2}
+              <label htmlFor="provider-admin-note" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Admin note (emailed on decline)</label>
+              <textarea id="provider-admin-note" maxLength={2000} className="w-full px-3 py-2 text-xs rounded-lg border outline-none" rows={2}
                 style={{ borderColor: "#E8EAED", color: "#0C1B33", resize: "none" }}
                 value={notes} onChange={(e) => setNotes(e.target.value)} />
             </div>

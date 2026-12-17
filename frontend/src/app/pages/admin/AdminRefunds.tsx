@@ -84,17 +84,17 @@ export default function AdminRefunds() {
             <div key={r.id} className="bg-white rounded-2xl border overflow-hidden"
               style={{ borderColor: isResolved ? "#BBF7D0" : "#FECACA" }}>
               {/* Header */}
-              <div className="px-6 py-4 flex items-start justify-between"
+              <div className="px-4 sm:px-6 py-4 flex flex-wrap items-start justify-between gap-2"
                 style={{ background: isResolved ? "#F0FDF4" : "#FEF2F2" }}>
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center"
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center"
                     style={{ background: isResolved ? "#16A34A20" : "#DC262620" }}>
                     {isResolved
                       ? <CheckCircle2 size={18} style={{ color: "#16A34A" }} />
                       : <AlertTriangle size={18} style={{ color: "#DC2626" }} />}
                   </div>
-                  <div>
-                    <p className="font-bold" style={{ color: "#0C1B33" }}>{r.dentist}</p>
+                  <div className="min-w-0">
+                    <p className="font-bold break-words" style={{ color: "#0C1B33" }}>{r.dentist}</p>
                     <p className="text-xs" style={{ color: "#9CA3AF" }}>{r.program}</p>
                   </div>
                 </div>
@@ -108,8 +108,8 @@ export default function AdminRefunds() {
               </div>
 
               {/* Body */}
-              <div className="px-6 py-5">
-                <div className="grid md:grid-cols-3 gap-4 mb-5">
+              <div className="px-4 sm:px-6 py-5">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-5">
                   {[
                     { label: "Amount Paid",      val: `$${(r.paidAmount ?? 0).toLocaleString()}`, color: "#0C1B33" },
                     { label: "Expected Cases",   val: r.expectedCases,                            color: "#0C1B33" },
@@ -126,7 +126,7 @@ export default function AdminRefunds() {
                 </div>
 
                 {!isResolved && (
-                  <div className="grid md:grid-cols-2 gap-3 mb-5">
+                  <div className="grid sm:grid-cols-2 gap-3 mb-5">
                     <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: "#FEF3C7" }}>
                       <Clock size={16} style={{ color: "#D97706" }} />
                       <div>
@@ -153,17 +153,17 @@ export default function AdminRefunds() {
                 {!isResolved && (
                   <div className="flex flex-wrap gap-2">
                     <button disabled={busy} onClick={() => decide(r.id, "full", r.paidAmount)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg min-h-10 lg:min-h-0 text-xs font-semibold"
                       style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
                       {busy ? "…" : `Full Refund ($${(r.paidAmount ?? 0).toLocaleString()})`}
                     </button>
                     <button disabled={busy} onClick={() => decide(r.id, "partial", suggested)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg min-h-10 lg:min-h-0 text-xs font-semibold"
                       style={{ background: "#FEF3C7", color: "#D97706", border: "1px solid #FDE68A" }}>
                       {busy ? "…" : `Partial Refund ($${suggested.toLocaleString()})`}
                     </button>
                     <button disabled={busy} onClick={() => decide(r.id, "none")}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg min-h-10 lg:min-h-0 text-xs font-semibold"
                       style={{ background: "#F3F4F6", color: "#6B7280", border: "1px solid #E8EAED" }}>
                       {busy ? "…" : "No Refund — Approve Exception"}
                     </button>

@@ -112,6 +112,8 @@ export default function Programs() {
 
                   {/* Expand Toggle */}
                   <button
+                    type="button"
+                    aria-expanded={isExp}
                     onClick={() => setExpanded(isExp ? null : p.id)}
                     className="flex items-center gap-1.5 mt-4 text-xs font-semibold"
                     style={{ color: "#0C1B33" }}

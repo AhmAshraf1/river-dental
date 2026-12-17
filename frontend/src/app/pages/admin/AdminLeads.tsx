@@ -1,6 +1,23 @@
 import { useState } from "react";
-import { Search, ChevronDown, Eye, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { Search, ChevronDown, Eye, CheckCircle2, XCircle, Clock, Download } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
+import { toCsv, downloadCsv, localDateStamp, type CsvColumn } from "../../../lib/csv";
+
+const LEAD_EXPORT_COLUMNS: CsvColumn[] = [
+  { key: "first_name",         label: "First Name"  },
+  { key: "last_name",          label: "Last Name"   },
+  { key: "email",              label: "Email"       },
+  { key: "type",               label: "Type"        },
+  { key: "country",            label: "Country"     },
+  { key: "procedure_interest", label: "Procedure"   },
+  { key: "experience",         label: "Experience"  },
+  { key: "destination",        label: "Destination" },
+  { key: "funded",             label: "Funding"     },
+  { key: "rep_code",           label: "Rep Code"    },
+  { key: "applied_at",         label: "Applied At"  },
+  { key: "status",             label: "Status"      },
+  { key: "additional_notes",   label: "Notes"       },
+];
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   approved:       { bg: "#16A34A15", text: "#16A34A" },
@@ -44,27 +61,35 @@ export default function AdminLeads() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
           <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Lead Management</h2>
           <p className="text-sm" style={{ color: "#9CA3AF" }}>{filtered.length} of {(leads ?? []).length} applications</p>
         </div>
+        <button
+          type="button"
+          disabled={filtered.length === 0}
+          onClick={() => downloadCsv(`river-dental-leads-${localDateStamp()}.csv`, toCsv(filtered, LEAD_EXPORT_COLUMNS))}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg min-h-10 lg:min-h-0 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+          style={{ background: "#0C1B3315", color: "#0C1B33" }}>
+          <Download size={13} /> Export CSV
+        </button>
       </div>
 
       {/* Search */}
       <div className="bg-white rounded-xl border p-4 mb-5 flex flex-wrap gap-3 items-center" style={{ borderColor: "#E8EAED" }}>
         <div className="flex items-center gap-2 flex-1 min-w-48 border rounded-lg px-3 py-2" style={{ borderColor: "#E8EAED" }}>
           <Search size={14} style={{ color: "#9CA3AF" }} />
-          <input className="flex-1 text-sm outline-none" placeholder="Search name or email…"
+          <input type="search" aria-label="Search leads by name or email" className="flex-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C] focus-visible:ring-offset-2 rounded" placeholder="Search name or email…"
             value={search} onChange={(e) => setSearch(e.target.value)} style={{ color: "#0C1B33" }} />
         </div>
       </div>
 
-      <div className="flex gap-5">
+      <div className="flex flex-col lg:flex-row gap-5">
         {/* Table */}
-        <div className="flex-1 bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
+        <div className="flex-1 min-w-0 bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr style={{ background: "#F8F9FB" }}>
                   {["Name", "Type", "Procedure", "Destination", "Applied", "Status", "Action"].map((h) => (
@@ -98,7 +123,7 @@ export default function AdminLeads() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        <button className="text-xs px-2 py-1 rounded-lg font-semibold" style={{ background: "#0C1B3315", color: "#0C1B33" }}>
+                        <button type="button" aria-label="View lead details" className="text-xs px-2 py-1 rounded-lg font-semibold focus-visible:ring-2 focus-visible:ring-[#C9A84C] focus-visible:ring-offset-2" style={{ background: "#0C1B3315", color: "#0C1B33" }}>
                           <Eye size={11} />
                         </button>
                       </td>
@@ -112,10 +137,10 @@ export default function AdminLeads() {
 
         {/* Detail Panel */}
         {selectedLead && (
-          <div className="w-72 flex-shrink-0 bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
+          <div className="w-full lg:w-72 flex-shrink-0 bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
             <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>Lead Detail</p>
             <p className="text-base font-bold mb-0.5" style={{ color: "#0C1B33" }}>{selectedLead.first_name} {selectedLead.last_name}</p>
-            <p className="text-xs mb-4" style={{ color: "#9CA3AF" }}>{selectedLead.email}</p>
+            <p className="text-xs mb-4 break-all" style={{ color: "#9CA3AF" }} title={selectedLead.email}>{selectedLead.email}</p>
             {[
               { label: "Type",        val: selectedLead.type           },
               { label: "Country",     val: selectedLead.country        },
@@ -127,7 +152,7 @@ export default function AdminLeads() {
             ].map((r) => (
               <div key={r.label} className="flex justify-between py-1.5 text-xs border-b" style={{ borderColor: "#F3F4F6" }}>
                 <span style={{ color: "#9CA3AF" }}>{r.label}</span>
-                <span style={{ color: "#0C1B33", fontWeight: 500 }}>{r.val ?? "—"}</span>
+                <span className="text-right break-words min-w-0" style={{ color: "#0C1B33", fontWeight: 500 }}>{r.val ?? "—"}</span>
               </div>
             ))}
             {selectedLead.additional_notes && (

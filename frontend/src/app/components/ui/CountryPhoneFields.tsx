@@ -1,5 +1,6 @@
+import { useId } from "react";
 import { CountryPicker, StatePicker } from "./CountrySelect";
-import { swapDialCode } from "../../../lib/validation";
+import { swapDialCode } from "../../../lib/phone";
 
 export interface CountryPhoneValue {
   country: string;
@@ -28,8 +29,8 @@ const labelCls = "block text-sm font-semibold mb-1.5";
 const labelClr = { color: "#374151" };
 const inputCls = "w-full px-3 py-2.5 rounded-lg border text-sm outline-none transition-all focus:border-[#C9A84C]";
 
-const Err = ({ msg }: { msg?: string }) =>
-  msg ? <p role="alert" className="text-xs mt-1" style={{ color: "#DC2626" }}>{msg}</p> : null;
+const Err = ({ msg, id }: { msg?: string; id?: string }) =>
+  msg ? <p id={id} role="alert" className="text-xs mt-1" style={{ color: "#DC2626" }}>{msg}</p> : null;
 
 /**
  * Country picker (flag, search) + phone input with automatic dial code.
@@ -40,6 +41,11 @@ export default function CountryPhoneFields({
   countryError, phoneError, withState = false,
   phoneLabel = "Phone Number", countryRequired = true, stacked = false,
 }: Props) {
+  const uid = useId();
+  const countryId = `${uid}-country`;
+  const phoneId = `${uid}-phone`;
+  const stateId = `${uid}-state`;
+
   const pickCountry = (name: string, iso: string) => {
     onChange({
       country: name,
@@ -53,18 +59,20 @@ export default function CountryPhoneFields({
     <div className="space-y-4">
       <div className={stacked ? "space-y-4" : "grid grid-cols-1 sm:grid-cols-2 gap-3"}>
         <div>
-          <label className={labelCls} style={labelClr}>Country{countryRequired ? " *" : ""}</label>
+          <label htmlFor={countryId} className={labelCls} style={labelClr}>Country{countryRequired ? " *" : ""}</label>
           <CountryPicker
+            id={countryId}
             value={value.country}
             onChange={pickCountry}
             onBlur={onCountryBlur}
             hasError={!!countryError}
           />
-          <Err msg={countryError} />
+          <Err msg={countryError} id={`${countryId}-err`} />
         </div>
         <div>
-          <label className={labelCls} style={labelClr}>{phoneLabel} *</label>
+          <label htmlFor={phoneId} className={labelCls} style={labelClr}>{phoneLabel} *</label>
           <input
+            id={phoneId}
             type="tel" inputMode="tel" autoComplete="tel" maxLength={25}
             className={inputCls}
             style={{ borderColor: phoneError ? "#DC2626" : "#E8EAED", background: "white", color: "#0C1B33" }}
@@ -73,15 +81,17 @@ export default function CountryPhoneFields({
             onBlur={onPhoneBlur}
             placeholder="+20 100 000 0000"
             aria-invalid={!!phoneError}
+            aria-describedby={phoneError ? `${phoneId}-err` : undefined}
           />
-          <Err msg={phoneError} />
+          <Err msg={phoneError} id={`${phoneId}-err`} />
         </div>
       </div>
 
       {withState && (
         <div>
-          <label className={labelCls} style={labelClr}>State / Province</label>
+          <label htmlFor={stateId} className={labelCls} style={labelClr}>State / Province</label>
           <StatePicker
+            id={stateId}
             countryCode={value.countryCode}
             value={value.state ?? ""}
             onChange={(name, code) => onChange({ state: name, stateCode: code })}

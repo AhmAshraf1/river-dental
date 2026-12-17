@@ -46,7 +46,7 @@ function NoBookingState({ name, applicationStatus }: { name: string; application
         </p>
       </div>
 
-      <div className="rounded-2xl border p-7 mb-5 text-center" style={{ background: "white", borderColor: "#E8EAED" }}>
+      <div className="rounded-2xl border p-5 sm:p-7 mb-5 text-center" style={{ background: "white", borderColor: "#E8EAED" }}>
         <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
           style={{ background: "#FEF3C7" }}>
           <Clock size={28} style={{ color: "#D97706" }} />
@@ -58,7 +58,7 @@ function NoBookingState({ name, applicationStatus }: { name: string; application
           Once the admin approves your application and creates your booking, your full dashboard will appear here automatically.
         </p>
 
-        <div className="grid grid-cols-3 gap-4 mb-6 text-left">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6 text-left">
           {[
             { step: "01", label: "Apply",           desc: "Submit your application",      done: true  },
             { step: "02", label: "Admin Approval",  desc: "Team reviews within 48hrs",    done: isApproved },
@@ -192,17 +192,17 @@ export default function DentistDashboard() {
     <div className="max-w-4xl mx-auto">
       {/* Welcome Banner */}
       <div
-        className="rounded-2xl p-6 mb-6 flex items-start justify-between gap-4"
+        className="rounded-2xl p-5 sm:p-6 mb-6 flex flex-wrap items-start justify-between gap-4"
         style={{ background: "linear-gradient(135deg, #0C1B33 0%, #1A3A5C 100%)" }}
       >
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "#C9A84C" }}>Welcome back</p>
           <h2 className="text-white mb-1" style={{ fontSize: "1.3rem", fontWeight: 700 }}>{booking.name}</h2>
           <p className="text-sm" style={{ color: "rgba(255,255,255,0.65)" }}>
             {prog.title} · {prog.destination}
           </p>
         </div>
-        <div className="text-right flex-shrink-0">
+        <div className="sm:text-right flex-shrink-0">
           <div className="px-4 py-1.5 rounded-full text-sm font-bold" style={{ background: "#C9A84C", color: "#0C1B33" }}>
             {daysLeft} Days Until Program
           </div>
@@ -211,7 +211,7 @@ export default function DentistDashboard() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
           { label: "Program",    val: prog.title,       sub: `${daysLeft} days`,                         color: "#0E7490" },
           { label: "Location",   val: prog.destination, sub: prog.clinic,                                color: "#C9A84C" },
@@ -236,7 +236,7 @@ export default function DentistDashboard() {
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className="flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold whitespace-nowrap border-b-2 transition-all"
+                className="flex items-center gap-1.5 px-4 py-3.5 min-h-11 text-xs font-semibold whitespace-nowrap border-b-2 transition-all"
                 style={{
                   borderBottomColor: active ? "#C9A84C" : "transparent",
                   color:             active ? "#0C1B33" : "#9CA3AF",
@@ -267,7 +267,7 @@ export default function DentistDashboard() {
                   ].map((r) => (
                     <div key={r.label} className="flex justify-between py-2 text-sm border-b" style={{ borderColor: "#F3F4F6" }}>
                       <span style={{ color: "#9CA3AF" }}>{r.label}</span>
-                      <span style={{ color: "#0C1B33", fontWeight: 500 }}>{r.val ?? "—"}</span>
+                      <span className="text-right break-words min-w-0" style={{ color: "#0C1B33", fontWeight: 500 }}>{r.val ?? "—"}</span>
                     </div>
                   ))}
                 </div>
@@ -286,7 +286,7 @@ export default function DentistDashboard() {
                     {checklist.map((item) => (
                       <button key={item.id}
                         onClick={() => toggleChecklist(item.id, item.done)}
-                        className="flex items-center gap-2 py-1.5 text-sm w-full text-left hover:opacity-80 transition-opacity">
+                        className="flex items-center gap-2 py-2.5 lg:py-1.5 min-h-10 lg:min-h-0 text-sm w-full text-left hover:opacity-80 transition-opacity">
                         {item.done
                           ? <CheckCircle2 size={14} style={{ color: "#16A34A", flexShrink: 0 }} />
                           : <Clock        size={14} style={{ color: "#F59E0B", flexShrink: 0 }} />}
@@ -337,7 +337,7 @@ export default function DentistDashboard() {
           {/* PAYMENT */}
           {tab === "payment" && (
             <div className="space-y-5">
-              <div className="grid md:grid-cols-3 gap-4">
+              <div className="grid sm:grid-cols-3 gap-4">
                 {[
                   { label: "Program Total",    val: `$${payment.total?.toLocaleString()}`,     color: "#0C1B33" },
                   { label: "Deposit Paid",     val: `$${payment.deposit?.toLocaleString()}`,   color: "#16A34A" },
@@ -362,7 +362,7 @@ export default function DentistDashboard() {
                         ? <CheckCircle2 size={16} style={{ color: "#16A34A" }} />
                         : <Clock        size={16} style={{ color: "#F59E0B" }} />}
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold" style={{ color: "#0C1B33" }}>{item.label}</p>
                       <p className="text-xs"               style={{ color: "#9CA3AF" }}>{item.date}</p>
                     </div>
@@ -371,14 +371,14 @@ export default function DentistDashboard() {
                 ))}
               </div>
               {payment.remaining > 0 && (
-                <div className="p-5 rounded-xl flex items-start justify-between gap-4" style={{ background: "#FFF7ED", border: "1px solid #FED7AA" }}>
+                <div className="p-5 rounded-xl flex flex-wrap items-start justify-between gap-4" style={{ background: "#FFF7ED", border: "1px solid #FED7AA" }}>
                   <div>
                     <p className="text-sm font-semibold mb-1" style={{ color: "#92400E" }}>Balance Payment Due</p>
                     <p className="text-sm" style={{ color: "#78350F" }}>
                       Remaining balance of <strong>${payment.remaining?.toLocaleString()}</strong> is due by <strong>{payment.dueDate}</strong>.
                     </p>
                   </div>
-                  <button className="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold" style={{ background: "#D97706", color: "white" }}>Pay Now</button>
+                  <button className="flex-shrink-0 px-4 py-2 min-h-10 rounded-lg text-sm font-semibold" style={{ background: "#D97706", color: "white" }}>Pay Now</button>
                 </div>
               )}
             </div>
@@ -394,7 +394,7 @@ export default function DentistDashboard() {
                   {checklist.map((v) => (
                     <button key={v.id}
                       onClick={() => toggleChecklist(v.id, v.done)}
-                      className="flex items-center gap-3 py-2.5 text-sm border-b w-full text-left hover:opacity-80 transition-opacity"
+                      className="flex items-center gap-3 py-2.5 min-h-10 text-sm border-b w-full text-left hover:opacity-80 transition-opacity"
                       style={{ borderColor: "#F3F4F6" }}>
                       <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
                         style={{ background: v.done ? "#16A34A15" : "#E8EAED" }}>
@@ -445,19 +445,19 @@ export default function DentistDashboard() {
             <div className="space-y-3">
               <p className="text-sm mb-4" style={{ color: "#6B7280" }}>Pre-program materials are released progressively. Download all available documents before arrival.</p>
               {(booking.materials ?? []).map((m: any) => (
-                <div key={m.id} className="flex items-center gap-4 p-4 rounded-xl border transition-all"
+                <div key={m.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 p-4 rounded-xl border transition-all"
                   style={{ borderColor: "#E8EAED", background: m.released ? "white" : "#F8F9FB", opacity: m.released ? 1 : 0.6 }}>
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold flex-shrink-0"
                     style={{ background: m.released ? "#0C1B3315" : "#E8EAED", color: m.released ? "#0C1B33" : "#9CA3AF" }}>
                     PDF
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold" style={{ color: m.released ? "#0C1B33" : "#9CA3AF" }}>{m.title}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold break-words" style={{ color: m.released ? "#0C1B33" : "#9CA3AF" }}>{m.title}</p>
                     <p className="text-xs" style={{ color: "#9CA3AF" }}>{m.type} · {m.size}</p>
                   </div>
                   {m.released ? (
                     <a href={m.fileUrl} target="_blank" rel="noreferrer"
-                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-semibold"
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 min-h-10 lg:min-h-0 rounded-lg font-semibold"
                       style={{ background: "#0C1B33", color: "white" }}>
                       <Download size={12} /> Download
                     </a>
@@ -476,7 +476,7 @@ export default function DentistDashboard() {
                 <div className="p-8 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading…</div>
               ) : cert ? (
                 <>
-                  <div className="p-8 rounded-xl text-center mb-5" style={{ background: "#F0FDF4", border: "2px solid #BBF7D0" }}>
+                  <div className="p-5 sm:p-8 rounded-xl text-center mb-5" style={{ background: "#F0FDF4", border: "2px solid #BBF7D0" }}>
                     <Award size={40} className="mx-auto mb-3" style={{ color: "#C9A84C" }} />
                     <h3 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700 }}>Certificate of Completion</h3>
                     {(() => {
@@ -515,7 +515,7 @@ export default function DentistDashboard() {
                 </>
               ) : (
                 <>
-                  <div className="p-8 rounded-xl text-center mb-5" style={{ background: "#F8F9FB", border: "2px dashed #E8EAED" }}>
+                  <div className="p-5 sm:p-8 rounded-xl text-center mb-5" style={{ background: "#F8F9FB", border: "2px dashed #E8EAED" }}>
                     <Award size={40} className="mx-auto mb-3" style={{ color: "#C9A84C" }} />
                     <h3 className="mb-2" style={{ color: "#0C1B33", fontWeight: 700 }}>Post-Program Report</h3>
                     <p className="text-sm" style={{ color: "#9CA3AF" }}>

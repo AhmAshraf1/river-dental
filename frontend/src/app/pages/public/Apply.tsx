@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
-import { isValidEmail, isValidName, isValidPhone, normalizePhone } from "../../../lib/validation";
+import { isValidEmail, isValidName } from "../../../lib/validation";
+import { isValidPhone, normalizePhone } from "../../../lib/phone";
 import { formatApiError } from "../../../hooks/useApi";
 import { Country } from "country-state-city";
 import { API } from "../../../lib/api";
@@ -283,22 +284,22 @@ export default function Apply() {
               <div className="space-y-4">
                 <div className="flex gap-2">
                   <div className="flex-1">
-                    <label className={labelStyle} style={labelColor}>First Name *</label>
-                    <input className={inputClass} style={inputStyle("firstName")}
+                    <label htmlFor="apply-first-name" className={labelStyle} style={labelColor}>First Name *</label>
+                    <input id="apply-first-name" className={inputClass} style={inputStyle("firstName")}
                       value={form.firstName} onChange={e=>set("firstName",e.target.value)} onBlur={()=>touch("firstName")} placeholder="Dr. First"/>
                     <Err msg={touched.firstName?errors.firstName:""}/>
                   </div>
                   <div className="flex-1">
-                    <label className={labelStyle} style={labelColor}>Last Name *</label>
-                    <input className={inputClass} style={inputStyle("lastName")}
+                    <label htmlFor="apply-last-name" className={labelStyle} style={labelColor}>Last Name *</label>
+                    <input id="apply-last-name" className={inputClass} style={inputStyle("lastName")}
                       value={form.lastName} onChange={e=>set("lastName",e.target.value)} onBlur={()=>touch("lastName")} placeholder="Last Name"/>
                     <Err msg={touched.lastName?errors.lastName:""}/>
                   </div>
                 </div>
 
                 <div>
-                  <label className={labelStyle} style={labelColor}>Email Address *</label>
-                  <input type="email" className={inputClass} style={inputStyle("email")}
+                  <label htmlFor="apply-email" className={labelStyle} style={labelColor}>Email Address *</label>
+                  <input id="apply-email" type="email" className={inputClass} style={inputStyle("email")}
                     value={form.email} onChange={e=>set("email",e.target.value)} onBlur={()=>touch("email")} placeholder="you@clinic.com"/>
                   <Err msg={touched.email?errors.email:""}/>
                 </div>
@@ -333,14 +334,14 @@ export default function Apply() {
                 {form.type==="DSO"&&(
                   <div className="flex gap-2">
                     <div className="flex-1">
-                      <label className={labelStyle} style={labelColor}>Organization Name *</label>
-                      <input className={inputClass} style={inputStyle("dsoName")}
+                      <label htmlFor="apply-org-name" className={labelStyle} style={labelColor}>Organization Name *</label>
+                      <input id="apply-org-name" className={inputClass} style={inputStyle("dsoName")}
                         value={form.dsoName} onChange={e=>set("dsoName",e.target.value)} onBlur={()=>touch("dsoName")} placeholder="Bright Smile Group"/>
                       <Err msg={touched.dsoName?errors.dsoName:""}/>
                     </div>
                     <div className="w-32">
-                      <label className={labelStyle} style={labelColor}>Associates *</label>
-                      <input className={inputClass} style={inputStyle("associateCount")}
+                      <label htmlFor="apply-associates" className={labelStyle} style={labelColor}>Associates *</label>
+                      <input id="apply-associates" className={inputClass} style={inputStyle("associateCount")}
                         value={form.associateCount} onChange={e=>set("associateCount",e.target.value)} onBlur={()=>touch("associateCount")} placeholder="e.g. 5"/>
                       <Err msg={touched.associateCount?errors.associateCount:""}/>
                     </div>
@@ -387,7 +388,7 @@ export default function Apply() {
                     <p className="text-xs mt-0.5" style={{ color:"#9CA3AF" }}>Describe the specific cases you want to practice</p>
                   </div>
                   <div style={{ padding:16,background:"white" }}>
-                    <textarea className="w-full text-sm outline-none"
+                    <textarea aria-label="Describe the cases you want to practice" className="w-full text-sm outline-none"
                       style={{ border:"none",resize:"none",color:"#0C1B33",background:"transparent",lineHeight:1.6 }}
                       rows={4} maxLength={2000} value={form.caseDescription}
                       onChange={e=>set("caseDescription",e.target.value)}
@@ -398,8 +399,8 @@ export default function Apply() {
                 </div>
 
                 <div>
-                  <label className={labelStyle} style={labelColor}>Preferred Destination *</label>
-                  <select className={`${inputClass} appearance-none`} style={inputStyle("destination")}
+                  <label htmlFor="apply-destination" className={labelStyle} style={labelColor}>Preferred Destination *</label>
+                  <select id="apply-destination" className={`${inputClass} appearance-none`} style={inputStyle("destination")}
                     value={form.destination} onChange={e=>set("destination",e.target.value)} onBlur={()=>touch("destination")}>
                     <option value="">Select destination...</option>
                     {DESTINATION_OPTIONS.map(o=><option key={o} value={o}>{o}</option>)}
@@ -416,9 +417,9 @@ export default function Apply() {
                   <label className={labelStyle} style={labelColor}>Preferred Timeline *</label>
                   <div style={{ marginTop:8,border:"1px solid #E8EAED",borderRadius:16,overflow:"hidden",background:"white" }}>
                     <div style={{ display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 16px",borderBottom:"1px solid #F3F4F6" }}>
-                      <button onClick={()=>{ const d=new Date(calYear,calMonth-1,1); setCalMonth(d.getMonth()); setCalYear(d.getFullYear()); }} style={{ background:"none",border:"none",cursor:"pointer",fontSize:18,color:"#6B7280",lineHeight:1,padding:"0 4px" }}>‹</button>
+                      <button type="button" aria-label="Previous month" onClick={()=>{ const d=new Date(calYear,calMonth-1,1); setCalMonth(d.getMonth()); setCalYear(d.getFullYear()); }} style={{ background:"none",border:"none",cursor:"pointer",fontSize:18,color:"#6B7280",lineHeight:1,padding:"0 4px" }}>‹</button>
                       <span style={{ fontWeight:700,fontSize:14,color:"#0C1B33" }}>{new Date(calYear,calMonth).toLocaleString("default",{month:"long",year:"numeric"})}</span>
-                      <button onClick={()=>{ const d=new Date(calYear,calMonth+1,1); setCalMonth(d.getMonth()); setCalYear(d.getFullYear()); }} style={{ background:"none",border:"none",cursor:"pointer",fontSize:18,color:"#6B7280",lineHeight:1,padding:"0 4px" }}>›</button>
+                      <button type="button" aria-label="Next month" onClick={()=>{ const d=new Date(calYear,calMonth+1,1); setCalMonth(d.getMonth()); setCalYear(d.getFullYear()); }} style={{ background:"none",border:"none",cursor:"pointer",fontSize:18,color:"#6B7280",lineHeight:1,padding:"0 4px" }}>›</button>
                     </div>
                     <div style={{ display:"grid",gridTemplateColumns:"repeat(7,1fr)",padding:"8px 12px 4px",gap:2 }}>
                       {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d=>(<div key={d} style={{ textAlign:"center",fontSize:11,fontWeight:600,color:"#9CA3AF",paddingBottom:4 }}>{d}</div>))}
@@ -438,7 +439,8 @@ export default function Apply() {
                           const isInRange=form.dateStart&&form.dateEnd&&date>new Date(form.dateStart)&&date<new Date(form.dateEnd);
                           const isSel=isStart||isEnd;
                           cells.push(
-                            <button key={day} disabled={isPast}
+                            <button key={day} type="button" disabled={isPast} aria-disabled={isPast} aria-pressed={!!isSel}
+                              aria-label={date.toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"})}
                               onClick={()=>{
                                 if(!form.dateStart||(form.dateStart&&form.dateEnd)){ set("dateStart",date.toISOString()); set("dateEnd",""); }
                                 else{ if(date>=new Date(form.dateStart)){ set("dateEnd",date.toISOString()); } else{ set("dateStart",date.toISOString()); set("dateEnd",""); }}
@@ -480,11 +482,11 @@ export default function Apply() {
                 </div>
 
                 <div>
-                  <label className={labelStyle} style={labelColor}>Budget *</label>
+                  <label htmlFor="apply-budget" className={labelStyle} style={labelColor}>Budget *</label>
                   <div style={{ display:"grid",gridTemplateColumns:"1fr auto",gap:8,marginTop:4 }}>
-                    <input type="number" inputMode="decimal" min={0} max={1000000} className={inputClass} style={inputStyle("budget")}
+                    <input id="apply-budget" type="number" inputMode="decimal" min={0} max={1000000} className={inputClass} style={inputStyle("budget")}
                       value={form.budget} onChange={e=>set("budget",e.target.value)} onBlur={()=>touch("budget")} placeholder="e.g. 5000"/>
-                    <select className={inputClass} style={{ ...inputStyle("currency"),width:110,cursor:"pointer" }}
+                    <select aria-label="Budget currency" className={inputClass} style={{ ...inputStyle("currency"),width:110,cursor:"pointer" }}
                       value={form.currency} onChange={e=>set("currency",e.target.value)}>
                       {["USD","EUR","GBP","CAD","AUD","AED","SAR","EGP","MAD","TRY","MYR"].map(c=>(
                         <option key={c} value={c}>{c}</option>
@@ -495,8 +497,8 @@ export default function Apply() {
                 </div>
 
                 <div>
-                  <label className={labelStyle} style={labelColor}>Additional Notes</label>
-                  <textarea maxLength={2000} className={inputClass} style={{ ...inputStyle("additionalNotes"),resize:"none" }} rows={3}
+                  <label htmlFor="apply-additional-notes" className={labelStyle} style={labelColor}>Additional Notes</label>
+                  <textarea id="apply-additional-notes" maxLength={2000} className={inputClass} style={{ ...inputStyle("additionalNotes"),resize:"none" }} rows={3}
                     value={form.additionalNotes} onChange={e=>set("additionalNotes",e.target.value)}
                     placeholder="Any specific questions, scheduling constraints, or goals..."/>
                 </div>

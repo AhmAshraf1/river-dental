@@ -28,7 +28,7 @@ export default function AdminOverview() {
       </div>
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Total Leads",       val: stats?.totalLeads     ?? 0, icon: Users,     color: "#0E7490", path: "/admin/leads"       },
           { label: "Active Bookings",   val: stats?.activeBookings ?? 0, icon: Layers,    color: "#16A34A", path: "/admin/programs"    },
@@ -53,7 +53,7 @@ export default function AdminOverview() {
         })}
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-6 [&>*]:min-w-0">
         {/* Real chart data from /admin/monthly-stats */}
         <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
           <p className="text-sm font-semibold mb-4" style={{ color: "#0C1B33" }}>Lead & Enrollment Trend</p>
@@ -77,9 +77,9 @@ export default function AdminOverview() {
 
         {/* Recent Leads */}
         <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <p className="text-sm font-semibold" style={{ color: "#0C1B33" }}>Recent Applications</p>
-            <button onClick={() => navigate("/admin/leads")} className="text-xs" style={{ color: "#C9A84C" }}>View all →</button>
+            <button onClick={() => navigate("/admin/leads")} className="text-xs min-h-10 lg:min-h-0 px-1" style={{ color: "#C9A84C" }}>View all →</button>
           </div>
           <div className="space-y-2">
             {(leads ?? []).map((l: any) => (
@@ -102,15 +102,15 @@ export default function AdminOverview() {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-6 [&>*]:min-w-0">
         {/* Refund Flags */}
         <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <p className="text-sm font-semibold flex items-center gap-2" style={{ color: "#0C1B33" }}>
               <AlertTriangle size={14} style={{ color: "#DC2626" }} />
               Open Refund Flags ({(refunds ?? []).length})
             </p>
-            <button onClick={() => navigate("/admin/refunds")} className="text-xs" style={{ color: "#C9A84C" }}>Manage →</button>
+            <button onClick={() => navigate("/admin/refunds")} className="text-xs min-h-10 lg:min-h-0 px-1" style={{ color: "#C9A84C" }}>Manage →</button>
           </div>
           {(refunds ?? []).map((r: any) => (
             <div key={r.id} className="p-4 rounded-xl mb-2 border" style={{ background: "#FEF2F2", borderColor: "#FECACA" }}>
@@ -124,19 +124,19 @@ export default function AdminOverview() {
 
         {/* Pending Commissions */}
         <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <p className="text-sm font-semibold" style={{ color: "#0C1B33" }}>Pending Commissions</p>
-            <button onClick={() => navigate("/admin/commissions")} className="text-xs" style={{ color: "#C9A84C" }}>Manage →</button>
+            <button onClick={() => navigate("/admin/commissions")} className="text-xs min-h-10 lg:min-h-0 px-1" style={{ color: "#C9A84C" }}>Manage →</button>
           </div>
           {(commissions ?? []).map((c: any) => (
             <div key={c.id} className="flex items-center gap-3 py-2.5 border-b" style={{ borderColor: "#F3F4F6" }}>
-              <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
+              <div className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold"
                 style={{ background: "#C9A84C20", color: "#C9A84C" }}>
                 {c.reps?.name?.split(" ").map((n: string) => n[0]).join("") ?? "?"}
               </div>
-              <div className="flex-1">
-                <p className="text-xs font-semibold" style={{ color: "#0C1B33" }}>{c.reps?.name ?? "—"}</p>
-                <p className="text-xs" style={{ color: "#9CA3AF" }}>{c.bookings?.id ?? "—"}</p>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold truncate" style={{ color: "#0C1B33" }}>{c.reps?.name ?? "—"}</p>
+                <p className="text-xs truncate" title={c.bookings?.id} style={{ color: "#9CA3AF" }}>{c.bookings?.id ?? "—"}</p>
               </div>
               <p className="text-sm font-bold" style={{ color: "#D97706" }}>${c.commission_amount?.toLocaleString() ?? "—"}</p>
             </div>

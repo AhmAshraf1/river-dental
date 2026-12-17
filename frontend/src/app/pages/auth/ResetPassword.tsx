@@ -166,8 +166,9 @@ export default function ResetPassword() {
                 <label htmlFor="reset-confirm" className="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style={{ color:"#6B7280" }}>Confirm new password</label>
                 <input id="reset-confirm" type={showPw ? "text" : "password"} autoComplete="new-password" maxLength={72}
                   value={confirm} onChange={e => setConfirm(e.target.value)}
+                  aria-invalid={!!(confirm && confirm !== password)} aria-describedby={confirm && confirm !== password ? "reset-confirm-err" : undefined}
                   className={`${inputCls} mb-4`} style={{ borderColor: confirm && confirm !== password ? "#DC2626" : "#E8EAED" }} />
-                {confirm && confirm !== password && <p className="text-xs -mt-3 mb-3" style={{ color:"#DC2626" }}>Passwords do not match.</p>}
+                {confirm && confirm !== password && <p id="reset-confirm-err" className="text-xs -mt-3 mb-3" style={{ color:"#DC2626" }}>Passwords do not match.</p>}
 
                 <button type="submit" disabled={saving}
                   className="w-full py-3 rounded-xl text-sm font-bold" style={{ background:saving?"#9CA3AF":"#1A3A6B",color:"white" }}>

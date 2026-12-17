@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
-import { useApi, apiCall } from "../../../hooks/useApi";
+import { useApi, apiCall, clearApiCache } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
 import { API } from "../../../lib/api";
 
@@ -94,6 +94,7 @@ export default function AdminBookings() {
   const fetchDelete = async (path: string) => {
     const { data: { session } } = await supabase.auth.getSession();
     await fetch(`${API}${path}`, { method: "DELETE", headers: { Authorization: `Bearer ${session?.access_token ?? ""}` } });
+    clearApiCache(); // raw fetch bypasses apiCall, so invalidate cached GETs here
   };
 
   const uploadMaterial = async (file: File) => {
@@ -139,7 +140,7 @@ export default function AdminBookings() {
   if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading bookings…</div>;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-0 sm:p-6 max-w-7xl mx-auto">
       <h1 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.4rem" }}>Bookings</h1>
       <p className="text-sm mb-5" style={{ color: "#9CA3AF" }}>
         Edit booking details, manage the concierge checklist and release pre-program materials.
@@ -147,13 +148,13 @@ export default function AdminBookings() {
 
       <div className="relative mb-4 max-w-sm">
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#9CA3AF" }} />
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search dentist, program, destination…"
+        <input type="search" aria-label="Search bookings by dentist, program or destination" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search dentist, program, destination…"
           className="w-full pl-9 pr-3 py-2 rounded-lg border text-xs" style={bd} />
       </div>
 
       <div className="flex gap-5 items-start flex-col lg:flex-row">
         <div className="flex-1 w-full overflow-x-auto rounded-xl border bg-white" style={bd}>
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr style={{ background: "#F8F9FB" }}>
                 {["Dentist", "Program", "Dates", "Status", "Payment"].map((h) => (
@@ -189,7 +190,7 @@ export default function AdminBookings() {
           <div className="w-full lg:w-[380px] rounded-xl border bg-white p-5 flex-shrink-0" style={bd}>
             <div className="flex items-center justify-between mb-4">
               <p className="font-bold text-sm" style={{ color: "#0C1B33" }}>Booking details</p>
-              <button onClick={() => setSelected(null)} aria-label="Close"><X size={16} style={{ color: "#9CA3AF" }} /></button>
+              <button onClick={() => setSelected(null)} aria-label="Close" className="min-w-10 min-h-10 lg:min-h-0 inline-flex items-center justify-center -mr-2"><X size={16} style={{ color: "#9CA3AF" }} /></button>
             </div>
             {!detail ? <p className="text-xs" style={{ color: "#9CA3AF" }}>Loading…</p> : (
               <>
@@ -227,11 +228,11 @@ export default function AdminBookings() {
                 {detail.checklist.map((c: any) => (
                   <div key={c.id} className="flex items-center justify-between text-xs py-1.5 border-b" style={{ borderColor: "#F3F4F6" }}>
                     <span style={{ color: c.is_done ? "#16A34A" : "#374151" }}>{c.is_done ? "✓ " : ""}{c.item}</span>
-                    <button onClick={() => deleteItem(c.id)} style={{ color: "#DC2626" }}>Remove</button>
+                    <button type="button" aria-label={`Remove checklist item ${c.item}`} onClick={() => deleteItem(c.id)} style={{ color: "#DC2626" }}>Remove</button>
                   </div>
                 ))}
                 <div className="flex gap-2 mt-2 mb-5">
-                  <input className={input} style={bd} placeholder="New checklist item" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
+                  <input className={input} style={bd} aria-label="New checklist item" placeholder="New checklist item" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
                   <button onClick={addItem} className="px-3 rounded-lg text-xs font-semibold" style={{ background: "#F3F4F6", color: "#374151" }}>Add</button>
                 </div>
 
@@ -249,7 +250,7 @@ export default function AdminBookings() {
                   </div>
                 ))}
                 <div className="mt-2">
-                  <input className={input} style={bd} placeholder="Material title" value={matTitle} onChange={(e) => setMatTitle(e.target.value)} />
+                  <input className={input} style={bd} aria-label="Material title" placeholder="Material title" value={matTitle} onChange={(e) => setMatTitle(e.target.value)} />
                   <label className="mt-2 flex items-center justify-center py-2 rounded-lg text-xs font-semibold cursor-pointer"
                     style={{ background: "#0C1B33", color: "white", opacity: busy ? 0.6 : 1 }}>
                     Choose file & upload (max 25MB)

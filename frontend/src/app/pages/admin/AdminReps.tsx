@@ -60,7 +60,7 @@ export default function AdminReps() {
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
           <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Rep Tracking</h2>
           <p className="text-sm" style={{ color: "#9CA3AF" }}>
@@ -68,7 +68,7 @@ export default function AdminReps() {
           </p>
         </div>
         <button onClick={() => { setShowCreate(true); setCreateErr(null); }}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg min-h-10 lg:min-h-0 text-sm font-semibold"
           style={{ background: "#C9A84C", color: "#0C1B33" }}>
           <Plus size={14} /> Generate Rep Code
         </button>
@@ -80,33 +80,33 @@ export default function AdminReps() {
           <p className="text-sm font-semibold mb-0.5" style={{ color: "#1E40AF" }}>Rep Tracking</p>
           <p className="text-xs" style={{ color: "#1D4ED8" }}>
             Reps receive unique referral codes and UTM links. Full rep login dashboard is scheduled for a future phase.
-            <br />UTM format: <span className="font-mono">?utm_source=rep&utm_medium=referral&utm_campaign=[CODE]</span>
+            <br />UTM format: <span className="font-mono break-all">?utm_source=rep&utm_medium=referral&utm_campaign=[CODE]</span>
           </p>
         </div>
       </div>
 
       {showCreate && (
-        <div className="bg-white rounded-2xl border p-6 mb-6" style={{ borderColor: "#E8EAED" }}>
+        <div className="bg-white rounded-2xl border p-4 sm:p-6 mb-6" style={{ borderColor: "#E8EAED" }}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base" style={{ color: "#0C1B33", fontWeight: 700 }}>Generate New Rep Code</h3>
-            <button onClick={() => setShowCreate(false)} className="text-xs" style={{ color: "#9CA3AF" }}>✕</button>
+            <button type="button" aria-label="Close" onClick={() => setShowCreate(false)} className="text-xs min-w-10 min-h-10 lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#C9A84C] focus-visible:ring-offset-2 rounded" style={{ color: "#9CA3AF" }}>✕</button>
           </div>
           <div className="grid md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Rep Full Name *</label>
-              <input className="w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]"
+              <label htmlFor="rep-name" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Rep Full Name *</label>
+              <input id="rep-name" className="w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]"
                 style={{ borderColor: "#E8EAED", color: "#0C1B33" }}
                 value={newRep.name} onChange={(e) => setNewRep({ ...newRep, name: e.target.value })} placeholder="Jane Smith" />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Email Address *</label>
-              <input className="w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]"
+              <label htmlFor="rep-email" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Email Address *</label>
+              <input id="rep-email" className="w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]"
                 style={{ borderColor: "#E8EAED", color: "#0C1B33" }}
                 value={newRep.email} onChange={(e) => setNewRep({ ...newRep, email: e.target.value })} placeholder="jane@company.com" />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Commission Rate (%)</label>
-              <input type="number" min={0} max={100}
+              <label htmlFor="rep-commission" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Commission Rate (%)</label>
+              <input id="rep-commission" type="number" min={0} max={100}
                 className="w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]"
                 style={{ borderColor: "#E8EAED", color: "#0C1B33" }}
                 value={newRep.commission} onChange={(e) => setNewRep({ ...newRep, commission: e.target.value })} placeholder="7" />
@@ -121,11 +121,11 @@ export default function AdminReps() {
           {createErr && (
             <p className="text-xs mt-2" style={{ color: "#DC2626" }}>{createErr}</p>
           )}
-          <div className="flex justify-end gap-2 mt-4 pt-4 border-t" style={{ borderColor: "#F3F4F6" }}>
+          <div className="flex flex-wrap justify-end gap-2 mt-4 pt-4 border-t" style={{ borderColor: "#F3F4F6" }}>
             <button onClick={() => setShowCreate(false)}
-              className="px-5 py-2 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>Cancel</button>
+              className="px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>Cancel</button>
             <button onClick={handleCreate} disabled={creating}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold"
+              className="flex items-center gap-2 px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm font-semibold"
               style={{ background: creating ? "#9CA3AF" : "#0C1B33", color: "white" }}>
               {creating ? "Creating…" : "Generate Code"}
             </button>
@@ -135,7 +135,7 @@ export default function AdminReps() {
 
       <div className="bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr style={{ background: "#F8F9FB" }}>
                 {["Rep Name", "Referral Code", "UTM Link", "Commission", "Leads", "Status", "Created"].map((h) => (
@@ -162,7 +162,7 @@ export default function AdminReps() {
                     <div className="flex items-center gap-1.5">
                       <span className="font-mono text-xs px-2 py-1 rounded" style={{ background: "#F3F4F6", color: "#374151" }}>{r.code}</span>
                       {/* Real clipboard API */}
-                      <button onClick={() => handleCopy(r.code)} className="p-1 rounded hover:bg-gray-100">
+                      <button type="button" aria-label={`Copy code ${r.code}`} onClick={() => handleCopy(r.code)} className="p-1 min-w-10 min-h-10 lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center rounded hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-[#C9A84C] focus-visible:ring-offset-2">
                         {copied === r.code
                           ? <CheckCircle2R size={12} style={{ color: "#16A34A" }} />
                           : <Copy size={12} style={{ color: "#9CA3AF" }} />}

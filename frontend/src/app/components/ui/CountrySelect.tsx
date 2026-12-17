@@ -19,12 +19,15 @@ interface CountryPickerProps {
   onBlur?: () => void;
   placeholder?: string;
   hasError?: boolean;
+  /** Id applied to the trigger so an external <label htmlFor> can target it. */
+  id?: string;
 }
 
 export function CountryPicker({
   value, onChange, onBlur,
   placeholder = "Select country…",
   hasError = false,
+  id,
 }: CountryPickerProps) {
   const [open,  setOpen]  = useState(false);
   const [query, setQuery] = useState("");
@@ -63,6 +66,9 @@ export function CountryPicker({
     <div ref={ref} className="relative">
       <button
         type="button"
+        id={id}
+        aria-expanded={open}
+        aria-invalid={hasError}
         onClick={() => setOpen(o => !o)}
         className="flex items-center justify-between gap-2 text-left w-full"
         style={{
@@ -87,7 +93,7 @@ export function CountryPicker({
         </span>
         <span className="flex items-center gap-1 flex-shrink-0">
           {value && (
-            <span role="button"
+            <span role="button" aria-label="Clear selection"
               onClick={e => { e.stopPropagation(); onChange("", ""); onBlur?.(); }}
               style={{ color: "#9CA3AF", lineHeight: 1, padding: "0 2px", cursor: "pointer" }}>
               <X size={13} />
@@ -106,11 +112,11 @@ export function CountryPicker({
           <div className="flex items-center gap-2 px-3 py-2 border-b" style={{ borderColor: "#F3F4F6" }}>
             <Search size={13} style={{ color: "#9CA3AF", flexShrink: 0 }} />
             <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search country…"
+              aria-label="Search countries" placeholder="Search country…"
               className="flex-1 text-sm outline-none"
               style={{ color: "#0C1B33", background: "transparent" }} />
             {query && (
-              <button type="button" onClick={() => setQuery("")}
+              <button type="button" aria-label="Clear search" onClick={() => setQuery("")}
                 style={{ color: "#9CA3AF", lineHeight: 1, background: "none", border: "none", cursor: "pointer" }}>
                 <X size={12} />
               </button>
@@ -156,11 +162,14 @@ interface StatePickerProps {
   onChange: (name: string, code: string) => void;
   onBlur?: () => void;
   hasError?: boolean;
+  /** Id applied to the trigger so an external <label htmlFor> can target it. */
+  id?: string;
 }
 
 export function StatePicker({
   countryCode, value, onChange, onBlur,
   hasError = false,
+  id,
 }: StatePickerProps) {
   const [open,  setOpen]  = useState(false);
   const [query, setQuery] = useState("");
@@ -198,7 +207,7 @@ export function StatePicker({
   // Free-text fallback for countries with no states in the library
   if (!countryCode || !hasList) {
     return (
-      <input value={value} onChange={e => onChange(e.target.value, "")} onBlur={onBlur}
+      <input id={id} value={value} onChange={e => onChange(e.target.value, "")} onBlur={onBlur}
         placeholder={countryCode ? "State / Province (optional)" : "Select country first"}
         disabled={!countryCode}
         style={{
@@ -216,7 +225,7 @@ export function StatePicker({
 
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen(o => !o)}
+      <button type="button" id={id} aria-expanded={open} aria-invalid={hasError} onClick={() => setOpen(o => !o)}
         className="flex items-center justify-between gap-2 text-left w-full"
         style={{
           borderColor: hasError ? "#DC2626" : "#E8EAED",
@@ -230,7 +239,7 @@ export function StatePicker({
         </span>
         <span className="flex items-center gap-1 flex-shrink-0">
           {value && (
-            <span role="button"
+            <span role="button" aria-label="Clear selection"
               onClick={e => { e.stopPropagation(); onChange("", ""); onBlur?.(); }}
               style={{ color: "#9CA3AF", lineHeight: 1, padding: "0 2px", cursor: "pointer" }}>
               <X size={13} />
@@ -249,7 +258,7 @@ export function StatePicker({
           <div className="flex items-center gap-2 px-3 py-2 border-b" style={{ borderColor: "#F3F4F6" }}>
             <Search size={13} style={{ color: "#9CA3AF", flexShrink: 0 }} />
             <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search state…"
+              aria-label="Search states" placeholder="Search state…"
               className="flex-1 text-sm outline-none"
               style={{ color: "#0C1B33", background: "transparent" }} />
           </div>
@@ -289,11 +298,14 @@ interface CityPickerProps {
   onChange: (name: string) => void;
   onBlur?: () => void;
   hasError?: boolean;
+  /** Id applied to the trigger so an external <label htmlFor> can target it. */
+  id?: string;
 }
 
 export function CityPicker({
   countryCode, stateCode, value, onChange, onBlur,
   hasError = false,
+  id,
 }: CityPickerProps) {
   const [open,  setOpen]  = useState(false);
   const [query, setQuery] = useState("");
@@ -330,7 +342,7 @@ export function CityPicker({
   // Fallback if no cities
   if (!stateCode || !hasList) {
     return (
-      <input value={value} onChange={e => onChange(e.target.value)} onBlur={onBlur}
+      <input id={id} value={value} onChange={e => onChange(e.target.value)} onBlur={onBlur}
         placeholder={stateCode ? "City (optional)" : "Select state first"}
         disabled={!stateCode}
         style={{
@@ -348,7 +360,7 @@ export function CityPicker({
 
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen(o => !o)}
+      <button type="button" id={id} aria-expanded={open} aria-invalid={hasError} onClick={() => setOpen(o => !o)}
         className="flex items-center justify-between gap-2 text-left w-full"
         style={{
           borderColor: hasError ? "#DC2626" : "#E8EAED",
@@ -362,7 +374,7 @@ export function CityPicker({
         </span>
         <span className="flex items-center gap-1 flex-shrink-0">
           {value && (
-            <span role="button"
+            <span role="button" aria-label="Clear selection"
               onClick={e => { e.stopPropagation(); onChange(""); onBlur?.(); }}
               style={{ color: "#9CA3AF", lineHeight: 1, padding: "0 2px", cursor: "pointer" }}>
               <X size={13} />
@@ -381,7 +393,7 @@ export function CityPicker({
           <div className="flex items-center gap-2 px-3 py-2 border-b" style={{ borderColor: "#F3F4F6" }}>
             <Search size={13} style={{ color: "#9CA3AF", flexShrink: 0 }} />
             <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search city…"
+              aria-label="Search cities" placeholder="Search city…"
               className="flex-1 text-sm outline-none"
               style={{ color: "#0C1B33", background: "transparent" }} />
           </div>

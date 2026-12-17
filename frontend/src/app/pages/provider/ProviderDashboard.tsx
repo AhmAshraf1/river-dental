@@ -1,10 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, Fragment } from "react";
 import { useLocation } from "react-router";
 import {
   Inbox, Briefcase, History as HistoryIcon, TrendingUp, ShieldCheck,
   CheckCircle2, Clock, AlertCircle, Mail, Send, XCircle,
 } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
+import AppModal from "../../components/ui/AppModal";
+import { useAuth } from "../../../context/AuthContext";
+import NotificationsBell from "../../components/provider/NotificationsBell";
+import RequestTimeline, {
+  TimelineToggle, TimelineSteps, requestToItem, projectToItem, buildEvents,
+} from "../../components/provider/RequestTimeline";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
@@ -51,9 +57,9 @@ const PROJECT_STAGE_STYLE: Record<string, { bg: string; text: string }> = {
 // ── Support block — persistent, shown on every tab ─────────────────
 function SupportBlock() {
   return (
-    <div className="rounded-2xl border p-5 flex items-center justify-between gap-4 flex-wrap"
+    <div className="rounded-2xl border p-4 sm:p-5 flex items-center justify-between gap-4 flex-wrap"
       style={{ borderColor: "#E8EAED", background: "#F8F9FB" }}>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "#B4530915" }}>
           <Mail size={16} style={{ color: "#B45309" }} />
         </div>
@@ -63,9 +69,9 @@ function SupportBlock() {
         </div>
       </div>
       <a href={`mailto:${SUPPORT_EMAIL}`}
-        className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg font-semibold flex-shrink-0"
+        className="flex items-center gap-2 text-sm px-4 py-2 min-h-10 max-w-full rounded-lg font-semibold break-all"
         style={{ background: "#0C1B33", color: "white" }}>
-        <Mail size={13} /> {SUPPORT_EMAIL}
+        <Mail size={13} className="shrink-0" /> {SUPPORT_EMAIL}
       </a>
     </div>
   );
@@ -103,59 +109,53 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
   const inputClass = "w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]";
   const inputStyle = { borderColor: "#E8EAED", color: "#0C1B33", background: "white" };
 
+  const dirty = !!(pricing || proposedDates || terms || notes);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4"
-      style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
-      onClick={(e) => { if (e.target === e.currentTarget && !(pricing || proposedDates || terms || notes) ) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Submit proposal" className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div style={{ height: 4, background: "linear-gradient(90deg, #B45309, #C9A84C)" }} />
-        <div className="px-7 py-6">
-          <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: "#B45309" }}>Submit Proposal</p>
-          <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.15rem" }}>{request.applicantName}</h2>
-          <p className="text-sm mb-5" style={{ color: "#9CA3AF" }}>{request.specialty} · {request.country}</p>
-
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Pricing (USD) *</label>
-              <input type="number" inputMode="decimal" step="0.01" min={1} max={1000000} className={inputClass} style={inputStyle}
-                value={pricing} onChange={(e) => setPricing(e.target.value)} placeholder="e.g. 4200" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Proposed Dates *</label>
-              <input maxLength={200} className={inputClass} style={inputStyle}
-                value={proposedDates} onChange={(e) => setProposedDates(e.target.value)} placeholder="e.g. March 10–14, 2026" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Terms *</label>
-              <textarea maxLength={2000} className={inputClass} style={{ ...inputStyle, resize: "none" }} rows={3}
-                value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="Deposit, cancellation terms, what's included..." />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Additional Notes</label>
-              <textarea maxLength={2000} className={inputClass} style={{ ...inputStyle, resize: "none" }} rows={2}
-                value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes for admin review..." />
-            </div>
-          </div>
-
-          {error && (
-            <div role="alert" className="mt-4 p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
-              {error}
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 mt-6 pt-5 border-t" style={{ borderColor: "#F3F4F6" }}>
-            <button onClick={onClose} className="px-5 py-2 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>
-              Cancel
-            </button>
-            <button onClick={handleSubmit} disabled={submitting}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold"
-              style={{ background: submitting ? "#9CA3AF" : "#0C1B33", color: "white" }}>
-              <Send size={13} /> {submitting ? "Submitting…" : "Submit Proposal"}
-            </button>
-          </div>
+    <AppModal open onClose={onClose} title="Submit Proposal"
+      description={`${request.applicantName} · ${request.specialty} · ${request.country}`}
+      dirty={dirty && !submitting} busy={submitting}
+      footer={({ requestClose }) => (
+        <div className="flex flex-wrap justify-end gap-2">
+          <button onClick={requestClose} disabled={submitting} className="px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>
+            Cancel
+          </button>
+          <button onClick={handleSubmit} disabled={submitting}
+            className="flex items-center gap-2 px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm font-semibold"
+            style={{ background: submitting ? "#9CA3AF" : "#0C1B33", color: "white" }}>
+            <Send size={13} /> {submitting ? "Submitting…" : "Submit Proposal"}
+          </button>
         </div>
-      </div>
+      )}>
+  <div className="space-y-4">
+    <div>
+      <label htmlFor="pm-pricing" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Pricing (USD) *</label>
+      <input id="pm-pricing" type="number" inputMode="decimal" step="0.01" min={1} max={1000000} className={inputClass} style={inputStyle}
+        value={pricing} onChange={(e) => setPricing(e.target.value)} placeholder="e.g. 4200" />
     </div>
+    <div>
+      <label htmlFor="pm-dates" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Proposed Dates *</label>
+      <input id="pm-dates" maxLength={200} className={inputClass} style={inputStyle}
+        value={proposedDates} onChange={(e) => setProposedDates(e.target.value)} placeholder="e.g. March 10–14, 2026" />
+    </div>
+    <div>
+      <label htmlFor="pm-terms" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Terms *</label>
+      <textarea id="pm-terms" maxLength={2000} className={inputClass} style={{ ...inputStyle, resize: "none" }} rows={3}
+        value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="Deposit, cancellation terms, what's included..." />
+    </div>
+    <div>
+      <label htmlFor="pm-notes" className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>Additional Notes</label>
+      <textarea id="pm-notes" maxLength={2000} className={inputClass} style={{ ...inputStyle, resize: "none" }} rows={2}
+        value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes for admin review..." />
+    </div>
+  </div>
+
+  {error && (
+    <div role="alert" className="mt-4 p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
+      {error}
+    </div>
+  )}
+    </AppModal>
   );
 }
 
@@ -174,6 +174,18 @@ export default function ProviderDashboard() {
   const { data: projects, loading: projectsLoading, refetch: refetchProjects } = useApi<any[]>("/provider/projects?status=active");
   const { data: history,  loading: historyLoading  } = useApi<any[]>("/provider/history");
   const { data: earnings, loading: earningsLoading } = useApi<any[]>("/provider/earnings?range=6m");
+
+  const { user } = useAuth();
+  const [openTimelines, setOpenTimelines] = useState<Set<string>>(new Set());
+  const toggleTimeline = (key: string) =>
+    setOpenTimelines((prev) => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
+
+  // Same derivation feeds the notifications bell (history first so the newest state of a project wins on id clash)
+  const notificationEvents = useMemo(() => buildEvents([
+    ...(requests ?? []).map(requestToItem),
+    ...(projects ?? []).map((p: any) => projectToItem(p, "project")),
+    ...(history ?? []).map((h: any) => projectToItem({ ...h, status: h.status }, "history")),
+  ]), [requests, projects, history]);
 
   const [withdrawing, setWithdrawing] = useState<string | null>(null);
   const withdrawProposal = async (proposalId: string) => {
@@ -210,24 +222,27 @@ export default function ProviderDashboard() {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* ── 3.1 Header ── */}
-      <div className="rounded-2xl p-6 flex items-start justify-between gap-4 flex-wrap"
+      <div className="rounded-2xl p-5 sm:p-6 flex items-start justify-between gap-4 flex-wrap"
         style={{ background: "linear-gradient(135deg, #0C1B33 0%, #1A3A5C 100%)" }}>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "#C9A84C" }}>Training Provider</p>
           <h2 className="text-white mb-1" style={{ fontSize: "1.3rem", fontWeight: 700 }}>{profile.name}</h2>
           <p className="text-sm" style={{ color: "rgba(255,255,255,0.6)" }}>
             {(profile.specialties ?? []).join(", ") || "No specialties set"} · {profile.country ?? "—"}
           </p>
         </div>
-        <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold flex-shrink-0"
-          style={{ background: verified ? "#16A34A20" : "#FEF3C720", color: verified ? "#4ADE80" : "#FBBF24" }}>
-          {verified ? <CheckCircle2 size={12} /> : <Clock size={12} />}
-          {verified ? "Verified Provider" : "Verification Pending"}
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold"
+            style={{ background: verified ? "#16A34A20" : "#FEF3C720", color: verified ? "#4ADE80" : "#FBBF24" }}>
+            {verified ? <CheckCircle2 size={12} /> : <Clock size={12} />}
+            {verified ? "Verified Provider" : "Verification Pending"}
+          </span>
+          <NotificationsBell userId={user?.id ?? "anonymous"} events={notificationEvents} />
+        </div>
       </div>
 
       {/* ── 3.2 Summary metrics ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "New Requests",     val: metrics?.newRequests ?? 0,                     color: "#0E7490" },
           { label: "Active Projects",  val: metrics?.activeProjects ?? 0,                  color: "#C9A84C" },
@@ -249,7 +264,7 @@ export default function ProviderDashboard() {
             const active = tab === t.id;
             return (
               <button key={t.id} onClick={() => setTab(t.id)}
-                className="flex items-center gap-1.5 px-4 py-3.5 text-xs font-semibold whitespace-nowrap border-b-2 transition-all"
+                className="flex items-center gap-1.5 px-4 py-3.5 min-h-11 text-xs font-semibold whitespace-nowrap border-b-2 transition-all"
                 style={{
                   borderBottomColor: active ? "#C9A84C" : "transparent",
                   color:             active ? "#0C1B33" : "#9CA3AF",
@@ -277,8 +292,8 @@ export default function ProviderDashboard() {
                     <p className="text-xs" style={{ color: "#9CA3AF" }}>No new requests right now.</p>
                   ) : (
                     (requests ?? []).slice(0, 4).map((r: any) => (
-                      <div key={r.id} className="flex items-center justify-between py-2 text-sm border-b" style={{ borderColor: "#F3F4F6" }}>
-                        <span style={{ color: "#0C1B33", fontWeight: 500 }}>{r.applicantName}</span>
+                      <div key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm border-b" style={{ borderColor: "#F3F4F6" }}>
+                        <span className="min-w-0 break-words" style={{ color: "#0C1B33", fontWeight: 500 }}>{r.applicantName}</span>
                         <span className="text-xs" style={{ color: "#9CA3AF" }}>{r.specialty}</span>
                       </div>
                     ))
@@ -294,8 +309,8 @@ export default function ProviderDashboard() {
                     (projects ?? []).slice(0, 4).map((p: any) => {
                       const ss = PROJECT_STAGE_STYLE[p.status] ?? { bg: "#F3F4F6", text: "#9CA3AF" };
                       return (
-                        <div key={p.id} className="flex items-center justify-between py-2 text-sm border-b" style={{ borderColor: "#F3F4F6" }}>
-                          <span style={{ color: "#0C1B33", fontWeight: 500 }}>{p.applicantName ?? "Pending match"}</span>
+                        <div key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm border-b" style={{ borderColor: "#F3F4F6" }}>
+                          <span className="min-w-0 break-words" style={{ color: "#0C1B33", fontWeight: 500 }}>{p.applicantName ?? "Pending match"}</span>
                           <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: ss.bg, color: ss.text }}>
                             {PROJECT_STAGE_LABEL[p.status] ?? p.status}
                           </span>
@@ -315,15 +330,15 @@ export default function ProviderDashboard() {
               {requestsLoading ? (
                 <p className="text-sm text-center py-8" style={{ color: "#9CA3AF" }}>Loading requests…</p>
               ) : (requests ?? []).length === 0 ? (
-                <div className="p-8 text-center text-sm rounded-2xl border" style={{ color: "#9CA3AF", borderColor: "#E8EAED" }}>
+                <div className="p-5 sm:p-8 text-center text-sm rounded-2xl border" style={{ color: "#9CA3AF", borderColor: "#E8EAED" }}>
                   No new requests routed to you at this time.
                 </div>
               ) : (
                 (requests ?? []).map((r: any) => (
                   <div key={r.id} className="rounded-xl border p-5" style={{ borderColor: "#E8EAED" }}>
                     <div className="flex items-start justify-between gap-4 flex-wrap">
-                      <div>
-                        <p className="font-bold" style={{ color: "#0C1B33" }}>{r.applicantName}</p>
+                      <div className="min-w-0">
+                        <p className="font-bold break-words" style={{ color: "#0C1B33" }}>{r.applicantName}</p>
                         <p className="text-xs mt-0.5" style={{ color: "#9CA3AF" }}>
                           {r.specialty} · {r.country} · Submitted {r.submittedAt ? new Date(r.submittedAt).toLocaleDateString() : "—"}
                         </p>
@@ -332,10 +347,13 @@ export default function ProviderDashboard() {
                         )}
                       </div>
                       <button onClick={() => setProposalTarget(r)}
-                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold flex-shrink-0"
+                        className="flex items-center gap-1.5 px-4 py-2 min-h-10 lg:min-h-0 rounded-lg text-xs font-semibold flex-shrink-0"
                         style={{ background: "#0C1B33", color: "white" }}>
                         <Send size={12} /> Submit Proposal
                       </button>
+                    </div>
+                    <div className="mt-3 pt-2 border-t" style={{ borderColor: "#F3F4F6" }}>
+                      <RequestTimeline item={requestToItem(r)} />
                     </div>
                   </div>
                 ))
@@ -349,9 +367,9 @@ export default function ProviderDashboard() {
               {projectsLoading ? (
                 <p className="text-sm text-center py-8" style={{ color: "#9CA3AF" }}>Loading projects…</p>
               ) : (projects ?? []).length === 0 ? (
-                <div className="p-8 text-center text-sm" style={{ color: "#9CA3AF" }}>No active projects yet.</div>
+                <div className="p-5 sm:p-8 text-center text-sm" style={{ color: "#9CA3AF" }}>No active projects yet.</div>
               ) : (
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[720px] text-sm">
                   <thead>
                     <tr style={{ background: "#F8F9FB" }}>
                       {["Applicant", "Stage", "Proposed Dates", "Value", "Start Date", ""].map((h) => (
@@ -362,9 +380,15 @@ export default function ProviderDashboard() {
                   <tbody>
                     {(projects ?? []).map((p: any) => {
                       const ss = PROJECT_STAGE_STYLE[p.status] ?? { bg: "#F3F4F6", text: "#9CA3AF" };
+                      const item = projectToItem(p, "project");
+                      const tlOpen = openTimelines.has(item.key);
                       return (
-                        <tr key={p.id} className="border-t" style={{ borderColor: "#F3F4F6" }}>
-                          <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>{p.applicantName ?? "Pending match"}</td>
+                        <Fragment key={p.id}>
+                        <tr className="border-t" style={{ borderColor: "#F3F4F6" }}>
+                          <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>
+                            {p.applicantName ?? "Pending match"}
+                            <div><TimelineToggle open={tlOpen} onToggle={() => toggleTimeline(item.key)} controlsId={`tl-${item.key}`} /></div>
+                          </td>
                           <td className="px-4 py-3.5">
                             <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ background: ss.bg, color: ss.text }}>
                               {PROJECT_STAGE_LABEL[p.status] ?? p.status}
@@ -376,13 +400,19 @@ export default function ProviderDashboard() {
                           <td className="px-4 py-3.5 text-right">
                             {p.status === "awaiting_admin" && p.proposalId && (
                               <button onClick={() => withdrawProposal(p.proposalId)} disabled={withdrawing === p.proposalId}
-                                className="text-xs font-semibold px-3 py-1.5 rounded-lg"
+                                className="text-xs font-semibold px-3 py-1.5 min-h-10 lg:min-h-0 rounded-lg"
                                 style={{ background: "#FEF2F2", color: "#DC2626" }}>
                                 {withdrawing === p.proposalId ? "Withdrawing…" : "Withdraw"}
                               </button>
                             )}
                           </td>
                         </tr>
+                        {tlOpen && (
+                          <tr style={{ background: "#F8F9FB" }}>
+                            <td colSpan={6} className="px-4 py-3"><TimelineSteps item={item} id={`tl-${item.key}`} /></td>
+                          </tr>
+                        )}
+                        </Fragment>
                       );
                     })}
                   </tbody>
@@ -397,9 +427,9 @@ export default function ProviderDashboard() {
               {historyLoading ? (
                 <p className="text-sm text-center py-8" style={{ color: "#9CA3AF" }}>Loading history…</p>
               ) : (history ?? []).length === 0 ? (
-                <div className="p-8 text-center text-sm" style={{ color: "#9CA3AF" }}>No completed or closed requests yet.</div>
+                <div className="p-5 sm:p-8 text-center text-sm" style={{ color: "#9CA3AF" }}>No completed or closed requests yet.</div>
               ) : (
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[720px] text-sm">
                   <thead>
                     <tr style={{ background: "#F8F9FB" }}>
                       {["Applicant", "Outcome", "Reason", "Value", "Date"].map((h) => (
@@ -410,9 +440,15 @@ export default function ProviderDashboard() {
                   <tbody>
                     {(history ?? []).map((h: any) => {
                       const os = OUTCOME_STYLES[h.outcome] ?? { bg: "#F3F4F6", text: "#9CA3AF" };
+                      const item = projectToItem(h, "history");
+                      const tlOpen = openTimelines.has(item.key);
                       return (
-                        <tr key={h.id} className="border-t" style={{ borderColor: "#F3F4F6" }}>
-                          <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>{h.applicantName ?? "—"}</td>
+                        <Fragment key={h.id}>
+                        <tr className="border-t" style={{ borderColor: "#F3F4F6" }}>
+                          <td className="px-4 py-3.5 font-semibold" style={{ color: "#0C1B33" }}>
+                            {h.applicantName ?? "—"}
+                            <div><TimelineToggle open={tlOpen} onToggle={() => toggleTimeline(item.key)} controlsId={`tl-${item.key}`} /></div>
+                          </td>
                           <td className="px-4 py-3.5">
                             <span className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-semibold w-fit" style={{ background: os.bg, color: os.text }}>
                               {h.outcome === "Completed" ? <CheckCircle2 size={11} /> : <XCircle size={11} />} {h.outcome}
@@ -422,6 +458,12 @@ export default function ProviderDashboard() {
                           <td className="px-4 py-3.5 text-xs" style={{ color: "#6B7280" }}>{h.value ? `$${h.value.toLocaleString()}` : "—"}</td>
                           <td className="px-4 py-3.5 text-xs" style={{ color: "#9CA3AF" }}>{h.date ? new Date(h.date).toLocaleDateString() : "—"}</td>
                         </tr>
+                        {tlOpen && (
+                          <tr style={{ background: "#F8F9FB" }}>
+                            <td colSpan={5} className="px-4 py-3"><TimelineSteps item={item} id={`tl-${item.key}`} /></td>
+                          </tr>
+                        )}
+                        </Fragment>
                       );
                     })}
                   </tbody>

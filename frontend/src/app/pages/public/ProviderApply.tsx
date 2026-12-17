@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { CheckCircle2, ArrowRight, ArrowLeft, Camera, Paperclip, X } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
-import { isRequired, isValidEmail, isValidPhone, normalizePhone, swapDialCode } from "../../../lib/validation";
+import { isRequired, isValidEmail } from "../../../lib/validation";
+import { isValidPhone, normalizePhone, swapDialCode } from "../../../lib/phone";
 import { API } from "../../../lib/api";
 import FormPageShell from "../../components/ui/FormPageShell";
 import { CountryPicker } from "../../components/ui/CountrySelect";
@@ -343,20 +344,20 @@ export default function ProviderApply() {
               <div className="space-y-4">
                 <p className="text-sm mb-2" style={{ color: "#9CA3AF" }}>The registered legal entity name of your practice or lab</p>
                 <div>
-                  <label className={labelClass} style={labelColor}>Legal / registered name<Req /></label>
-                  <input className={inputClass} style={inputStyle(errors.legalName)} value={form.legalName}
+                  <label htmlFor="provider-legal-name" className={labelClass} style={labelColor}>Legal / registered name<Req /></label>
+                  <input id="provider-legal-name" className={inputClass} style={inputStyle(errors.legalName)} value={form.legalName}
                     onChange={(e) => set("legalName", e.target.value)} placeholder="e.g. Riverside Dental Clinic LLC" />
                   <Err msg={errors.legalName} />
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>Trading / display name (if different)</label>
-                    <input className={inputClass} style={inputStyle()} value={form.tradingName}
+                    <label htmlFor="provider-trading-name" className={labelClass} style={labelColor}>Trading / display name (if different)</label>
+                    <input id="provider-trading-name" className={inputClass} style={inputStyle()} value={form.tradingName}
                       onChange={(e) => set("tradingName", e.target.value)} placeholder="e.g. Riverside Smile Studio" />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Provider type<Req /></label>
-                    <select className={`${inputClass} appearance-none`} style={inputStyle(errors.providerType)} value={form.providerType}
+                    <label htmlFor="provider-type" className={labelClass} style={labelColor}>Provider type<Req /></label>
+                    <select id="provider-type" className={`${inputClass} appearance-none`} style={inputStyle(errors.providerType)} value={form.providerType}
                       onChange={(e) => set("providerType", e.target.value)}>
                       <option value="">Select type</option>
                       {PROVIDER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -372,20 +373,21 @@ export default function ProviderApply() {
               <div className="space-y-4">
                 <p className="text-sm mb-2" style={{ color: "#9CA3AF" }}>Where patients and trainees will find you</p>
                 <div>
-                  <label className={labelClass} style={labelColor}>Street address<Req /></label>
-                  <input className={inputClass} style={inputStyle(errors.street)} value={form.street}
+                  <label htmlFor="provider-street" className={labelClass} style={labelColor}>Street address<Req /></label>
+                  <input id="provider-street" className={inputClass} style={inputStyle(errors.street)} value={form.street}
                     onChange={(e) => set("street", e.target.value)} placeholder="Building, street, district" />
                   <Err msg={errors.street} />
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>City<Req /></label>
-                    <input className={inputClass} style={inputStyle(errors.city)} value={form.city} onChange={(e) => set("city", e.target.value)} />
+                    <label htmlFor="provider-city" className={labelClass} style={labelColor}>City<Req /></label>
+                    <input id="provider-city" className={inputClass} style={inputStyle(errors.city)} value={form.city} onChange={(e) => set("city", e.target.value)} />
                     <Err msg={errors.city} />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Country<Req /></label>
+                    <label htmlFor="provider-country" className={labelClass} style={labelColor}>Country<Req /></label>
                     <CountryPicker
+                      id="provider-country"
                       value={form.country}
                       onChange={(name, code) => {
                         // also swaps the dial code in the contact phone (step 10)
@@ -399,14 +401,14 @@ export default function ProviderApply() {
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>Google Maps link (optional)</label>
-                    <input className={inputClass} style={inputStyle(errors.mapsLink)} value={form.mapsLink}
+                    <label htmlFor="provider-maps-link" className={labelClass} style={labelColor}>Google Maps link (optional)</label>
+                    <input id="provider-maps-link" className={inputClass} style={inputStyle(errors.mapsLink)} value={form.mapsLink}
                       onChange={(e) => set("mapsLink", e.target.value)} placeholder="https://maps.google.com/..." />
                     <Err msg={errors.mapsLink} />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Number of branch locations</label>
-                    <input type="number" inputMode="numeric" step={1} min={1} max={999} className={inputClass} style={inputStyle(errors.branches)} value={form.branches}
+                    <label htmlFor="provider-branches" className={labelClass} style={labelColor}>Number of branch locations</label>
+                    <input id="provider-branches" type="number" inputMode="numeric" step={1} min={1} max={999} className={inputClass} style={inputStyle(errors.branches)} value={form.branches}
                       onChange={(e) => set("branches", e.target.value)} />
                     <Err msg={errors.branches} />
                   </div>
@@ -420,14 +422,14 @@ export default function ProviderApply() {
                 <p className="text-sm mb-2" style={{ color: "#9CA3AF" }}>Legal proof you're authorized to operate</p>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>Commercial registration number<Req /></label>
-                    <input className={inputClass} style={inputStyle(errors.crNumber)} value={form.crNumber}
+                    <label htmlFor="provider-cr-number" className={labelClass} style={labelColor}>Commercial registration number<Req /></label>
+                    <input id="provider-cr-number" className={inputClass} style={inputStyle(errors.crNumber)} value={form.crNumber}
                       onChange={(e) => set("crNumber", e.target.value)} placeholder="e.g. CR-0012345" />
                     <Err msg={errors.crNumber} />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Medical / health ministry license no.</label>
-                    <input className={inputClass} style={inputStyle()} value={form.licenseNumber}
+                    <label htmlFor="provider-license" className={labelClass} style={labelColor}>Medical / health ministry license no.</label>
+                    <input id="provider-license" className={inputClass} style={inputStyle()} value={form.licenseNumber}
                       onChange={(e) => set("licenseNumber", e.target.value)} placeholder="If applicable" />
                   </div>
                 </div>
@@ -443,14 +445,14 @@ export default function ProviderApply() {
                 <p className="text-sm mb-2" style={{ color: "#9CA3AF" }}>Chairs available and room for trainees</p>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>Number of dental chairs<Req /></label>
-                    <input type="number" inputMode="numeric" step={1} min={1} max={999} className={inputClass} style={inputStyle(errors.chairs)} value={form.chairs}
+                    <label htmlFor="provider-chairs" className={labelClass} style={labelColor}>Number of dental chairs<Req /></label>
+                    <input id="provider-chairs" type="number" inputMode="numeric" step={1} min={1} max={999} className={inputClass} style={inputStyle(errors.chairs)} value={form.chairs}
                       onChange={(e) => set("chairs", e.target.value)} />
                     <Err msg={errors.chairs} />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Trainee capacity (seats)</label>
-                    <input type="number" inputMode="numeric" step={1} min={0} max={999} className={inputClass} style={inputStyle(errors.traineeCapacity)} value={form.traineeCapacity}
+                    <label htmlFor="provider-trainee-capacity" className={labelClass} style={labelColor}>Trainee capacity (seats)</label>
+                    <input id="provider-trainee-capacity" type="number" inputMode="numeric" step={1} min={0} max={999} className={inputClass} style={inputStyle(errors.traineeCapacity)} value={form.traineeCapacity}
                       onChange={(e) => set("traineeCapacity", e.target.value)} placeholder="0 if not applicable" />
                     <Err msg={errors.traineeCapacity} />
                   </div>
@@ -469,8 +471,8 @@ export default function ProviderApply() {
                 </div>
                 <Err msg={errors.specialties} />
                 <div>
-                  <label className={labelClass} style={labelColor}>Other specialities (free text)</label>
-                  <input className={inputClass} style={inputStyle()} value={form.specialtyOther}
+                  <label htmlFor="provider-specialty-other" className={labelClass} style={labelColor}>Other specialities (free text)</label>
+                  <input id="provider-specialty-other" className={inputClass} style={inputStyle()} value={form.specialtyOther}
                     onChange={(e) => set("specialtyOther", e.target.value)} placeholder="Separate with commas" />
                 </div>
               </div>
@@ -513,7 +515,7 @@ export default function ProviderApply() {
                   }}>
                   <Camera size={22} className="mx-auto mb-2" style={{ color: "#9CA3AF" }} />
                   Click or drag photos here to upload (clinic, equipment, team)
-                  <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple style={{ display: "none" }}
+                  <input ref={photoInput} type="file" aria-label="Upload clinic photos" accept="image/jpeg,image/png,image/webp" multiple style={{ display: "none" }}
                     onChange={(e) => { if (e.target.files) addPhotos(e.target.files); e.target.value = ""; }} />
                 </div>
                 {photos.length > 0 && (
@@ -547,8 +549,8 @@ export default function ProviderApply() {
                   ))}
                 </div>
                 <div>
-                  <label className={labelClass} style={labelColor}>Name the accreditation body / certificate number</label>
-                  <input className={inputClass} style={inputStyle()} value={form.accreditationOther}
+                  <label htmlFor="provider-accreditation-other" className={labelClass} style={labelColor}>Name the accreditation body / certificate number</label>
+                  <input id="provider-accreditation-other" className={inputClass} style={inputStyle()} value={form.accreditationOther}
                     onChange={(e) => set("accreditationOther", e.target.value)} placeholder="e.g. EduQual Level 5 Diploma, Cert #12345" />
                 </div>
               </div>
@@ -579,13 +581,13 @@ export default function ProviderApply() {
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>Contract contact person</label>
-                    <input className={inputClass} style={inputStyle()} value={form.contactPerson}
+                    <label htmlFor="provider-contact-person" className={labelClass} style={labelColor}>Contract contact person</label>
+                    <input id="provider-contact-person" className={inputClass} style={inputStyle()} value={form.contactPerson}
                       onChange={(e) => set("contactPerson", e.target.value)} placeholder="Full name" />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Role / title</label>
-                    <input className={inputClass} style={inputStyle()} value={form.contactRole}
+                    <label htmlFor="provider-contact-role" className={labelClass} style={labelColor}>Role / title</label>
+                    <input id="provider-contact-role" className={inputClass} style={inputStyle()} value={form.contactRole}
                       onChange={(e) => set("contactRole", e.target.value)} placeholder="e.g. Practice Manager" />
                   </div>
                 </div>
@@ -596,7 +598,7 @@ export default function ProviderApply() {
                     style={{ border: "2px dashed #E8EAED", background: "#F8F9FB", color: "#6B7280" }}>
                     <Paperclip size={16} className="inline mr-1.5" style={{ color: "#9CA3AF" }} />
                     {agreementFile ? `Attached: ${agreementFile.name}` : "Click to attach the agreement document, or leave blank — our team will share one during review"}
-                    <input ref={agreeInput} type="file" accept=".pdf,.doc,.docx,image/*" style={{ display: "none" }}
+                    <input ref={agreeInput} type="file" aria-label="Upload signed agreement" accept=".pdf,.doc,.docx,image/*" style={{ display: "none" }}
                       onChange={(e) => { pickAgreement(e.target.files?.[0]); e.target.value = ""; }} />
                   </div>
                   {agreementFile && (
@@ -621,40 +623,40 @@ export default function ProviderApply() {
                 <p className="text-sm mb-2" style={{ color: "#9CA3AF" }}>Helps dentists reach the right person quickly</p>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>Contact email<Req /></label>
-                    <input type="email" className={inputClass} style={inputStyle(errors.email)} value={form.email} onChange={(e) => set("email", e.target.value)} />
+                    <label htmlFor="provider-email" className={labelClass} style={labelColor}>Contact email<Req /></label>
+                    <input id="provider-email" type="email" className={inputClass} style={inputStyle(errors.email)} value={form.email} onChange={(e) => set("email", e.target.value)} />
                     <Err msg={errors.email} />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Contact phone<Req /></label>
-                    <input type="tel" inputMode="tel" autoComplete="tel" maxLength={25} className={inputClass} style={inputStyle(errors.phone)} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+1 555 000 0000" />
+                    <label htmlFor="provider-phone" className={labelClass} style={labelColor}>Contact phone<Req /></label>
+                    <input id="provider-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} className={inputClass} style={inputStyle(errors.phone)} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+1 555 000 0000" />
                     <Err msg={errors.phone} />
                   </div>
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>Website</label>
-                    <input className={inputClass} style={inputStyle(errors.website)} value={form.website} onChange={(e) => set("website", e.target.value)} placeholder="https://" />
+                    <label htmlFor="provider-website" className={labelClass} style={labelColor}>Website</label>
+                    <input id="provider-website" className={inputClass} style={inputStyle(errors.website)} value={form.website} onChange={(e) => set("website", e.target.value)} placeholder="https://" />
                     <Err msg={errors.website} />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Operating hours</label>
-                    <input className={inputClass} style={inputStyle()} value={form.hours} onChange={(e) => set("hours", e.target.value)} placeholder="e.g. Sun–Thu, 9am–7pm" />
+                    <label htmlFor="provider-hours" className={labelClass} style={labelColor}>Operating hours</label>
+                    <input id="provider-hours" className={inputClass} style={inputStyle()} value={form.hours} onChange={(e) => set("hours", e.target.value)} placeholder="e.g. Sun–Thu, 9am–7pm" />
                   </div>
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass} style={labelColor}>Languages spoken</label>
-                    <input className={inputClass} style={inputStyle()} value={form.languages} onChange={(e) => set("languages", e.target.value)} placeholder="e.g. Arabic, English, French" />
+                    <label htmlFor="provider-languages" className={labelClass} style={labelColor}>Languages spoken</label>
+                    <input id="provider-languages" className={inputClass} style={inputStyle()} value={form.languages} onChange={(e) => set("languages", e.target.value)} placeholder="e.g. Arabic, English, French" />
                   </div>
                   <div>
-                    <label className={labelClass} style={labelColor}>Years in operation</label>
-                    <input type="number" inputMode="numeric" step={1} min={0} max={200} className={inputClass} style={inputStyle()} value={form.yearsOperating} onChange={(e) => set("yearsOperating", e.target.value)} />
+                    <label htmlFor="provider-years" className={labelClass} style={labelColor}>Years in operation</label>
+                    <input id="provider-years" type="number" inputMode="numeric" step={1} min={0} max={200} className={inputClass} style={inputStyle()} value={form.yearsOperating} onChange={(e) => set("yearsOperating", e.target.value)} />
                   </div>
                 </div>
                 <div>
-                  <label className={labelClass} style={labelColor}>Anything else dentists should know?</label>
-                  <textarea className={inputClass} style={{ ...inputStyle(), resize: "none" }} rows={3} value={form.notes}
+                  <label htmlFor="provider-notes" className={labelClass} style={labelColor}>Anything else dentists should know?</label>
+                  <textarea id="provider-notes" className={inputClass} style={{ ...inputStyle(), resize: "none" }} rows={3} value={form.notes}
                     onChange={(e) => set("notes", e.target.value)} placeholder="Equipment highlights, lab turnaround, insurance partners, etc." />
                 </div>
               </div>

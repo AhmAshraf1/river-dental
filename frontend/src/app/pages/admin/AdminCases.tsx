@@ -91,13 +91,13 @@ export default function AdminCases() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3 sm:gap-4">
         <div>
           <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Case Tracking</h2>
           <p className="text-sm" style={{ color: "#9CA3AF" }}>Record instructor-reported case logs, then confirm or flag for refund review.</p>
         </div>
         <button type="button" onClick={() => setRecording(true)}
-          className="px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap" style={{ background:"#C9A84C",color:"#0C1B33" }}>
+          className="px-4 py-2.5 min-h-10 lg:min-h-0 rounded-xl text-sm font-bold whitespace-nowrap" style={{ background:"#C9A84C",color:"#0C1B33" }}>
           + Record case log
         </button>
       </div>
@@ -105,7 +105,7 @@ export default function AdminCases() {
       {recording && <RecordCaseLogModal onClose={() => setRecording(false)} onSaved={() => { setRecording(false); refetch(); }} />}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
           { label: "Total Case Records",   val: total,     color: "#0C1B33" },
           { label: "Admin Confirmed",      val: confirmed, color: "#16A34A" },
@@ -119,11 +119,11 @@ export default function AdminCases() {
         ))}
       </div>
 
-      <div className="flex gap-5">
+      <div className="flex flex-col lg:flex-row gap-5">
         {/* Table */}
-        <div className="flex-1 bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
+        <div className="flex-1 min-w-0 bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr style={{ background: "#F8F9FB" }}>
                   {["Dentist", "Program", "Location", "Expected", "Actual", "Instructor", "Status"].map((h) => (
@@ -166,7 +166,7 @@ export default function AdminCases() {
 
         {/* Detail Panel */}
         {selectedCase && (
-          <div className="w-72 flex-shrink-0 bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
+          <div className="w-full lg:w-72 flex-shrink-0 bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
             <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "#9CA3AF" }}>Case Detail</p>
             <p className="text-sm font-bold mb-0.5" style={{ color: "#0C1B33" }}>{selectedCase.dentist}</p>
             <p className="text-xs mb-4" style={{ color: "#9CA3AF" }}>{selectedCase.program}</p>
@@ -179,7 +179,7 @@ export default function AdminCases() {
             ].map((r) => (
               <div key={r.label} className="flex justify-between py-1.5 text-xs border-b" style={{ borderColor: "#F3F4F6" }}>
                 <span style={{ color: "#9CA3AF" }}>{r.label}</span>
-                <span style={{ color: "#0C1B33", fontWeight: 500 }}>{String(r.val)}</span>
+                <span className="text-right break-words min-w-0" style={{ color: "#0C1B33", fontWeight: 500 }}>{String(r.val)}</span>
               </div>
             ))}
             {(selectedCase.caseTypes ?? []).length > 0 && (

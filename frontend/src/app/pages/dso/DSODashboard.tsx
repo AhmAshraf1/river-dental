@@ -93,12 +93,12 @@ export default function DSODashboard() {
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="rounded-2xl p-6 mb-6 flex items-start justify-between gap-4"
+      <div className="rounded-2xl p-5 sm:p-6 mb-6 flex items-start justify-between gap-4"
         style={{ background: "linear-gradient(135deg, #0C1B33 0%, #1A3A5C 100%)" }}>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "#C9A84C" }}>DSO Account</p>
           <h2 className="text-white mb-1" style={{ fontSize: "1.3rem", fontWeight: 700 }}>{profile.name}</h2>
-          <p className="text-sm" style={{ color: "rgba(255,255,255,0.55)" }}>{profile.contact} · {profile.email}</p>
+          <p className="text-sm break-all" style={{ color: "rgba(255,255,255,0.55)" }} title={`${profile.contact} · ${profile.email}`}>{profile.contact} · {profile.email}</p>
         </div>
         <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center text-lg font-bold"
           style={{ background: "#C9A84C", color: "#0C1B33" }}>
@@ -107,7 +107,7 @@ export default function DSODashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
           { label: "Total Associates",  val: allAssociates.length, color: "#0C1B33" },
           { label: "Active Cohorts",    val: cohorts.length,       color: "#C9A84C" },
@@ -123,10 +123,10 @@ export default function DSODashboard() {
 
       {/* Tabs */}
       <div className="bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
-        <div className="flex border-b" style={{ borderColor: "#E8EAED" }}>
+        <div className="flex overflow-x-auto border-b" style={{ borderColor: "#E8EAED" }}>
           {TABS.map((t) => (
             <button key={t} onClick={() => setTab(t)}
-              className="px-5 py-3.5 text-sm font-semibold border-b-2 transition-all"
+              className="px-4 sm:px-5 py-3.5 min-h-11 text-sm font-semibold whitespace-nowrap border-b-2 transition-all"
               style={{
                 borderBottomColor: tab === t ? "#C9A84C" : "transparent",
                 color:             tab === t ? "#0C1B33" : "#9CA3AF",
@@ -162,12 +162,12 @@ export default function DSODashboard() {
                       {cohort.associates.map((a: any) => {
                         const sc = STATUS_COLORS[a.status] ?? STATUS_COLORS["Pending"];
                         return (
-                          <div key={a.name} className="flex items-center px-5 py-3.5 gap-4">
+                          <div key={a.name} className="flex flex-wrap items-center px-4 sm:px-5 py-3.5 gap-x-4 gap-y-2">
                             <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
                               style={{ background: "#0C1B3315", color: "#0C1B33" }}>
                               {a.name.split(" ").slice(1).map((n: string) => n[0]).join("").slice(0, 2)}
                             </div>
-                            <p className="flex-1 text-sm font-semibold" style={{ color: "#0C1B33" }}>{a.name}</p>
+                            <p className="flex-1 min-w-0 text-sm font-semibold break-words" style={{ color: "#0C1B33" }}>{a.name}</p>
                             {a.cases != null && <p className="text-xs" style={{ color: "#6B7280" }}>{a.cases} cases</p>}
                             <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ background: sc.bg, color: sc.text }}>
                               {a.status}
@@ -209,7 +209,7 @@ export default function DSODashboard() {
                         );
                       })}
                     </div>
-                    <button className="text-xs px-4 py-2 rounded-lg font-semibold flex items-center gap-1.5"
+                    <button className="text-xs px-4 py-2 min-h-10 lg:min-h-0 rounded-lg font-semibold flex items-center gap-1.5"
                       style={{ background: "#0C1B33", color: "white" }}>
                       <Download size={11} /> Download Report
                     </button>
@@ -222,7 +222,7 @@ export default function DSODashboard() {
           {/* Completions */}
           {tab === "Completions" && (
             <div className="overflow-x-auto rounded-xl border" style={{ borderColor: "#E8EAED" }}>
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[720px] text-sm">
                 <thead>
                   <tr style={{ background: "#F8F9FB" }}>
                     {["Associate", "Program", "Dates", "Cases", "Completion", "Certificate"].map((h) => (
@@ -249,7 +249,7 @@ export default function DSODashboard() {
                           <td className="px-4 py-3.5">
                             {a.completion === "Certified" && certId ? (
                               <a href={`${API}/certificates/${certId}/pdf`} target="_blank" rel="noreferrer"
-                                className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-semibold"
+                                className="flex w-fit items-center gap-1 text-xs px-3 py-1.5 min-h-10 lg:min-h-0 rounded-lg font-semibold"
                                 style={{ background: "#0C1B33", color: "white" }}>
                                 <Download size={11} /> PDF
                               </a>
@@ -275,14 +275,14 @@ export default function DSODashboard() {
                 Download PDF reports for individual associates or full cohorts.
               </p>
               {cohorts.map((c: any) => (
-                <div key={c.id} className="flex items-center gap-4 p-4 rounded-xl border bg-white mb-3" style={{ borderColor: "#E8EAED" }}>
+                <div key={c.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 p-4 rounded-xl border bg-white mb-3" style={{ borderColor: "#E8EAED" }}>
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold flex-shrink-0"
                     style={{ background: "#0C1B3315", color: "#0C1B33" }}>PDF</div>
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold" style={{ color: "#0C1B33" }}>{c.program} — {c.destination}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold break-words" style={{ color: "#0C1B33" }}>{c.program} — {c.destination}</p>
                     <p className="text-xs" style={{ color: "#9CA3AF" }}>{c.associates.length} associates · {c.dates}</p>
                   </div>
-                  <button className="flex items-center gap-1.5 text-xs px-4 py-2 rounded-lg font-semibold"
+                  <button className="flex items-center gap-1.5 text-xs px-4 py-2 min-h-10 lg:min-h-0 rounded-lg font-semibold"
                     style={{ background: "#0C1B33", color: "white" }}>
                     <Download size={12} /> Download
                   </button>

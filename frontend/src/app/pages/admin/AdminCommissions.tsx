@@ -1,5 +1,18 @@
 import { useState } from "react";
+import { Download } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
+import { toCsv, downloadCsv, localDateStamp, type CsvColumn } from "../../../lib/csv";
+
+const COMMISSION_EXPORT_COLUMNS: CsvColumn[] = [
+  { key: "reps",              label: "Rep",             format: (v) => (v as { name?: string } | null)?.name ?? "" },
+  { key: "reps",              label: "Rep Code",        format: (v) => (v as { code?: string } | null)?.code ?? "" },
+  { key: "dentist_name",      label: "Dentist"          },
+  { key: "program",           label: "Program"          },
+  { key: "sale_amount",       label: "Sale"             },
+  { key: "commission_pct",    label: "Commission Rate", format: (v) => `${(Number(v ?? 0) * 100).toFixed(0)}%` },
+  { key: "commission_amount", label: "Commission"       },
+  { key: "status",            label: "Status"           },
+];
 
 const STATUS_STYLES: Record<string, { bg: string; text: string }> = {
   approved:             { bg: "#16A34A15", text: "#16A34A" },
@@ -36,7 +49,7 @@ export default function AdminCommissions() {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-3 sm:gap-4 mb-6">
         {[
           { label: "Total Commissions", val: `$${totalAll.toLocaleString()}`,      color: "#0C1B33" },
           { label: "Approved / Paid",   val: `$${totalApproved.toLocaleString()}`, color: "#16A34A" },
@@ -50,10 +63,10 @@ export default function AdminCommissions() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b mb-5" style={{ borderColor: "#E8EAED" }}>
+      <div className="flex overflow-x-auto border-b mb-5" style={{ borderColor: "#E8EAED" }}>
         {(["commissions", "reps"] as const).map((t) => (
           <button key={t} onClick={() => setActiveTab(t)}
-            className="px-5 py-3 text-sm font-semibold border-b-2 transition-all capitalize"
+            className="px-4 sm:px-5 py-3 text-sm font-semibold border-b-2 transition-all capitalize whitespace-nowrap"
             style={{
               borderBottomColor: activeTab === t ? "#C9A84C" : "transparent",
               color: activeTab === t ? "#0C1B33" : "#9CA3AF",
@@ -64,9 +77,20 @@ export default function AdminCommissions() {
       </div>
 
       {activeTab === "commissions" && (
+        <>
+        <div className="flex justify-end mb-3">
+          <button
+            type="button"
+            disabled={(commissions ?? []).length === 0}
+            onClick={() => downloadCsv(`river-dental-commissions-${localDateStamp()}.csv`, toCsv(commissions ?? [], COMMISSION_EXPORT_COLUMNS))}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg min-h-10 lg:min-h-0 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{ background: "#0C1B3315", color: "#0C1B33" }}>
+            <Download size={13} /> Export CSV
+          </button>
+        </div>
         <div className="bg-white rounded-2xl border overflow-hidden" style={{ borderColor: "#E8EAED" }}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr style={{ background: "#F8F9FB" }}>
                   {["Rep", "Code", "Dentist", "Program", "Sale", "Rate", "Commission", "Status", "Actions"].map((h) => (
@@ -124,21 +148,22 @@ export default function AdminCommissions() {
             </table>
           </div>
         </div>
+        </>
       )}
 
       {activeTab === "reps" && (
         <div className="space-y-4">
           {(reps ?? []).map((r: any) => (
             <div key={r.id} className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold"
+              <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4 mb-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-sm font-bold"
                     style={{ background: "#C9A84C20", color: "#C9A84C" }}>
                     {r.name?.split(" ").map((n: string) => n[0]).join("") ?? "?"}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-bold" style={{ color: "#0C1B33" }}>{r.name}</p>
-                    <p className="text-xs" style={{ color: "#9CA3AF" }}>{r.email}</p>
+                    <p className="text-xs break-all" style={{ color: "#9CA3AF" }} title={r.email}>{r.email}</p>
                   </div>
                 </div>
                 <span className="text-xs font-mono px-2 py-1 rounded" style={{ background: "#F3F4F6", color: "#6B7280" }}>{r.code}</span>

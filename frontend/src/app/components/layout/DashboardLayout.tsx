@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import {
   LayoutDashboard, Calendar, CreditCard, MapPin, BookOpen, FileText,
-  Users, BarChart2, LogOut, Menu, Layers,
+  Users, BarChart2, LogOut, Menu, X, Layers,
   AlertTriangle, UserCheck, ClipboardList, DollarSign, Building2, FlaskConical,
   Inbox, Briefcase, History, TrendingUp, ShieldCheck,
 } from "lucide-react";
@@ -75,6 +75,9 @@ interface Props {
 
 export function DashboardLayout({ role }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const location  = useLocation();
   const navigate  = useNavigate();
   const navItems  = NAV_BY_ROLE[role];
@@ -93,6 +96,29 @@ export function DashboardLayout({ role }: Props) {
     .slice(0, 2)
     .toUpperCase();
 
+  // Close drawer on route change
+  useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
+
+  // Escape to close + body scroll lock while the drawer is open (mobile only matters visually)
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSidebarOpen(false); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeBtnRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [sidebarOpen]);
+
+  // Return focus to the menu button after the drawer closes
+  useEffect(() => {
+    if (wasOpen.current && !sidebarOpen) menuBtnRef.current?.focus();
+    wasOpen.current = sidebarOpen;
+  }, [sidebarOpen]);
+
   const isActive = (href: string) => {
     if (href === `/${role}`) return location.pathname === href;
     return location.pathname.startsWith(href);
@@ -102,7 +128,9 @@ export function DashboardLayout({ role }: Props) {
     <div className="min-h-screen flex" style={{ background: "#F8F9FC" }}>
       {/* ── Sidebar ── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-[232px] flex flex-col transition-transform md:translate-x-0 ${
+        id="dashboard-sidebar"
+        aria-label="Sidebar navigation"
+        className={`fixed inset-y-0 left-0 z-40 w-[232px] max-w-[85vw] flex flex-col transition-transform md:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
         style={{ background: "white", borderRight: "1px solid #EAECF0" }}
@@ -119,6 +147,16 @@ export function DashboardLayout({ role }: Props) {
             <p className="text-sm font-bold truncate" style={{ color: "#0A1628", letterSpacing: "-0.02em" }}>RIVER Dental</p>
             <p className="text-xs truncate" style={{ color: "#9CA3AF" }}>{ROLE_LABELS[role]}</p>
           </div>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className="md:hidden ml-auto min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl hover:bg-gray-50"
+            style={{ color: "#0A1628" }}
+            aria-label="Close navigation menu"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <X size={18} />
+          </button>
         </div>
 
         {/* Role badge */}
@@ -178,29 +216,34 @@ export function DashboardLayout({ role }: Props) {
 
       {/* Overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setSidebarOpen(false)} />
+        <div aria-hidden="true" className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
       {/* ── Main Content ── */}
-      <div className="flex-1 md:ml-[232px] flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 md:ml-[232px] flex flex-col min-h-screen">
         {/* Top Bar */}
         <header
-          className="sticky top-0 z-20 h-16 flex items-center justify-between px-6"
+          className="sticky top-0 z-20 h-16 flex items-center justify-between gap-2 px-4 sm:px-6"
           style={{ background: "white", borderBottom: "1px solid #EAECF0" }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
-              className="md:hidden p-2 rounded-xl hover:bg-gray-50"
+              ref={menuBtnRef}
+              type="button"
+              aria-expanded={sidebarOpen}
+              aria-controls="dashboard-sidebar"
+              className="md:hidden shrink-0 min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl hover:bg-gray-50"
               style={{ color: "#0A1628" }}
+              aria-label="Open navigation menu"
               onClick={() => setSidebarOpen(true)}
             >
               <Menu size={20} />
             </button>
-            <div>
-              <p className="text-sm font-bold" style={{ color: "#0A1628", letterSpacing: "-0.02em" }}>
+            <div className="min-w-0">
+              <p className="text-sm font-bold truncate" style={{ color: "#0A1628", letterSpacing: "-0.02em" }}>
                 {ROLE_LABELS[role]}
               </p>
-              <p className="text-xs" style={{ color: "#9CA3AF" }}>
+              <p className="text-xs truncate" style={{ color: "#9CA3AF" }}>
                 Welcome back, {displayName.split(" ")[0]}
               </p>
             </div>
@@ -208,7 +251,7 @@ export function DashboardLayout({ role }: Props) {
           <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="text-sm px-5 py-2.5 rounded-xl font-semibold border transition-all hover:bg-gray-50"
+              className="text-sm px-4 sm:px-5 py-2.5 min-h-10 inline-flex items-center rounded-xl font-semibold border transition-all hover:bg-gray-50"
               style={{ color: "white", background: "#1A3A6B" }}
             >
               Home
@@ -217,7 +260,7 @@ export function DashboardLayout({ role }: Props) {
         </header>
 
         {/* Page */}
-        <main className="flex-1 p-6">
+        <main className="flex-1 min-w-0 p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

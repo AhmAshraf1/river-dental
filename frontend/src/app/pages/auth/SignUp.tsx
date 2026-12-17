@@ -1,10 +1,8 @@
 import { useRef, useState } from "react";
 import { useNavigate, Link } from "react-router";
 import { Eye, EyeOff, Shield, UserCheck, Building2 } from "lucide-react";
-import {
-  isRequired, isStrongPassword, isValidEmail, isValidName,
-  isValidPhone, normalizePhone,
-} from "../../../lib/validation";
+import { isRequired, isStrongPassword, isValidEmail, isValidName } from "../../../lib/validation";
+import { isValidPhone, normalizePhone } from "../../../lib/phone";
 import { formatApiError } from "../../../hooks/useApi";
 import { API } from "../../../lib/api";
 import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
@@ -207,8 +205,12 @@ export default function SignUp() {
   const labelSty = { color:"#6B7280" };
   const Err = ({ field }: { field: keyof SignUpForm }) =>
     touched[field] && errors[field]
-      ? <p style={{ color:"#EF4444",fontSize:11,marginTop:4 }}>{errors[field]}</p>
+      ? <p id={`signup-${field}-err`} style={{ color:"#EF4444",fontSize:11,marginTop:4 }}>{errors[field]}</p>
       : null;
+  const ariaFor = (f: keyof SignUpForm) => ({
+    "aria-invalid": !!(touched[f] && errors[f]),
+    "aria-describedby": touched[f] && errors[f] ? `signup-${f}-err` : undefined,
+  });
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-10" style={{ background:"#F8F9FB" }}>
@@ -251,14 +253,14 @@ export default function SignUp() {
               {/* Name */}
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div>
-                  <label className={labelCls} style={labelSty}>First Name *</label>
-                  <input className={inputBase} style={inputSty("firstName")}
+                  <label htmlFor="signup-firstName" className={labelCls} style={labelSty}>First Name *</label>
+                  <input id="signup-firstName" className={inputBase} style={inputSty("firstName")} {...ariaFor("firstName")}
                     autoComplete="given-name" maxLength={60} value={form.firstName} onChange={e=>set("firstName",e.target.value)} onBlur={()=>touch("firstName")} placeholder="John"/>
                   <Err field="firstName"/>
                 </div>
                 <div>
-                  <label className={labelCls} style={labelSty}>Last Name *</label>
-                  <input className={inputBase} style={inputSty("lastName")}
+                  <label htmlFor="signup-lastName" className={labelCls} style={labelSty}>Last Name *</label>
+                  <input id="signup-lastName" className={inputBase} style={inputSty("lastName")} {...ariaFor("lastName")}
                     autoComplete="family-name" maxLength={60} value={form.lastName} onChange={e=>set("lastName",e.target.value)} onBlur={()=>touch("lastName")} placeholder="Smith"/>
                   <Err field="lastName"/>
                 </div>
@@ -266,18 +268,18 @@ export default function SignUp() {
 
               {/* Username */}
               <div className="mb-4">
-                <label className={labelCls} style={labelSty}>Username *</label>
-                <input className={inputBase} style={inputSty("username")}
+                <label htmlFor="signup-username" className={labelCls} style={labelSty}>Username *</label>
+                <input id="signup-username" className={inputBase} style={inputSty("username")} {...ariaFor("username")}
                   autoComplete="username" maxLength={30} value={form.username} onChange={e=>set("username",e.target.value)} onBlur={()=>touch("username")} placeholder="dr_johnsmith"/>
                 {touched.username && errors.username
-                  ? <p style={{ fontSize:11,color:"#EF4444",marginTop:4 }}>{errors.username}</p>
+                  ? <p id="signup-username-err" style={{ fontSize:11,color:"#EF4444",marginTop:4 }}>{errors.username}</p>
                   : <p style={{ fontSize:11,color:"#9CA3AF",marginTop:4 }}>Letters, numbers and underscores only.</p>}
               </div>
 
               {/* Email */}
               <div className="mb-4">
-                <label className={labelCls} style={labelSty}>Email Address *</label>
-                <input type="email" className={inputBase} style={inputSty("email")}
+                <label htmlFor="signup-email" className={labelCls} style={labelSty}>Email Address *</label>
+                <input id="signup-email" type="email" className={inputBase} style={inputSty("email")} {...ariaFor("email")}
                   autoComplete="email" maxLength={254} value={form.email} onChange={e=>set("email",e.target.value)} onBlur={()=>touch("email")} placeholder="you@example.com"/>
                 <Err field="email"/>
               </div>
@@ -306,12 +308,12 @@ export default function SignUp() {
 
               {/* Password */}
               <div className="mb-4">
-                <label className={labelCls} style={labelSty}>Password *</label>
+                <label htmlFor="signup-password" className={labelCls} style={labelSty}>Password *</label>
                 <div className="relative">
-                  <input type={showPw?"text":"password"} autoComplete="new-password" maxLength={72} className={inputBase}
-                    style={{ ...inputSty("password"),paddingRight:44 }}
+                  <input id="signup-password" type={showPw?"text":"password"} autoComplete="new-password" maxLength={72} className={inputBase}
+                    style={{ ...inputSty("password"),paddingRight:44 }} {...ariaFor("password")}
                     value={form.password} onChange={e=>set("password",e.target.value)} onBlur={()=>touch("password")} placeholder="Min. 8 characters"/>
-                  <button type="button" onClick={()=>setShowPw(p=>!p)}
+                  <button type="button" aria-label={showPw ? "Hide password" : "Show password"} onClick={()=>setShowPw(p=>!p)}
                     className="absolute right-3 top-1/2 -translate-y-1/2"
                     style={{ background:"none",border:"none",cursor:"pointer",color:"#9CA3AF" }}>
                     {showPw?<EyeOff size={15}/>:<Eye size={15}/>}
@@ -326,12 +328,12 @@ export default function SignUp() {
 
               {/* Confirm Password */}
               <div className="mb-6">
-                <label className={labelCls} style={labelSty}>Confirm Password *</label>
+                <label htmlFor="signup-confirmPassword" className={labelCls} style={labelSty}>Confirm Password *</label>
                 <div className="relative">
-                  <input type={showConfirm?"text":"password"} autoComplete="new-password" maxLength={72} className={inputBase}
-                    style={{ ...inputSty("confirmPassword"),paddingRight:44 }}
+                  <input id="signup-confirmPassword" type={showConfirm?"text":"password"} autoComplete="new-password" maxLength={72} className={inputBase}
+                    style={{ ...inputSty("confirmPassword"),paddingRight:44 }} {...ariaFor("confirmPassword")}
                     value={form.confirmPassword} onChange={e=>set("confirmPassword",e.target.value)} onBlur={()=>touch("confirmPassword")} placeholder="Re-enter your password"/>
-                  <button type="button" onClick={()=>setShowConfirm(p=>!p)}
+                  <button type="button" aria-label={showConfirm ? "Hide password" : "Show password"} onClick={()=>setShowConfirm(p=>!p)}
                     className="absolute right-3 top-1/2 -translate-y-1/2"
                     style={{ background:"none",border:"none",cursor:"pointer",color:"#9CA3AF" }}>
                     {showConfirm?<EyeOff size={15}/>:<Eye size={15}/>}

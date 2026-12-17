@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ArrowRight, ArrowLeft, CheckCircle2 } from "lucide-react";
-import { isValidEmail, isValidName, isValidPhone, normalizePhone } from "../../../lib/validation";
+import { isValidEmail, isValidName } from "../../../lib/validation";
+import { isValidPhone, normalizePhone } from "../../../lib/phone";
 import { formatApiError } from "../../../hooks/useApi";
 import FormPageShell from "../../components/ui/FormPageShell";
 import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
@@ -150,8 +151,12 @@ export default function DSOConsultationPage() {
   const labelClr = { color:"#374151" };
   const Err = ({ field }: { field: keyof DSOForm }) =>
     touched[field]&&errors[field]
-      ? <p className="text-xs mt-1" style={{ color:"#EF4444" }}>{errors[field]}</p>
+      ? <p id={`dso-${field}-err`} className="text-xs mt-1" style={{ color:"#EF4444" }}>{errors[field]}</p>
       : null;
+  const ariaFor = (field: keyof DSOForm) => ({
+    "aria-invalid": !!(touched[field]&&errors[field]),
+    "aria-describedby": touched[field]&&errors[field] ? `dso-${field}-err` : undefined,
+  });
 
   const OptionBtn = ({ field, val, label }: { field: keyof DSOForm; val: string; label: string }) => (
     <button type="button" aria-pressed={form[field]===val} onClick={()=>choose(field,val)}
@@ -189,28 +194,28 @@ export default function DSOConsultationPage() {
           {/* Step 0 */}
           {step===0&&(<>
             <div>
-              <label className={labelCls} style={labelClr}>Organization Name *</label>
-              <input autoComplete="organization" maxLength={120} className={inputBase} style={inputSty("orgName")}
+              <label htmlFor="dso-orgName" className={labelCls} style={labelClr}>Organization Name *</label>
+              <input id="dso-orgName" autoComplete="organization" maxLength={120} className={inputBase} style={inputSty("orgName")} {...ariaFor("orgName")}
                 value={form.orgName} onChange={e=>set("orgName",e.target.value)} onBlur={()=>touch("orgName")} placeholder="Bright Smile Group"/>
               <Err field="orgName"/>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls} style={labelClr}>Your Name *</label>
-                <input autoComplete="name" maxLength={120} className={inputBase} style={inputSty("contactName")}
+                <label htmlFor="dso-contactName" className={labelCls} style={labelClr}>Your Name *</label>
+                <input id="dso-contactName" autoComplete="name" maxLength={120} className={inputBase} style={inputSty("contactName")} {...ariaFor("contactName")}
                   value={form.contactName} onChange={e=>set("contactName",e.target.value)} onBlur={()=>touch("contactName")} placeholder="Full Name"/>
                 <Err field="contactName"/>
               </div>
               <div>
-                <label className={labelCls} style={labelClr}>Your Role *</label>
-                <input autoComplete="organization-title" maxLength={200} className={inputBase} style={inputSty("contactRole")}
+                <label htmlFor="dso-contactRole" className={labelCls} style={labelClr}>Your Role *</label>
+                <input id="dso-contactRole" autoComplete="organization-title" maxLength={200} className={inputBase} style={inputSty("contactRole")} {...ariaFor("contactRole")}
                   value={form.contactRole} onChange={e=>set("contactRole",e.target.value)} onBlur={()=>touch("contactRole")} placeholder="e.g. Chief Clinical Officer"/>
                 <Err field="contactRole"/>
               </div>
             </div>
             <div>
-              <label className={labelCls} style={labelClr}>Work Email *</label>
-              <input type="email" autoComplete="email" maxLength={254} className={inputBase} style={inputSty("email")}
+              <label htmlFor="dso-email" className={labelCls} style={labelClr}>Work Email *</label>
+              <input id="dso-email" type="email" autoComplete="email" maxLength={254} className={inputBase} style={inputSty("email")} {...ariaFor("email")}
                 value={form.email} onChange={e=>set("email",e.target.value)} onBlur={()=>touch("email")} placeholder="you@organization.com"/>
               <Err field="email"/>
             </div>
@@ -233,8 +238,8 @@ export default function DSOConsultationPage() {
               phoneError={touched.phone?errors.phone:""}
             />
             <div>
-              <label className={labelCls} style={labelClr}>No. of Locations *</label>
-              <input type="number" inputMode="numeric" step={1} min={1} max={10000} className={inputBase} style={inputSty("locationCount")}
+              <label htmlFor="dso-locationCount" className={labelCls} style={labelClr}>No. of Locations *</label>
+              <input id="dso-locationCount" type="number" inputMode="numeric" step={1} min={1} max={10000} className={inputBase} style={inputSty("locationCount")} {...ariaFor("locationCount")}
                 value={form.locationCount} onChange={e=>set("locationCount",e.target.value)} onBlur={()=>touch("locationCount")} placeholder="e.g. 12"/>
               <Err field="locationCount"/>
             </div>
@@ -269,8 +274,8 @@ export default function DSOConsultationPage() {
               </div>
             </div>
             <div>
-              <label className={labelCls} style={labelClr}>Primary Training Goal *</label>
-              <textarea maxLength={2000} className={inputBase} style={{ ...inputSty("trainingGoal"),resize:"none" }} rows={3}
+              <label htmlFor="dso-trainingGoal" className={labelCls} style={labelClr}>Primary Training Goal *</label>
+              <textarea id="dso-trainingGoal" maxLength={2000} className={inputBase} style={{ ...inputSty("trainingGoal"),resize:"none" }} {...ariaFor("trainingGoal")} rows={3}
                 value={form.trainingGoal} onChange={e=>set("trainingGoal",e.target.value)} onBlur={()=>touch("trainingGoal")}
                 placeholder="e.g. Bring all associates to independent implant placement within 6 months..."/>
               <Err field="trainingGoal"/>
@@ -298,8 +303,8 @@ export default function DSOConsultationPage() {
               <Err field="budget"/>
             </div>
             <div>
-              <label className={labelCls} style={labelClr}>Preferred Destination *</label>
-              <select className={`${inputBase} appearance-none`} style={inputSty("preferredDestination")}
+              <label htmlFor="dso-preferredDestination" className={labelCls} style={labelClr}>Preferred Destination *</label>
+              <select id="dso-preferredDestination" className={`${inputBase} appearance-none`} style={inputSty("preferredDestination")} {...ariaFor("preferredDestination")}
                 value={form.preferredDestination} onChange={e=>set("preferredDestination",e.target.value)} onBlur={()=>touch("preferredDestination")}>
                 <option value="">Select destination...</option>
                 {["Cairo, Egypt","Dubai, UAE","Marrakech, Morocco","Istanbul, Turkey","Kuala Lumpur, Malaysia","No preference"].map(o=>(
@@ -309,8 +314,8 @@ export default function DSOConsultationPage() {
               <Err field="preferredDestination"/>
             </div>
             <div>
-              <label className={labelCls} style={labelClr}>Additional Notes</label>
-              <textarea maxLength={2000} className={inputBase} style={{ ...inputSty("additionalNotes"),resize:"none" }} rows={3}
+              <label htmlFor="dso-additionalNotes" className={labelCls} style={labelClr}>Additional Notes</label>
+              <textarea id="dso-additionalNotes" maxLength={2000} className={inputBase} style={{ ...inputSty("additionalNotes"),resize:"none" }} rows={3}
                 value={form.additionalNotes} onChange={e=>set("additionalNotes",e.target.value)}
                 placeholder="Any scheduling constraints, compliance requirements, or specific goals..."/>
             </div>

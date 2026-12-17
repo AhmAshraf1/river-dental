@@ -64,12 +64,12 @@ export default function AdminAuditLog() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3 items-end">
-        <select className={inputCls} style={inputStyle} value={entity} onChange={(e) => reset(setEntity)(e.target.value)}>
+      <div className="flex flex-wrap gap-3 items-end [&_input]:max-w-full [&_select]:max-w-full">
+        <select aria-label="Filter by entity" className={inputCls} style={inputStyle} value={entity} onChange={(e) => reset(setEntity)(e.target.value)}>
           <option value="">All entities</option>
           {ENTITIES.map((e) => <option key={e} value={e}>{e}</option>)}
         </select>
-        <input className={inputCls} style={inputStyle} placeholder="Search action…" value={search}
+        <input type="search" aria-label="Search audit log actions" className={inputCls} style={inputStyle} placeholder="Search action…" value={search}
                onChange={(e) => reset(setSearch)(e.target.value)} />
         <label className="text-xs" style={{ color: "#6B7280" }}>From
           <input type="date" className={`${inputCls} block mt-1`} style={inputStyle} value={from}
@@ -84,7 +84,7 @@ export default function AdminAuditLog() {
       {error && <div className="text-sm" style={{ color: "#DC2626" }}>Failed to load audit log ({error}).</div>}
 
       <div className="bg-white rounded-xl border overflow-x-auto" style={{ borderColor: "#E5E7EB" }}>
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="text-left text-xs uppercase" style={{ background: "#F9FAFB", color: "#6B7280" }}>
               <th className="p-3 w-8" />
@@ -112,7 +112,13 @@ export default function AdminAuditLog() {
                 <Fragment key={r.id}>
                   <tr className="border-t cursor-pointer hover:bg-gray-50" style={{ borderColor: "#F3F4F6" }}
                       onClick={() => setOpen(expanded ? null : r.id)}>
-                    <td className="p-3">{expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</td>
+                    <td className="p-1">
+                      <button type="button" aria-expanded={expanded} aria-label={expanded ? "Collapse audit entry" : "Expand audit entry"}
+                              onClick={(e) => { e.stopPropagation(); setOpen(expanded ? null : r.id); }}
+                              className="min-w-10 lg:min-w-6 min-h-10 lg:min-h-6 inline-flex items-center justify-center rounded-lg hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C9A84C]">
+                        {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      </button>
+                    </td>
                     <td className="p-3 whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td>
                     <td className="p-3 font-mono text-xs">{r.actor_id ? r.actor_id.slice(0, 8) : "—"}</td>
                     <td className="p-3">{r.actor_role ?? "—"}</td>
@@ -125,10 +131,10 @@ export default function AdminAuditLog() {
                     <tr style={{ background: "#F9FAFB" }}>
                       <td />
                       <td colSpan={7} className="p-3">
-                        <div className="text-xs mb-2" style={{ color: "#6B7280" }}>
+                        <div className="text-xs mb-2 break-all" style={{ color: "#6B7280" }}>
                           IP: {r.ip ?? "—"} · Request: {r.request_id ?? "—"} · Entity ID: {r.entity_id ?? "—"}
                         </div>
-                        <pre className="text-xs p-3 rounded-lg overflow-x-auto" style={{ background: "#0C1B33", color: "#E5E7EB" }}>
+                        <pre className="text-xs p-3 rounded-lg overflow-x-auto max-w-[calc(100vw-4rem)] sm:max-w-none" style={{ background: "#0C1B33", color: "#E5E7EB" }}>
                           {r.changes ? JSON.stringify(r.changes, null, 2) : "No body recorded."}
                         </pre>
                       </td>
@@ -141,14 +147,14 @@ export default function AdminAuditLog() {
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-sm" style={{ color: "#6B7280" }}>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm" style={{ color: "#6B7280" }}>
         <span>{total} entr{total === 1 ? "y" : "ies"}</span>
         <div className="flex items-center gap-2">
           <button disabled={page === 0} onClick={() => setPage(page - 1)}
-                  className="px-3 py-1.5 rounded-lg border disabled:opacity-40" style={{ borderColor: "#E5E7EB" }}>Previous</button>
+                  className="px-3 py-2 min-h-10 lg:min-h-0 rounded-lg border disabled:opacity-40" style={{ borderColor: "#E5E7EB" }}>Previous</button>
           <span>Page {page + 1} of {pages}</span>
           <button disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}
-                  className="px-3 py-1.5 rounded-lg border disabled:opacity-40" style={{ borderColor: "#E5E7EB" }}>Next</button>
+                  className="px-3 py-2 min-h-10 lg:min-h-0 rounded-lg border disabled:opacity-40" style={{ borderColor: "#E5E7EB" }}>Next</button>
         </div>
       </div>
     </div>
