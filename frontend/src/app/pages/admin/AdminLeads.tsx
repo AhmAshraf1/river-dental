@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Search, ChevronDown, Eye, CheckCircle2, XCircle, Clock, Download } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
+import { apiCallCoded } from "../../../lib/apiCode";
 import { toCsv, downloadCsv, localDateStamp, type CsvColumn } from "../../../lib/csv";
 
 const LEAD_EXPORT_COLUMNS: CsvColumn[] = [
@@ -36,6 +37,8 @@ export default function AdminLeads() {
   const [search,    setSearch   ] = useState("");
   const [selected,  setSelected ] = useState<string | null>(null);
   const [updating,  setUpdating ] = useState<string | null>(null);
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookingMsg,  setBookingMsg ] = useState<{ ok: boolean; text: string } | null>(null);
 
   const { data: leads, loading, refetch } = useApi<any[]>("/admin/leads");
 
@@ -55,6 +58,20 @@ export default function AdminLeads() {
     const res = await apiCall("PUT", `/admin/leads/${id}/status`, { status });
     if (res.ok) refetch();
     setUpdating(null);
+  };
+
+  const createBooking = async (id: string) => {
+    if (bookingBusy) return;
+    setBookingBusy(true);
+    setBookingMsg(null);
+    const res = await apiCallCoded("POST", `/admin/leads/${id}/booking`);
+    setBookingBusy(false);
+    if (res.ok) { setBookingMsg({ ok: true, text: "Booking created." }); return; }
+    const code = res.code;
+    if (code === "NO_ACCOUNT") setBookingMsg({ ok: true, text: "No account uses this email yet. Once they sign up with it, use Create booking again." });
+    else if (code === "EXISTS") setBookingMsg({ ok: true, text: "Booking already exists." });
+    else if (code === "NOT_APPROVED") setBookingMsg({ ok: false, text: "Approve the lead first." });
+    else setBookingMsg({ ok: false, text: res.error ?? "Could not create the booking." });
   };
 
   if (loading) return <div className="p-10 text-center text-sm" style={{ color: "#9CA3AF" }}>Loading leads…</div>;
@@ -104,7 +121,7 @@ export default function AdminLeads() {
                   return (
                     <tr key={l.id} className="border-t cursor-pointer transition-colors"
                       style={{ borderColor: "#F3F4F6", background: selected === l.id ? "#FFFDF5" : "white" }}
-                      onClick={() => setSelected(selected === l.id ? null : l.id)}>
+                      onClick={() => { setSelected(selected === l.id ? null : l.id); setBookingMsg(null); }}>
                       <td className="px-4 py-3.5">
                         <p className="font-semibold" style={{ color: "#0C1B33" }}>{l.first_name} {l.last_name}</p>
                         <p className="text-xs" style={{ color: "#9CA3AF" }}>{l.email}</p>
@@ -183,6 +200,21 @@ export default function AdminLeads() {
                 style={{ background: "#FEF2F2", color: "#DC2626" }}>
                 <XCircle size={12} /> Decline
               </button>
+              {selectedLead.status === "approved" && (
+                <button
+                  type="button"
+                  disabled={bookingBusy}
+                  onClick={() => createBooking(selectedLead.id)}
+                  className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold w-full disabled:opacity-50"
+                  style={{ background: "#C9A84C", color: "#0C1B33" }}>
+                  {bookingBusy ? "Creating…" : "Create booking"}
+                </button>
+              )}
+              {bookingMsg && (
+                <p role="status" className="text-xs p-2 rounded-lg" style={{ background: bookingMsg.ok ? "#F0FDF4" : "#FEF2F2", color: bookingMsg.ok ? "#15803D" : "#DC2626" }}>
+                  {bookingMsg.text}
+                </p>
+              )}
             </div>
           </div>
         )}

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Calendar, CreditCard, MapPin, BookOpen, FileText,
   Users, BarChart2, LogOut, Menu, X, Layers,
   AlertTriangle, UserCheck, ClipboardList, DollarSign, Building2, FlaskConical,
-  Inbox, Briefcase, History, TrendingUp, ShieldCheck,
+  Inbox, UserCog, Briefcase, History, TrendingUp, ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.tsx";
 
@@ -35,14 +35,17 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   admin: [
     { label: "Dashboard",    href: "/admin",             icon: LayoutDashboard },
     { label: "Leads",        href: "/admin/leads",       icon: Users },
+    { label: "Enquiries",    href: "/admin/enquiries",   icon: Inbox },
     { label: "Programs",     href: "/admin/programs",    icon: Layers },
     { label: "Bookings",     href: "/admin/bookings",    icon: ClipboardList },
+    { label: "DSOs",         href: "/admin/dsos",        icon: Building2 },
     { label: "Case Tracking",href: "/admin/cases",       icon: FlaskConical },
     { label: "Refund System",href: "/admin/refunds",     icon: AlertTriangle },
     { label: "Commissions",  href: "/admin/commissions", icon: DollarSign },
     { label: "Rep Tracking", href: "/admin/reps",        icon: Building2 },
     { label: "Provider Apps",href: "/admin/provider-applications", icon: Briefcase },
     { label: "Provider Pipeline", href: "/admin/provider-pipeline", icon: Briefcase },
+    { label: "Users",        href: "/admin/users",       icon: UserCog },
     { label: "Audit Log",    href: "/admin/audit-log",   icon: ShieldCheck },
   ],
   provider: [

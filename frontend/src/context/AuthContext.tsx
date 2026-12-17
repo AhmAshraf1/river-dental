@@ -49,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (res.status === 403 && body?.code === "ROLE_RETIRED") {
           return { profile: null, retired: true, error: body.error ?? RETIRED_MESSAGE };
         }
+        if (res.status === 403 && body?.code === "ACCOUNT_DISABLED") {
+          // Same sign-out path as a retired role, with the disabled message
+          return { profile: null, retired: true, error: body.error ?? "This account has been disabled." };
+        }
         return { profile: null };
       }
       const profile = await res.json();
