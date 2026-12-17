@@ -6,6 +6,7 @@ import { requireRole }               from "../middleware/requireRole";
 import { issueCertificate, createPendingCertificate, CERT_AUTO_GENERATE } from "../lib/issueCertificate";
 import { sendEmail }                 from "../lib/email";
 import { z }                         from "zod";
+import { canAccessBooking, FORBIDDEN_BODY } from "../lib/access";
 
 const router = Router();
 
@@ -40,7 +41,7 @@ router.post(
 );
 
 // ─────────────────────────────────────────────
-// GET /certificates/booking/:bookingId  (dentist or admin)
+// GET /certificates/booking/:bookingId  (admin, owning dentist, owning DSO)
 // ─────────────────────────────────────────────
 router.get(
   "/booking/:bookingId",
@@ -49,19 +50,9 @@ router.get(
     const { bookingId } = req.params;
     const user = (req as any).user;
 
-    // Dentist: verify they own the booking
-    if (user.role === "dentist") {
-      const { data: booking } = await supabase
-        .from("bookings")
-        .select("id")
-        .eq("id", bookingId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!booking) {
-        res.status(403).json({ error: "Access denied" });
-        return;
-      }
+    if (!(await canAccessBooking(user, String(bookingId)))) {
+      res.status(403).json(FORBIDDEN_BODY);
+      return;
     }
 
     const { data: cert, error } = await supabase
@@ -159,11 +150,7 @@ router.get("/:id/pdf-url", authenticate, async (req: Request, res: Response) => 
     .from("certificates").select("id, booking_id, pdf_url").eq("id", req.params.id).maybeSingle();
   if (!cert) { res.status(404).json({ error: "Certificate not found" }); return; }
 
-  if (user.role === "dentist") {
-    const { data: b } = await supabase.from("bookings").select("id")
-      .eq("id", cert.booking_id).eq("user_id", user.id).maybeSingle();
-    if (!b) { res.status(403).json({ error: "Access denied" }); return; }
-  }
+  if (!(await canAccessBooking(user, cert.booking_id))) { res.status(403).json(FORBIDDEN_BODY); return; }
   if (!cert.pdf_url) { res.status(404).json({ error: "Certificate PDF is not available yet" }); return; }
 
   const { data: signed, error } = await supabase.storage.from("certificates").createSignedUrl(cert.pdf_url, 60);
@@ -189,17 +176,7 @@ router.get(
 
     if (error || !cert) { res.status(404).json({ error: "Certificate not found" }); return; }
 
-    // Dentist guard — must own the booking
-    if (user.role === "dentist") {
-      const { data: booking } = await supabase
-        .from("bookings")
-        .select("id")
-        .eq("id", cert.booking_id)
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!booking) { res.status(403).json({ error: "Access denied" }); return; }
-    }
+    if (!(await canAccessBooking(user, cert.booking_id))) { res.status(403).json(FORBIDDEN_BODY); return; }
 
     if (!cert.pdf_url) {
       res.status(404).json({ error: "PDF not yet generated for this certificate" });

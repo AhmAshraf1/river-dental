@@ -127,6 +127,58 @@ dsoRouter.get("/cohorts", async (req: AuthRequest, res) => {
 });
 
 // ─────────────────────────────────────────────
+// GET /dso/certificates
+// Certificates for every booking in this DSO's cohorts:
+// [{ bookingId, certificateId, issuedAt, ceCredits }]
+// ─────────────────────────────────────────────
+dsoRouter.get("/certificates", async (req: AuthRequest, res) => {
+  const { data: dso } = await supabase
+    .from("dsos")
+    .select("id")
+    .eq("owner_id", req.user!.id)
+    .single();
+
+  if (!dso) {
+    res.status(404).json({ error: "DSO profile not found" });
+    return;
+  }
+
+  const { data: cohorts, error: cohortError } = await supabase
+    .from("cohorts")
+    .select("id")
+    .eq("dso_id", dso.id);
+
+  if (cohortError) { res.status(500).json({ error: cohortError.message }); return; }
+  const cohortIds = (cohorts ?? []).map((c: any) => c.id);
+  if (cohortIds.length === 0) { res.json([]); return; }
+
+  // ONE query for members
+  const { data: members, error: memberError } = await supabase
+    .from("cohort_members")
+    .select("booking_id")
+    .in("cohort_id", cohortIds);
+
+  if (memberError) { res.status(500).json({ error: memberError.message }); return; }
+  const bookingIds = [...new Set((members ?? []).map((m: any) => m.booking_id).filter(Boolean))];
+  if (bookingIds.length === 0) { res.json([]); return; }
+
+  // ONE query for certificates
+  const { data: certs, error: certError } = await supabase
+    .from("certificates")
+    .select("id, booking_id, issued_at, ce_credits")
+    .in("booking_id", bookingIds);
+
+  if (certError) { res.status(500).json({ error: certError.message }); return; }
+
+  res.json((certs ?? []).map((c: any) => ({
+    bookingId:     c.booking_id,
+    certificateId: c.id,
+    issuedAt:      c.issued_at,
+    ceCredits:     c.ce_credits,
+  })));
+});
+
+// ─────────────────────────────────────────────
 // GET /dso/cohorts/:id
 // Returns a single cohort with full member detail
 // ─────────────────────────────────────────────
