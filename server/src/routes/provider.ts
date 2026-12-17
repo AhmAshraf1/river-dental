@@ -19,7 +19,8 @@ import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
-import { sendEmail, templates } from "../lib/email";
+import { sendEmail } from "../lib/email";
+import { isMissingSchema, migrationRequired } from "../lib/migration";
 
 export const providerRouter = Router();
 
@@ -274,6 +275,166 @@ providerRouter.post("/requests/:id/proposals", async (req: AuthRequest, res) => 
 });
 
 // ─────────────────────────────────────────────
+// POST /provider/requests/:id/decline   { reason? }
+// "Not interested" — only while the request is still routed (no proposal yet).
+// ─────────────────────────────────────────────
+const DeclineSchema = z.object({ reason: z.string().trim().max(1000).optional() });
+
+const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
+providerRouter.post("/requests/:id/decline", async (req: AuthRequest, res) => {
+  const parsed = DeclineSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const { data: request } = await supabase
+    .from("provider_requests")
+    .select("id, status, specialty, country")
+    .eq("id", req.params.id)
+    .eq("provider_id", providerId)
+    .maybeSingle();
+  if (!request) { res.status(404).json({ error: "Request not found" }); return; }
+  if (request.status !== "routed") {
+    res.status(409).json({ error: "Only new requests can be declined", code: "NOT_DECLINABLE" });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const reason = parsed.data.reason || null;
+  let { error } = await supabase
+    .from("provider_requests")
+    .update({ status: "declined", decline_reason: reason, declined_at: now, updated_at: now })
+    .eq("id", request.id)
+    .eq("provider_id", providerId)
+    .eq("status", "routed");
+  if (error && isMissingSchema(error)) {
+    // Pre-0006: the decline columns don't exist yet — still record the status, drop the reason.
+    ({ error } = await supabase
+      .from("provider_requests")
+      .update({ status: "declined", updated_at: now })
+      .eq("id", request.id)
+      .eq("provider_id", providerId)
+      .eq("status", "routed"));
+  }
+  if (error) {
+    if (isMissingSchema(error)) { migrationRequired(res); return; }
+    res.status(500).json({ error: error.message });
+    return;
+  }
+
+  // Best-effort admin notification
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (adminEmail) {
+    sendEmail({
+      to: adminEmail,
+      subject: "Provider declined a routed request",
+      html: `<div style="font-family:sans-serif"><p>A provider declined a routed request (${escHtml(String(request.specialty ?? ""))}, ${escHtml(String(request.country ?? ""))}).</p>` +
+        `<p>Request: ${escHtml(request.id)}</p><p>Reason: ${reason ? escHtml(reason) : "<em>none given</em>"}</p></div>`,
+    }).catch((err) => console.error("[provider/decline] notify error:", err));
+  }
+
+  res.json({ id: request.id, status: "declined" });
+});
+
+// ─────────────────────────────────────────────
+// Profile change requests (admin-approved edits to the provider profile)
+// POST /provider/profile-change-requests, GET /provider/profile-change-requests
+// ─────────────────────────────────────────────
+const phoneRe = /^\+?[0-9 ()-]{8,20}$/;
+const ChangeRequestSchema = z.object({
+  contactName: z.string().trim().min(1).max(120).optional(),
+  contactRole: z.string().trim().min(1).max(120).optional(),
+  email: z.string().trim().toLowerCase().email().max(200).optional(),
+  phone: z.string().trim().regex(phoneRe, "Invalid phone number").optional(),
+  country: z.string().trim().min(1).max(100).optional(),
+  specialties: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+  capacityNote: z.string().trim().max(500).optional(),
+  payoutDetailsReady: z.boolean().optional(),
+  note: z.string().trim().max(1000).optional(),
+}).refine(
+  (d) => (["contactName", "contactRole", "email", "phone", "country", "specialties", "payoutDetailsReady"] as const).some((k) => d[k] !== undefined)
+    || !!d.capacityNote,
+  { message: "Provide at least one change" },
+);
+
+providerRouter.post("/profile-change-requests", async (req: AuthRequest, res) => {
+  const parsed = ChangeRequestSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    const flat = parsed.error.flatten();
+    res.status(400).json({
+      error: "Validation failed",
+      details: flat.formErrors.length ? { ...flat.fieldErrors, _: flat.formErrors } : flat.fieldErrors,
+    });
+    return;
+  }
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const { data: pending, error: pendErr } = await supabase
+    .from("provider_change_requests")
+    .select("id")
+    .eq("provider_id", providerId)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (pendErr) {
+    if (isMissingSchema(pendErr)) { migrationRequired(res); return; }
+    res.status(500).json({ error: pendErr.message });
+    return;
+  }
+  if (pending) {
+    res.status(409).json({ error: "You already have a change request awaiting review", code: "PENDING_EXISTS" });
+    return;
+  }
+
+  const changes: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(parsed.data)) if (v !== undefined && v !== "") changes[k] = v;
+
+  const { data, error } = await supabase
+    .from("provider_change_requests")
+    .insert({ provider_id: providerId, requested_by: req.user!.id, changes, status: "pending" })
+    .select("id, changes, status, admin_notes, created_at, decided_at")
+    .single();
+  if (error || !data) {
+    if (isMissingSchema(error)) { migrationRequired(res); return; }
+    res.status(500).json({ error: error?.message ?? "Failed to create change request" });
+    return;
+  }
+  res.status(201).json(shapeChangeRequest(data));
+});
+
+function shapeChangeRequest(r: any) {
+  return {
+    id: r.id,
+    changes: r.changes ?? {},
+    status: r.status,
+    adminNotes: r.admin_notes ?? null,
+    createdAt: r.created_at,
+    decidedAt: r.decided_at ?? null,
+  };
+}
+
+providerRouter.get("/profile-change-requests", async (req: AuthRequest, res) => {
+  const providerId = await getOwnProviderId(req.user!.id);
+  if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
+
+  const { data, error } = await supabase
+    .from("provider_change_requests")
+    .select("id, changes, status, admin_notes, created_at, decided_at")
+    .eq("provider_id", providerId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    if (isMissingSchema(error)) { res.json({ items: [], notInstalled: true }); return; }
+    res.status(500).json({ error: error.message });
+    return;
+  }
+  res.json({ items: (data ?? []).map(shapeChangeRequest) });
+});
+
+// ─────────────────────────────────────────────
 // POST /provider/proposals/:id/withdraw
 // Only while the proposal still sits at admin review. The request goes back
 // to "routed" so the provider can resubmit; the placeholder project is cancelled.
@@ -420,45 +581,84 @@ providerRouter.get("/history", async (req: AuthRequest, res) => {
 });
 
 // ─────────────────────────────────────────────
-// GET /provider/earnings?range=6m
-// Monthly earnings time series (confirmed/paid amounts)
+// GET /provider/earnings?range=3m|6m|12m|all  (or ?from=YYYY-MM-DD&to=YYYY-MM-DD)
+// Monthly earnings time series. Each item keeps { month, earnings } and adds
+// { key: "YYYY-MM", paid, pending, payoutStatus } from provider_earnings.paid_status.
 // ─────────────────────────────────────────────
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const monthKey = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 providerRouter.get("/earnings", async (req: AuthRequest, res) => {
   const providerId = await getOwnProviderId(req.user!.id);
   if (!providerId) { res.status(404).json({ error: "Provider profile not found" }); return; }
 
-  const rangeParam = (req.query.range as string) ?? "6m";
-  const months = rangeParam.endsWith("m") ? parseInt(rangeParam, 10) || 6 : 6;
+  const from = typeof req.query.from === "string" ? req.query.from : undefined;
+  const to = typeof req.query.to === "string" ? req.query.to : undefined;
+  if ((from && (!DATE_RE.test(from) || isNaN(Date.parse(from)))) || (to && (!DATE_RE.test(to) || isNaN(Date.parse(to))))) {
+    res.status(400).json({ error: "from/to must be YYYY-MM-DD" });
+    return;
+  }
+  if (from && to && from > to) { res.status(400).json({ error: "from must not be after to" }); return; }
+
+  const rangeParam = typeof req.query.range === "string" ? req.query.range : "6m";
+  const all = rangeParam === "all" && !from && !to;
+  const months = rangeParam.endsWith("m") ? Math.min(Math.max(parseInt(rangeParam, 10) || 6, 1), 60) : 6;
 
   const now = new Date();
-  const buckets: { key: string; label: string }[] = [];
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    buckets.push({
-      key: `${d.getFullYear()}-${d.getMonth() + 1}`,
-      label: d.toLocaleString("default", { month: "short" }),
-    });
+  const thisMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  let startMonth: Date | null; // null => derive from data (range=all)
+  let endMonth = thisMonth;
+  if (from || to) {
+    startMonth = from ? new Date(from + "T00:00:00Z") : new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - (months - 1), 1));
+    startMonth = new Date(Date.UTC(startMonth.getUTCFullYear(), startMonth.getUTCMonth(), 1));
+    if (to) { const t = new Date(to + "T00:00:00Z"); endMonth = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1)); }
+  } else if (all) {
+    startMonth = null;
+  } else {
+    startMonth = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - (months - 1), 1));
   }
 
-  const earliestDate = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1).toISOString().split("T")[0];
-
-  const { data, error } = await supabase
-    .from("provider_earnings")
-    .select("amount, period")
-    .eq("provider_id", providerId)
-    .gte("period", earliestDate);
-
+  const buildQuery = (cols: string) => {
+    let q = supabase.from("provider_earnings").select(cols).eq("provider_id", providerId);
+    if (startMonth) q = q.gte("period", startMonth.toISOString().split("T")[0]);
+    if (to) q = q.lte("period", to);
+    return q;
+  };
+  let { data, error } = await buildQuery("amount, period, paid_status");
+  if (error && isMissingSchema(error)) ({ data, error } = await buildQuery("amount, period"));
   if (error) { res.status(500).json({ error: error.message }); return; }
 
-  const totalsByKey: Record<string, number> = {};
-  for (const row of data ?? []) {
+  const totals: Record<string, { paid: number; pending: number }> = {};
+  let minKey: Date | null = null;
+  for (const row of (data ?? []) as any[]) {
     if (!row.period) continue;
     const d = new Date(row.period);
-    const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
-    totalsByKey[key] = (totalsByKey[key] ?? 0) + (row.amount ?? 0);
+    if (isNaN(d.getTime())) continue;
+    const key = monthKey(d);
+    const t = (totals[key] ??= { paid: 0, pending: 0 });
+    const amt = Number(row.amount ?? 0);
+    if (row.paid_status === "paid") t.paid += amt; else t.pending += amt;
+    const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+    if (!minKey || m < minKey) minKey = m;
   }
 
-  const series = buckets.map(b => ({ month: b.label, earnings: totalsByKey[b.key] ?? 0 }));
+  const first = startMonth ?? minKey ?? thisMonth;
+  const multiYear = first.getUTCFullYear() !== endMonth.getUTCFullYear() || months > 12;
+  const series: any[] = [];
+  for (let d = new Date(first); d <= endMonth && series.length < 600; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+    const key = monthKey(d);
+    const t = totals[key] ?? { paid: 0, pending: 0 };
+    const label = MONTH_NAMES[d.getUTCMonth()] + (multiYear ? ` ${String(d.getUTCFullYear()).slice(2)}` : "");
+    series.push({
+      month: label,
+      key,
+      earnings: t.paid + t.pending,
+      paid: t.paid,
+      pending: t.pending,
+      payoutStatus: t.paid + t.pending === 0 ? null : t.pending === 0 ? "paid" : t.paid === 0 ? "pending" : "partial",
+    });
+  }
 
   res.json(series);
 });

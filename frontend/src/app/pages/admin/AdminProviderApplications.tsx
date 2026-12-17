@@ -3,6 +3,9 @@ import { Search, Eye, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
 import { API } from "../../../lib/api";
+import { apiCallCoded, MIGRATION_MSG } from "../../../lib/apiCode";
+import AppModal from "../../components/ui/AppModal";
+import ReasonDialog from "../../components/ui/ReasonDialog";
 
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
@@ -16,7 +19,7 @@ const QUOTE_LABEL: Record<string, string> = {
   "2h": "Within 2 hours", "24h": "Within 24 hours", "48h": "Within 48 hours", "3-5d": "3–5 business days",
 };
 
-export default function AdminProviderApplications() {
+function ApplicationsView() {
   const [search,   setSearch  ] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
@@ -219,6 +222,196 @@ export default function AdminProviderApplications() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+
+// ── Profile change requests ────────────────────────────────────────
+const CR_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
+  pending:  { bg: "#FEF3C7",   text: "#D97706" },
+  approved: { bg: "#16A34A15", text: "#16A34A" },
+  rejected: { bg: "#FEF2F2",   text: "#DC2626" },
+};
+
+const CR_LABELS: Record<string, string> = {
+  contactName: "Contact name", contactRole: "Contact role", email: "Email", phone: "Phone",
+  country: "Country", specialties: "Specialties", capacityNote: "Capacity note",
+  payoutDetailsReady: "Payout details ready", note: "Provider's note",
+};
+// Applied to the provider record on approval; the rest stay on the request only.
+const CR_APPLIED = new Set(["contactName", "contactRole", "email", "phone", "country", "specialties", "payoutDetailsReady"]);
+
+function fmtVal(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
+  if (typeof v === "boolean") return v ? "Yes" : "No";
+  return String(v);
+}
+
+function ProfileChangesView() {
+  const [status, setStatus] = useState("pending");
+  const { data, loading, error, refetch } = useApi<{ items: any[]; notInstalled?: boolean }>(
+    `/admin/provider-applications/change-requests?status=${status}`,
+  );
+  const [approveTarget, setApproveTarget] = useState<any>(null);
+  const [rejectTarget, setRejectTarget]   = useState<any>(null);
+  const [busy, setBusy]                   = useState(false);
+  const [actionError, setActionError]     = useState<string | null>(null);
+
+  const items = data?.items ?? [];
+
+  const describe = (res: { status: number; code?: string; error?: string }) => {
+    if (res.code === "MIGRATION_REQUIRED") return MIGRATION_MSG;
+    if (res.status === 409) return "This request has already been decided.";
+    return res.error ?? "Action failed.";
+  };
+
+  const approve = async () => {
+    if (!approveTarget || busy) return;
+    setBusy(true); setActionError(null);
+    const res = await apiCallCoded("PUT", `/admin/provider-applications/change-requests/${approveTarget.id}/approve`, {});
+    setBusy(false);
+    if (res.ok) { setApproveTarget(null); refetch(); } else { setActionError(describe(res)); if (res.status === 409) refetch(); }
+  };
+
+  const reject = async (reason: string) => {
+    if (!rejectTarget) return;
+    setActionError(null);
+    const res = await apiCallCoded("PUT", `/admin/provider-applications/change-requests/${rejectTarget.id}/reject`, reason ? { reason } : {});
+    if (res.ok) { setRejectTarget(null); refetch(); } else { setActionError(describe(res)); setRejectTarget(null); if (res.status === 409) refetch(); }
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+        <p className="text-sm" style={{ color: "#9CA3AF" }}>{loading ? "Loading…" : `${items.length} request${items.length === 1 ? "" : "s"}`}</p>
+        <div className="flex items-center gap-2">
+          <label htmlFor="cr-status" className="text-xs font-semibold" style={{ color: "#6B7280" }}>Status</label>
+          <select id="cr-status" value={status} onChange={(e) => setStatus(e.target.value)}
+            className="text-sm border rounded-lg px-3 py-2 outline-none bg-white" style={{ borderColor: "#E8EAED", color: "#0C1B33" }}>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="">All</option>
+          </select>
+        </div>
+      </div>
+
+      {data?.notInstalled && (
+        <div role="status" className="mb-4 p-3 rounded-lg text-sm" style={{ background: "#FEF3C7", color: "#92400E", border: "1px solid #FDE68A" }}>{MIGRATION_MSG}</div>
+      )}
+      {(error || actionError) && (
+        <div role="alert" className="mb-4 p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
+          {actionError ?? "Could not load change requests."}
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {!loading && items.length === 0 && !data?.notInstalled && (
+          <div className="bg-white rounded-2xl border p-8 text-center text-sm" style={{ borderColor: "#E8EAED", color: "#9CA3AF" }}>
+            No {status || ""} profile change requests.
+          </div>
+        )}
+        {items.map((r) => {
+          const sc = CR_STATUS_COLORS[r.status] ?? { bg: "#F3F4F6", text: "#9CA3AF" };
+          return (
+            <div key={r.id} className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
+              <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
+                <div className="min-w-0">
+                  <p className="font-bold break-words" style={{ color: "#0C1B33" }}>{r.providerName ?? "Unknown provider"}</p>
+                  <p className="text-xs" style={{ color: "#9CA3AF" }}>Requested {r.createdAt ? new Date(r.createdAt).toLocaleString() : "—"}</p>
+                </div>
+                <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ background: sc.bg, color: sc.text }}>{r.status}</span>
+              </div>
+              <div className="rounded-xl border overflow-x-auto" style={{ borderColor: "#F3F4F6" }}>
+                <table className="w-full text-xs min-w-[420px]">
+                  <thead>
+                    <tr style={{ background: "#F8F9FB" }}>
+                      {["Field", "Current", "Requested"].map((h) => (
+                        <th key={h} className="text-left px-3 py-2 font-semibold uppercase tracking-wider" style={{ color: "#9CA3AF" }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(r.changes ?? {}).map(([k, v]) => (
+                      <tr key={k} className="border-t" style={{ borderColor: "#F3F4F6" }}>
+                        <td className="px-3 py-2 font-semibold" style={{ color: "#374151" }}>
+                          {CR_LABELS[k] ?? k}
+                          {!CR_APPLIED.has(k) && <span className="block font-normal" style={{ color: "#9CA3AF" }}>kept on the request only</span>}
+                        </td>
+                        <td className="px-3 py-2 break-words" style={{ color: "#9CA3AF", textDecoration: CR_APPLIED.has(k) ? "line-through" : "none" }}>
+                          {CR_APPLIED.has(k) ? fmtVal(r.current?.[k]) : "—"}
+                        </td>
+                        <td className="px-3 py-2 break-words font-semibold" style={{ color: "#0C1B33" }}>{fmtVal(v)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {r.adminNotes && (
+                <p className="text-xs mt-3 p-3 rounded-lg" style={{ background: "#F8F9FB", color: "#6B7280" }}>
+                  <span className="font-semibold" style={{ color: "#374151" }}>Admin note: </span>{r.adminNotes}
+                </p>
+              )}
+              {r.status === "pending" && (
+                <div className="flex gap-2 justify-end mt-4">
+                  <button onClick={() => { setActionError(null); setRejectTarget(r); }}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold" style={{ background: "#FEF2F2", color: "#DC2626" }}>
+                    <XCircle size={12} /> Reject
+                  </button>
+                  <button onClick={() => { setActionError(null); setApproveTarget(r); }}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold" style={{ background: "#16A34A", color: "white" }}>
+                    <CheckCircle2 size={12} /> Approve
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <AppModal open={!!approveTarget} onClose={() => { if (!busy) setApproveTarget(null); }} size="sm" busy={busy}
+        title="Approve profile changes?"
+        description={`These changes will be applied to ${approveTarget?.providerName ?? "the provider"}'s profile.`}
+        footer={({ requestClose }) => (
+          <div className="flex flex-wrap justify-end gap-2">
+            <button onClick={requestClose} disabled={busy} className="px-5 py-2 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>Cancel</button>
+            <button onClick={approve} disabled={busy} className="px-5 py-2 rounded-lg text-sm font-semibold"
+              style={{ background: busy ? "#9CA3AF" : "#16A34A", color: "white" }}>{busy ? "Approving…" : "Approve"}</button>
+          </div>
+        )}>
+        {actionError && <div role="alert" className="p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>{actionError}</div>}
+      </AppModal>
+
+      <ReasonDialog open={!!rejectTarget} onClose={() => setRejectTarget(null)}
+        title="Reject profile changes?" message={`The provider will see ${rejectTarget?.providerName ? "your note on their request" : "your note"}.`}
+        label="Reason" placeholder="Why are these changes not accepted?" maxLength={1000}
+        confirmLabel="Reject" destructive onConfirm={reject} />
+    </div>
+  );
+}
+
+export default function AdminProviderApplications() {
+  const [view, setView] = useState<"applications" | "changes">("applications");
+  return (
+    <div className="max-w-7xl mx-auto">
+      <div role="tablist" aria-label="Provider admin sections" className="flex gap-1 border-b mb-5" style={{ borderColor: "#E8EAED" }}>
+        {([["applications", "Applications"], ["changes", "Profile changes"]] as const).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)}
+            className="px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px"
+            style={{ borderBottomColor: view === id ? "#C9A84C" : "transparent", color: view === id ? "#0C1B33" : "#9CA3AF" }}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "applications" ? <ApplicationsView /> : (
+        <>
+          <h2 className="mb-1" style={{ color: "#0C1B33", fontWeight: 700, fontSize: "1.2rem" }}>Profile changes</h2>
+          <p className="text-sm mb-4" style={{ color: "#9CA3AF" }}>Edits requested by verified providers, awaiting review.</p>
+          <ProfileChangesView />
+        </>
+      )}
     </div>
   );
 }

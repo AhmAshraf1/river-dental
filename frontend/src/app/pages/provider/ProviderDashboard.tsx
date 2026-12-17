@@ -5,7 +5,11 @@ import {
   CheckCircle2, Clock, AlertCircle, Mail, Send, XCircle,
 } from "lucide-react";
 import { useApi, apiCall } from "../../../hooks/useApi";
+import { apiCallCoded, NOT_AVAILABLE_MSG as MIGRATION_MSG } from "../../../lib/apiCode";
+import { toCsv, downloadCsv, localDateStamp } from "../../../lib/csv";
 import AppModal from "../../components/ui/AppModal";
+import ReasonDialog from "../../components/ui/ReasonDialog";
+import { CountryPicker } from "../../components/ui/CountrySelect";
 import { useAuth } from "../../../context/AuthContext";
 import NotificationsBell from "../../components/provider/NotificationsBell";
 import RequestTimeline, {
@@ -159,6 +163,138 @@ function ProposalModal({ request, onClose, onSubmitted }: { request: any; onClos
   );
 }
 
+const CR_STATUS_STYLE: Record<string, { bg: string; text: string }> = {
+  pending:  { bg: "#FEF3C7",   text: "#D97706" },
+  approved: { bg: "#16A34A15", text: "#16A34A" },
+  rejected: { bg: "#FEF2F2",   text: "#DC2626" },
+};
+const CR_LABELS: Record<string, string> = {
+  contactName: "Contact name", contactRole: "Contact role", email: "Email", phone: "Phone", country: "Country",
+  specialties: "Specialties", capacityNote: "Capacity note", payoutDetailsReady: "Payout details ready", note: "Note",
+};
+const fmtChange = (v: unknown) => Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v ?? "");
+
+const PAYOUT_STYLE: Record<string, { bg: string; text: string; label: string }> = {
+  paid:    { bg: "#16A34A15", text: "#16A34A", label: "Paid" },
+  pending: { bg: "#FEF3C7",   text: "#D97706", label: "Pending" },
+  partial: { bg: "#EFF6FF",   text: "#2563EB", label: "Partially paid" },
+};
+
+const RANGES = [
+  { id: "3m", label: "Last 3 months" },
+  { id: "6m", label: "Last 6 months" },
+  { id: "12m", label: "Last 12 months" },
+  { id: "all", label: "All time" },
+];
+
+// ── Profile change request modal ────────────────────────────────────
+function ChangeRequestModal({ profile, onClose, onSubmitted }: { profile: any; onClose: () => void; onSubmitted: () => void }) {
+  const initialSpecialties: string = (profile.specialties ?? []).join(", ");
+  const [contactName, setContactName] = useState(profile.contactName ?? "");
+  const [contactRole, setContactRole] = useState(profile.contactRole ?? "");
+  const [email, setEmail]             = useState(profile.email ?? "");
+  const [phone, setPhone]             = useState(profile.phone ?? "");
+  const [country, setCountry]         = useState(profile.country ?? "");
+  const [specialties, setSpecialties] = useState<string>(initialSpecialties);
+  const [capacityNote, setCapacityNote] = useState("");
+  const [payoutReady, setPayoutReady] = useState(false);
+  const [note, setNote]               = useState("");
+  const [busy, setBusy]               = useState(false);
+  const [error, setError]             = useState<string | null>(null);
+
+  const payoutAlreadyDone = profile.payoutDetailsStatus === "complete" || !!profile.profileCompletion?.payout_details;
+  const specList = specialties.split(",").map((x) => x.trim()).filter(Boolean);
+
+  // Only fields that differ from the current profile are sent.
+  const buildChanges = () => {
+    const c: Record<string, unknown> = {};
+    if (contactName.trim() && contactName.trim() !== (profile.contactName ?? "")) c.contactName = contactName.trim();
+    if (contactRole.trim() && contactRole.trim() !== (profile.contactRole ?? "")) c.contactRole = contactRole.trim();
+    if (email.trim() && email.trim().toLowerCase() !== (profile.email ?? "").toLowerCase()) c.email = email.trim();
+    if (phone.trim() && phone.trim() !== (profile.phone ?? "")) c.phone = phone.trim();
+    if (country.trim() && country.trim() !== (profile.country ?? "")) c.country = country.trim();
+    if (specList.length && specList.join("|") !== (profile.specialties ?? []).join("|")) c.specialties = specList;
+    if (capacityNote.trim()) c.capacityNote = capacityNote.trim();
+    if (payoutReady && !payoutAlreadyDone) c.payoutDetailsReady = true;
+    return c;
+  };
+  const changes = buildChanges();
+  const dirty = Object.keys(changes).length > 0 || !!note.trim();
+
+  const submit = async () => {
+    if (busy) return;
+    if (Object.keys(changes).length === 0) { setError("Change at least one field before submitting."); return; }
+    if (specList.length > 20 || specList.some((x) => x.length > 60)) { setError("Up to 20 specialties, each 60 characters or fewer."); return; }
+    setBusy(true); setError(null);
+    const res = await apiCallCoded("POST", "/provider/profile-change-requests", { ...changes, ...(note.trim() ? { note: note.trim() } : {}) });
+    setBusy(false);
+    if (res.ok) { onSubmitted(); return; }
+    setError(res.code === "MIGRATION_REQUIRED" ? MIGRATION_MSG
+      : res.code === "PENDING_EXISTS" ? "You already have a change request awaiting review."
+      : res.error ?? "Could not submit your request.");
+  };
+
+  const inputClass = "w-full px-3 py-2.5 text-sm rounded-lg border outline-none focus:border-[#C9A84C]";
+  const inputStyle = { borderColor: "#E8EAED", color: "#0C1B33", background: "white" };
+  const label = (id: string, text: string) => <label htmlFor={id} className="block text-xs font-semibold mb-1.5" style={{ color: "#374151" }}>{text}</label>;
+
+  return (
+    <AppModal open onClose={onClose} title="Request a profile change"
+      description="Changes are reviewed by the River Dental team before they appear on your profile."
+      dirty={dirty && !busy} busy={busy}
+      footer={({ requestClose }) => (
+        <div className="flex flex-wrap justify-end gap-2">
+          <button onClick={requestClose} disabled={busy} className="px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm border" style={{ borderColor: "#E8EAED", color: "#6B7280" }}>Cancel</button>
+          <button onClick={submit} disabled={busy} className="flex items-center gap-2 px-5 py-2 min-h-10 lg:min-h-0 rounded-lg text-sm font-semibold"
+            style={{ background: busy ? "#9CA3AF" : "#0C1B33", color: "white" }}>
+            <Send size={13} /> {busy ? "Submitting…" : "Submit request"}
+          </button>
+        </div>
+      )}>
+      <div className="space-y-4">
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>{label("cr-name", "Contact name")}<input id="cr-name" maxLength={120} className={inputClass} style={inputStyle} value={contactName} onChange={(e) => setContactName(e.target.value)} /></div>
+          <div>{label("cr-role", "Contact role")}<input id="cr-role" maxLength={120} className={inputClass} style={inputStyle} value={contactRole} onChange={(e) => setContactRole(e.target.value)} /></div>
+          <div>{label("cr-email", "Email")}<input id="cr-email" type="email" maxLength={200} className={inputClass} style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+          <div>{label("cr-phone", "Phone")}<input id="cr-phone" type="tel" maxLength={20} className={inputClass} style={inputStyle} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 100 123 4567" /></div>
+        </div>
+        <div>
+          {label("cr-country", "Country")}
+          <CountryPicker id="cr-country" value={country} onChange={(name) => setCountry(name)} />
+        </div>
+        <div>
+          {label("cr-spec", "Specialties (comma separated)")}
+          <input id="cr-spec" className={inputClass} style={inputStyle} value={specialties} onChange={(e) => setSpecialties(e.target.value)} placeholder="Implantology, Endodontics" />
+          {specList.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {specList.map((x, i) => <span key={`${x}-${i}`} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#C9A84C20", color: "#0C1B33" }}>{x}</span>)}
+            </div>
+          )}
+        </div>
+        <div>
+          {label("cr-capacity", "Capacity note")}
+          <textarea id="cr-capacity" maxLength={500} rows={2} className={inputClass} style={{ ...inputStyle, resize: "none" }} value={capacityNote}
+            onChange={(e) => setCapacityNote(e.target.value)} placeholder="e.g. We can host up to 4 trainees per month" />
+        </div>
+        {!payoutAlreadyDone && (
+          <label className="flex items-center gap-2 text-sm" style={{ color: "#374151" }}>
+            <input type="checkbox" checked={payoutReady} onChange={(e) => setPayoutReady(e.target.checked)} />
+            My payout details are ready to be verified
+          </label>
+        )}
+        <div>
+          {label("cr-note", "Note to the team")}
+          <textarea id="cr-note" maxLength={1000} rows={2} className={inputClass} style={{ ...inputStyle, resize: "none" }} value={note}
+            onChange={(e) => setNote(e.target.value)} placeholder="Optional context for the reviewer" />
+        </div>
+      </div>
+      {error && (
+        <div role="alert" className="mt-4 p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>{error}</div>
+      )}
+    </AppModal>
+  );
+}
+
 export default function ProviderDashboard() {
   const location = useLocation();
   const [tab, setTab] = useState(pathToTab[location.pathname] ?? "overview");
@@ -169,11 +305,52 @@ export default function ProviderDashboard() {
   }, [location.pathname]);
 
   const { data: profile,  loading: profileLoading,  error: profileError } = useApi<any>("/provider/me");
-  const { data: metrics,  loading: metricsLoading  } = useApi<any>("/provider/metrics");
+  const { data: metrics,  loading: metricsLoading, refetch: refetchMetrics } = useApi<any>("/provider/metrics");
   const { data: requests, loading: requestsLoading, refetch: refetchRequests } = useApi<any[]>("/provider/requests?status=new");
   const { data: projects, loading: projectsLoading, refetch: refetchProjects } = useApi<any[]>("/provider/projects?status=active");
   const { data: history,  loading: historyLoading  } = useApi<any[]>("/provider/history");
-  const { data: earnings, loading: earningsLoading } = useApi<any[]>("/provider/earnings?range=6m");
+  const [earningsRange, setEarningsRange] = useState("6m");
+  const { data: earnings, loading: earningsLoading, error: earningsError } = useApi<any[]>(`/provider/earnings?range=${earningsRange}`);
+  const { data: changeData, refetch: refetchChanges } = useApi<{ items: any[]; notInstalled?: boolean }>("/provider/profile-change-requests");
+  const changeRequests = changeData?.items ?? [];
+  const hasPendingChange = changeRequests.some((c) => c.status === "pending");
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [changeNotice, setChangeNotice] = useState<string | null>(null);
+
+  const [declineTarget, setDeclineTarget] = useState<any>(null);
+  const [declinedIds, setDeclinedIds]     = useState<Set<string>>(new Set());
+  const [declineError, setDeclineError]   = useState<string | null>(null);
+  const declineRequest = async (reason: string) => {
+    if (!declineTarget) return;
+    const id = declineTarget.id;
+    setDeclineError(null);
+    const res = await apiCallCoded("POST", `/provider/requests/${id}/decline`, reason ? { reason } : {});
+    if (res.ok) {
+      setDeclinedIds((prev) => new Set(prev).add(id));
+      setDeclineTarget(null);
+      refetchRequests();
+      refetchMetrics();
+    } else {
+      setDeclineTarget(null);
+      setDeclineError(res.code === "MIGRATION_REQUIRED" ? MIGRATION_MSG
+        : res.code === "NOT_DECLINABLE" ? "This request can no longer be declined."
+        : res.error ?? "Could not decline this request.");
+      if (res.code === "NOT_DECLINABLE") refetchRequests();
+    }
+  };
+  const visibleRequests = (requests ?? []).filter((r: any) => !declinedIds.has(r.id));
+
+  const exportEarningsCsv = () => {
+    const rows = (earnings ?? []) as Record<string, unknown>[];
+    const csv = toCsv(rows, [
+      { key: "key", label: "Month", format: (v, r) => String(v ?? r.month ?? "") },
+      { key: "earnings", label: "Earned (USD)" },
+      { key: "paid", label: "Paid (USD)" },
+      { key: "pending", label: "Pending (USD)" },
+      { key: "payoutStatus", label: "Payout status", format: (v) => (v ? (PAYOUT_STYLE[String(v)]?.label ?? String(v)) : "") },
+    ]);
+    downloadCsv(`provider-earnings-${earningsRange}-${localDateStamp()}.csv`, csv);
+  };
 
   const { user } = useAuth();
   const [openTimelines, setOpenTimelines] = useState<Set<string>>(new Set());
@@ -342,14 +519,20 @@ export default function ProviderDashboard() {
           {/* NEW REQUESTS */}
           {tab === "requests" && (
             <div className="space-y-4">
+              {declineError && (
+                <div role="alert" className="p-3 rounded-lg text-sm flex items-start justify-between gap-3" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
+                  <span>{declineError}</span>
+                  <button onClick={() => setDeclineError(null)} aria-label="Dismiss" className="text-xs font-semibold">Dismiss</button>
+                </div>
+              )}
               {requestsLoading ? (
                 <p className="text-sm text-center py-8" style={{ color: "#9CA3AF" }}>Loading requests…</p>
-              ) : (requests ?? []).length === 0 ? (
+              ) : visibleRequests.length === 0 ? (
                 <div className="p-5 sm:p-8 text-center text-sm rounded-2xl border" style={{ color: "#9CA3AF", borderColor: "#E8EAED" }}>
                   No new requests routed to you at this time.
                 </div>
               ) : (
-                (requests ?? []).map((r: any) => (
+                visibleRequests.map((r: any) => (
                   <div key={r.id} className="rounded-xl border p-5" style={{ borderColor: "#E8EAED" }}>
                     <div className="flex items-start justify-between gap-4 flex-wrap">
                       <div className="min-w-0">
@@ -361,11 +544,18 @@ export default function ProviderDashboard() {
                           <p className="text-sm mt-2 max-w-lg" style={{ color: "#6B7280" }}>{r.caseDescription}</p>
                         )}
                       </div>
-                      <button onClick={() => setProposalTarget(r)}
-                        className="flex items-center gap-1.5 px-4 py-2 min-h-10 lg:min-h-0 rounded-lg text-xs font-semibold flex-shrink-0"
-                        style={{ background: "#0C1B33", color: "white" }}>
-                        <Send size={12} /> Submit Proposal
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+                        <button onClick={() => { setDeclineError(null); setDeclineTarget(r); }}
+                          className="flex items-center gap-1.5 px-4 py-2 min-h-10 lg:min-h-0 rounded-lg text-xs font-semibold border"
+                          style={{ borderColor: "#E8EAED", color: "#6B7280", background: "white" }}>
+                          <XCircle size={12} /> Not interested
+                        </button>
+                        <button onClick={() => setProposalTarget(r)}
+                          className="flex items-center gap-1.5 px-4 py-2 min-h-10 lg:min-h-0 rounded-lg text-xs font-semibold"
+                          style={{ background: "#0C1B33", color: "white" }}>
+                          <Send size={12} /> Submit Proposal
+                        </button>
+                      </div>
                     </div>
                     <div className="mt-3 pt-2 border-t" style={{ borderColor: "#F3F4F6" }}>
                       <RequestTimeline item={requestToItem(r)} />
@@ -490,8 +680,28 @@ export default function ProviderDashboard() {
           {/* EARNINGS */}
           {tab === "earnings" && (
             <div className="space-y-5">
+              {earningsError && (
+                <div role="alert" className="p-3 rounded-lg text-sm" style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA" }}>
+                  Could not load earnings. Please try again.
+                </div>
+              )}
               <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "#E8EAED" }}>
-                <p className="text-sm font-semibold mb-4" style={{ color: "#0C1B33" }}>Earnings — Last 6 Months</p>
+                <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+                  <p className="text-sm font-semibold" style={{ color: "#0C1B33" }}>
+                    Earnings — {RANGES.find((x) => x.id === earningsRange)?.label}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="earnings-range" className="sr-only">Range</label>
+                    <select id="earnings-range" value={earningsRange} onChange={(e) => setEarningsRange(e.target.value)}
+                      className="text-xs border rounded-lg px-3 py-2 bg-white outline-none" style={{ borderColor: "#E8EAED", color: "#0C1B33" }}>
+                      {RANGES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+                    </select>
+                    <button onClick={exportEarningsCsv} disabled={earningsLoading || (earnings ?? []).length === 0}
+                      className="text-xs font-semibold px-3 py-2 rounded-lg border disabled:opacity-50" style={{ borderColor: "#E8EAED", color: "#0C1B33" }}>
+                      Export CSV
+                    </button>
+                  </div>
+                </div>
                 {earningsLoading ? (
                   <p className="text-xs text-center py-8" style={{ color: "#9CA3AF" }}>Loading…</p>
                 ) : (
@@ -506,9 +716,37 @@ export default function ProviderDashboard() {
                   </ResponsiveContainer>
                 )}
               </div>
-              <p className="text-xs" style={{ color: "#9CA3AF" }}>
-                Detailed payout ledger and per-project breakdowns will be available on a dedicated payouts page in a future release.
-              </p>
+              {!earningsLoading && (earnings ?? []).some((e: any) => e.payoutStatus !== undefined) && (
+                <div className="overflow-x-auto rounded-xl border" style={{ borderColor: "#E8EAED" }}>
+                  <table className="w-full min-w-[480px] text-sm">
+                    <thead>
+                      <tr style={{ background: "#F8F9FB" }}>
+                        {["Month", "Earned", "Paid", "Pending", "Payout status"].map((h) => (
+                          <th key={h} className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "#9CA3AF" }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(earnings ?? []).map((e: any) => {
+                        const ps = e.payoutStatus ? PAYOUT_STYLE[e.payoutStatus] : null;
+                        return (
+                          <tr key={e.key ?? e.month} className="border-t" style={{ borderColor: "#F3F4F6" }}>
+                            <td className="px-4 py-3 font-semibold" style={{ color: "#0C1B33" }}>{e.key ?? e.month}</td>
+                            <td className="px-4 py-3" style={{ color: "#0C1B33" }}>${(e.earnings ?? 0).toLocaleString()}</td>
+                            <td className="px-4 py-3 text-xs" style={{ color: "#6B7280" }}>${(e.paid ?? 0).toLocaleString()}</td>
+                            <td className="px-4 py-3 text-xs" style={{ color: "#6B7280" }}>${(e.pending ?? 0).toLocaleString()}</td>
+                            <td className="px-4 py-3">
+                              {ps
+                                ? <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ background: ps.bg, color: ps.text }}>{ps.label}</span>
+                                : <span className="text-xs" style={{ color: "#9CA3AF" }}>—</span>}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 
@@ -551,6 +789,48 @@ export default function ProviderDashboard() {
                   </span>
                 </div>
               </div>
+
+              <div className="p-5 rounded-xl border" style={{ borderColor: "#E8EAED" }}>
+                <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "#9CA3AF" }}>Your change requests</p>
+                  <button onClick={() => { setChangeNotice(null); setChangeOpen(true); }} disabled={hasPendingChange || !!changeData?.notInstalled}
+                    className="text-xs font-semibold px-4 py-2 min-h-10 lg:min-h-0 rounded-lg disabled:opacity-50"
+                    style={{ background: "#0C1B33", color: "white" }}>
+                    Request a change
+                  </button>
+                </div>
+                {changeNotice && (
+                  <div role="status" className="mb-3 p-3 rounded-lg text-sm" style={{ background: "#16A34A15", color: "#16A34A" }}>{changeNotice}</div>
+                )}
+                {changeData?.notInstalled && (
+                  <div role="status" className="mb-3 p-3 rounded-lg text-sm" style={{ background: "#FEF3C7", color: "#92400E", border: "1px solid #FDE68A" }}>{MIGRATION_MSG}</div>
+                )}
+                {hasPendingChange && (
+                  <p className="text-xs mb-3" style={{ color: "#9CA3AF" }}>You have a request awaiting review. You can submit another once it is decided.</p>
+                )}
+                {changeRequests.length === 0 ? (
+                  <p className="text-xs" style={{ color: "#9CA3AF" }}>No change requests yet.</p>
+                ) : changeRequests.map((c) => {
+                  const cs = CR_STATUS_STYLE[c.status] ?? { bg: "#F3F4F6", text: "#9CA3AF" };
+                  return (
+                    <div key={c.id} className="py-3 border-t first:border-t-0" style={{ borderColor: "#F3F4F6" }}>
+                      <div className="flex items-center justify-between gap-3 mb-1.5">
+                        <span className="text-xs" style={{ color: "#9CA3AF" }}>
+                          {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "—"}
+                          {c.decidedAt ? ` · decided ${new Date(c.decidedAt).toLocaleDateString()}` : ""}
+                        </span>
+                        <span className="text-xs px-2.5 py-1 rounded-full font-semibold capitalize" style={{ background: cs.bg, color: cs.text }}>{c.status}</span>
+                      </div>
+                      <ul className="text-xs space-y-0.5" style={{ color: "#374151" }}>
+                        {Object.entries(c.changes ?? {}).map(([k, v]) => (
+                          <li key={k} className="break-words"><span style={{ color: "#9CA3AF" }}>{CR_LABELS[k] ?? k}:</span> {fmtChange(v)}</li>
+                        ))}
+                      </ul>
+                      {c.adminNotes && <p className="text-xs mt-1.5" style={{ color: "#6B7280" }}>Admin note: {c.adminNotes}</p>}
+                    </div>
+                  );
+                })}
+              </div>
               <SupportBlock />
             </div>
           )}
@@ -585,6 +865,24 @@ export default function ProviderDashboard() {
           </div>
         )}
       </AppModal>
+
+      <ReasonDialog
+        open={!!declineTarget}
+        onClose={() => setDeclineTarget(null)}
+        title="Not interested in this request?"
+        message="It will be removed from your new requests. A short reason helps us route better matches."
+        label="Reason" placeholder="e.g. Fully booked for those dates" maxLength={1000}
+        confirmLabel="Decline request" destructive
+        onConfirm={declineRequest}
+      />
+
+      {changeOpen && (
+        <ChangeRequestModal
+          profile={profile}
+          onClose={() => setChangeOpen(false)}
+          onSubmitted={() => { setChangeOpen(false); setChangeNotice("Request submitted. We will review it shortly."); refetchChanges(); }}
+        />
+      )}
 
       {proposalTarget && (
         <ProposalModal

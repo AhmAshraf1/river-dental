@@ -15,6 +15,7 @@ import { sendEmail, templates } from "../lib/email";
 import { requireTurnstile } from "../lib/turnstile";
 import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
+import { isMissingSchema, migrationRequired } from "../lib/migration";
 
 export const providerApplicationsRouter = Router();
 export const adminProviderApplicationsRouter = Router();
@@ -265,6 +266,163 @@ adminProviderApplicationsRouter.get("/", async (req, res) => {
   if (error) { res.status(500).json({ error: error.message }); return; }
 
   res.json(data);
+});
+
+// ── Provider profile change requests ────────────────────────
+// Registered before the `/:id/...` routes so "change-requests" is never read as an :id.
+const CR_STATUSES = ["pending", "approved", "rejected"] as const;
+// request key -> providers column
+const CR_FIELD_COLUMNS: Record<string, string> = {
+  contactName: "contact_name",
+  contactRole: "contact_role",
+  email: "email",
+  phone: "phone",
+  country: "country",
+  specialties: "specialties",
+};
+
+function currentValues(changes: Record<string, any>, provider: any): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!provider) return out;
+  for (const key of Object.keys(changes ?? {})) {
+    if (CR_FIELD_COLUMNS[key]) out[key] = provider[CR_FIELD_COLUMNS[key]] ?? null;
+    else if (key === "payoutDetailsReady") out[key] = provider.payout_details_status === "complete";
+  }
+  return out;
+}
+
+// GET /admin/provider-applications/change-requests?status=
+adminProviderApplicationsRouter.get("/change-requests", async (req, res) => {
+  const status = typeof req.query.status === "string" ? req.query.status : "";
+  if (status && !(CR_STATUSES as readonly string[]).includes(status)) {
+    res.status(400).json({ error: "Invalid status" });
+    return;
+  }
+  let query = supabase
+    .from("provider_change_requests")
+    .select("id, provider_id, changes, status, admin_notes, created_at, decided_at")
+    .order("created_at", { ascending: false });
+  if (status) query = query.eq("status", status);
+
+  const { data, error } = await query;
+  if (error) {
+    if (isMissingSchema(error)) { res.json({ items: [], notInstalled: true }); return; }
+    res.status(500).json({ error: error.message });
+    return;
+  }
+
+  const rows = (data ?? []) as any[];
+  const ids = [...new Set(rows.map((r) => r.provider_id).filter(Boolean))];
+  const { data: providers } = ids.length
+    ? await supabase.from("providers").select("id, name, contact_name, contact_role, email, phone, country, specialties, payout_details_status").in("id", ids)
+    : { data: [] as any[] };
+  const byId = new Map<string, any>(((providers ?? []) as any[]).map((p) => [p.id, p]));
+
+  res.json({
+    items: rows.map((r) => {
+      const p = byId.get(r.provider_id);
+      return {
+        id: r.id,
+        providerId: r.provider_id,
+        providerName: p?.name ?? null,
+        changes: r.changes ?? {},
+        current: currentValues(r.changes ?? {}, p),
+        status: r.status,
+        adminNotes: r.admin_notes ?? null,
+        createdAt: r.created_at,
+        decidedAt: r.decided_at ?? null,
+      };
+    }),
+  });
+});
+
+// PUT /admin/provider-applications/change-requests/:id/approve
+adminProviderApplicationsRouter.put("/change-requests/:id/approve", async (req, res) => {
+  const { data: cr, error: crErr } = await supabase
+    .from("provider_change_requests")
+    .select("id, provider_id, changes, status")
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (crErr) {
+    if (isMissingSchema(crErr)) { migrationRequired(res); return; }
+    res.status(500).json({ error: crErr.message });
+    return;
+  }
+  if (!cr) { res.status(404).json({ error: "Change request not found" }); return; }
+  if (cr.status !== "pending") { res.status(409).json({ error: "Change request is not pending" }); return; }
+
+  const { data: provider } = await supabase
+    .from("providers")
+    .select("id, profile_completion")
+    .eq("id", cr.provider_id)
+    .maybeSingle();
+  if (!provider) { res.status(404).json({ error: "Provider not found" }); return; }
+
+  const changes = (cr.changes ?? {}) as Record<string, any>;
+  const patch: Record<string, unknown> = {};
+  for (const [key, col] of Object.entries(CR_FIELD_COLUMNS)) {
+    if (changes[key] !== undefined && changes[key] !== null) patch[col] = changes[key];
+  }
+  if (changes.payoutDetailsReady === true) {
+    patch.payout_details_status = "complete";
+    patch.profile_completion = { ...(provider.profile_completion ?? {}), payout_details: true };
+  }
+  // Claim the request first (pending -> approved) so a concurrent reject can't
+  // leave changes applied on a request marked rejected.
+  const { data, error } = await supabase
+    .from("provider_change_requests")
+    .update({ status: "approved", decided_at: new Date().toISOString() })
+    .eq("id", cr.id)
+    .eq("status", "pending")
+    .select("id, status, decided_at")
+    .maybeSingle();
+  if (error) { res.status(500).json({ error: error.message }); return; }
+  if (!data) { res.status(409).json({ error: "Change request is not pending" }); return; }
+
+  if (Object.keys(patch).length > 0) {
+    const { error: upErr } = await supabase.from("providers").update(patch).eq("id", cr.provider_id);
+    if (upErr) {
+      // Put the request back so it can be retried
+      await supabase.from("provider_change_requests").update({ status: "pending", decided_at: null }).eq("id", cr.id);
+      res.status(500).json({ error: upErr.message });
+      return;
+    }
+  }
+  res.json({ id: data.id, status: "approved", decidedAt: data.decided_at, applied: Object.keys(patch) });
+});
+
+// PUT /admin/provider-applications/change-requests/:id/reject  { reason? }
+const RejectChangeSchema = z.object({ reason: z.string().trim().max(1000).optional() });
+
+adminProviderApplicationsRouter.put("/change-requests/:id/reject", async (req, res) => {
+  const parsed = RejectChangeSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+    return;
+  }
+  const { data: cr, error: crErr } = await supabase
+    .from("provider_change_requests")
+    .select("id, status")
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (crErr) {
+    if (isMissingSchema(crErr)) { migrationRequired(res); return; }
+    res.status(500).json({ error: crErr.message });
+    return;
+  }
+  if (!cr) { res.status(404).json({ error: "Change request not found" }); return; }
+  if (cr.status !== "pending") { res.status(409).json({ error: "Change request is not pending" }); return; }
+
+  const { data, error } = await supabase
+    .from("provider_change_requests")
+    .update({ status: "rejected", admin_notes: parsed.data.reason || null, decided_at: new Date().toISOString() })
+    .eq("id", cr.id)
+    .eq("status", "pending")
+    .select("id, status, decided_at")
+    .maybeSingle();
+  if (error) { res.status(500).json({ error: error.message }); return; }
+  if (!data) { res.status(409).json({ error: "Change request is not pending" }); return; }
+  res.json({ id: data.id, status: "rejected", decidedAt: data.decided_at });
 });
 
 // GET /admin/provider-applications/:id/files — signed download URLs (1 hour)
