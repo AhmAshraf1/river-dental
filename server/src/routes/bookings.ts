@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
+import { bookingStartDate, daysUntil, todayISO } from "../lib/bookingDates";
 
 export const bookingsRouter = Router();
 
@@ -19,23 +20,87 @@ async function signedMaterialUrl(fileUrl: string | null, released: boolean): Pro
 // All booking routes require authentication
 bookingsRouter.use(authenticate as any);
 
+const LIVE_STATUSES = ["active", "booked", "pending"];
+
+/**
+ * Current/next booking: nearest upcoming (start today or later) among
+ * active/booked/pending; else the most recent active/booked; else the most
+ * recently created of any status. `rows` may be in any order.
+ */
+function pickCurrentBooking(rows: any[]): any | null {
+  if (rows.length === 0) return null;
+  const byCreatedDesc = [...rows].sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+  const today = todayISO();
+
+  const upcoming = byCreatedDesc
+    .filter(b => LIVE_STATUSES.includes(b.status))
+    .map(b => ({ b, start: bookingStartDate(b) }))
+    .filter((x): x is { b: any; start: string } => !!x.start && x.start >= today)
+    .sort((x, y) => x.start.localeCompare(y.start));
+  if (upcoming.length) return upcoming[0].b;
+
+  return byCreatedDesc.find(b => b.status === "active" || b.status === "booked")
+    ?? byCreatedDesc.find(b => b.status !== "cancelled")   // e.g. a completed program before a cancelled one
+    ?? byCreatedDesc[0];
+}
+
+// ─────────────────────────────────────────────
+// GET /bookings/me/all
+// Every booking for this dentist, newest first
+// ─────────────────────────────────────────────
+bookingsRouter.get("/me/all", requireRole("dentist") as any, async (req: AuthRequest, res) => {
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("id, program_title, destination, dates, status, payment_status, created_at, applications ( date_start )")
+    .eq("user_id", req.user!.id)
+    .order("created_at", { ascending: false });
+
+  if (error) { res.status(500).json({ error: error.message }); return; }
+
+  const rows = data ?? [];
+  const ids = rows.map((b: any) => b.id);
+  let withCert = new Set<string>();
+  if (ids.length) {
+    const { data: certs, error: certError } = await supabase
+      .from("certificates")
+      .select("booking_id")
+      .in("booking_id", ids);
+    if (certError) { res.status(500).json({ error: certError.message }); return; }
+    withCert = new Set((certs ?? []).map((c: any) => c.booking_id));
+  }
+
+  res.json(rows.map((b: any) => {
+    const startDate = bookingStartDate(b);
+    return {
+      bookingId:     b.id,
+      programTitle:  b.program_title,
+      destination:   b.destination,
+      dates:         b.dates,
+      status:        b.status,
+      paymentStatus: b.payment_status,
+      startDate,
+      daysUntil:     daysUntil(startDate),
+      hasCertificate: withCert.has(b.id),
+    };
+  }));
+});
+
 // ─────────────────────────────────────────────
 // GET /bookings/me
 // Returns the dentist's active booking with all
 // sub-data shaped to match DentistDashboard.tsx
 // ─────────────────────────────────────────────
 bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest, res) => {
-  // 1. Fetch the booking
-  const { data: booking, error: bookingError } = await supabase
+  // 1. Fetch all of this dentist's bookings and pick the current/next one
+  const { data: all, error: bookingError } = await supabase
     .from("bookings")
-    .select(`*, programs ( subtitle )`)
+    .select(`*, programs ( subtitle ), applications ( date_start )`)
     .eq("user_id", req.user!.id)
-    .in("status", ["pending", "booked", "active"])
-    .order("created_at", { ascending: true })  // oldest first = correctly seeded booking
-    .limit(1)
-    .single();
+    .order("created_at", { ascending: false });
 
-  if (bookingError || !booking) {
+  const booking = bookingError ? null : pickCurrentBooking(all ?? []);
+
+  if (!booking) {
     res.status(404).json({ error: "No active booking found" });
     return;
   }
@@ -88,7 +153,7 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
       instructor: booking.instructor,
       dates:      booking.dates,
       status:     booking.status,
-      daysUntil:  booking.days_until,
+      daysUntil:  daysUntil(bookingStartDate(booking)),
     },
     clinicalCommitment: {
       caseTypes:    booking.case_types ?? [],
@@ -128,13 +193,14 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
 // Returns only released materials for this dentist
 // ─────────────────────────────────────────────
 bookingsRouter.get("/me/materials", requireRole("dentist") as any, async (req: AuthRequest, res) => {
-  const { data: booking } = await supabase
+  // Same booking /bookings/me shows, so the two never disagree
+  const { data: all, error: bookingError } = await supabase
     .from("bookings")
-    .select("id")
+    .select("id, status, dates, created_at, applications ( date_start )")
     .eq("user_id", req.user!.id)
-    .in("status", ["pending", "booked", "active"])
-    .limit(1)
-    .single();
+    .order("created_at", { ascending: false });
+
+  const booking = bookingError ? null : pickCurrentBooking(all ?? []);
 
   if (!booking) {
     res.status(404).json({ error: "No active booking found" });
