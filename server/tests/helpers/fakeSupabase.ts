@@ -15,8 +15,17 @@ class FakeDb {
   signIn: { data: any; error: any } = { data: { user: null, session: null }, error: { message: "Invalid login credentials" } };
   createUser: { data: any; error: any } = { data: { user: { id: "new-user" } }, error: null };
   signedUpload: { data: any; error: any } = { data: { path: "p", token: "t" }, error: null };
+  /** auth.admin.updateUserById / resetPasswordForEmail results; getUserById answers from `bannedUntil`. */
+  updateUser: { data: any; error: any } = { data: { user: {} }, error: null };
+  resetPassword: { data: any; error: any } = { data: {}, error: null };
+  bannedUntil = new Map<string, string | null>(); // auth user id -> banned_until
 
   reset() {
+    this.updateUser = { data: { user: {} }, error: null };
+    this.resetPassword = { data: {}, error: null };
+    this.bannedUntil.clear();
+    fakeSupabase.auth.admin.updateUserById.mockClear();
+    fakeSupabase.auth.resetPasswordForEmail.mockClear();
     this.queues.clear();
     this.rpcResults.clear();
     this.calls = [];
@@ -105,7 +114,12 @@ export const fakeSupabase = {
     admin: {
       createUser: vi.fn(async (_args: any) => db.createUser),
       signOut: vi.fn(async () => ({ error: null })),
+      updateUserById: vi.fn(async (_id: string, _attrs: any) => db.updateUser),
+      getUserById: vi.fn(async (id: string) => ({
+        data: { user: { id, banned_until: db.bannedUntil.get(id) ?? null } }, error: null,
+      })),
     },
+    resetPasswordForEmail: vi.fn(async (_email: string, _opts?: any) => db.resetPassword),
   },
   storage: {
     from: (_bucket: string) => ({

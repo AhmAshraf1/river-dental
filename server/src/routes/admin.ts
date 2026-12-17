@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
 import { sendEmail, templates } from "../lib/email";
+import { createBookingForApplication, findUserIdByEmail } from "../lib/bookings";
 
 export const adminRouter = Router();
 
@@ -234,61 +235,54 @@ adminRouter.put("/leads/:id/status", async (req, res) => {
 
     // Backfill: old applications may not have user_id, so match via email.
     if (!userId && existing.email) {
-      const { data: matchedUser } = await supabase
-        .from("users")
-        .select("id")
-        .ilike("email", existing.email)
-        .maybeSingle();
-      userId = matchedUser?.id ?? null;
+      // Literal (wildcard-escaped) case-insensitive match: "_" in an email must not match any character.
+      userId = await findUserIdByEmail(existing.email);
     }
 
     if (userId) {
-      const { data: existingBooking } = await supabase
-        .from("bookings")
-        .select("id")
-        .eq("application_id", existing.id)
-        .maybeSingle();
-
-      if (!existingBooking) {
-        const startDate = existing.date_start ? new Date(existing.date_start) : null;
-        const today = new Date();
-        const daysUntil = startDate
-          ? Math.max(0, Math.ceil((startDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)))
-          : null;
-
-        const snapshotDates =
-          existing.date_start || existing.date_end
-            ? `${existing.date_start ?? "TBD"}${existing.date_end ? ` to ${existing.date_end}` : ""}`
-            : "TBD";
-
-        const { error: bookingError } = await supabase
-          .from("bookings")
-          .insert({
-            application_id: existing.id,
-            user_id: userId,
-            status: "active",
-            payment_status: "pending",
-            program_title: existing.procedure_interest ?? "Custom Program",
-            destination: existing.destination ?? "TBD",
-            dates: snapshotDates,
-            days_until: daysUntil,
-            total_price: existing.budget ?? null,
-            deposit_amount: existing.budget ? Number(existing.budget) * 0.2 : null,
-            minimum_cases: 0,
-            expected_cases: 0,
-            case_types: existing.procedure_interest ? [existing.procedure_interest] : [],
-          });
-
-        if (bookingError) {
-          console.error("[admin/approve] booking create failed:", bookingError.message);
-        }
-      }
+      await createBookingForApplication(existing, userId);
     } else {
       console.warn(`[admin/approve] could not resolve user for application ${existing.id}`);
     }
   }
 
   res.json(data);
+});
+
+// ─────────────────────────────────────────────
+// POST /admin/leads/:id/booking
+// Manually (re)create the booking for an approved lead whose applicant has an account.
+// ─────────────────────────────────────────────
+adminRouter.post("/leads/:id/booking", async (req, res) => {
+  const { data: lead } = await supabase
+    .from("applications")
+    .select("id, status, type, user_id, email, procedure_interest, destination, date_start, date_end, budget")
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (!lead) { res.status(404).json({ error: "Lead not found" }); return; }
+  if (lead.status !== "approved") {
+    res.status(400).json({ error: "Lead must be approved first", code: "NOT_APPROVED" });
+    return;
+  }
+  if (lead.type && lead.type !== "dentist") {
+    res.status(400).json({ error: "Bookings are created for dentist applications only", code: "NOT_DENTIST" });
+    return;
+  }
+
+  let userId = (lead.user_id as string | null) ?? null;
+  if (!userId && lead.email) userId = await findUserIdByEmail(lead.email);
+  if (!userId) {
+    res.status(400).json({ error: "The applicant has no account yet", code: "NO_ACCOUNT" });
+    return;
+  }
+
+  const { bookingId, created } = await createBookingForApplication(lead, userId);
+  if (!created && bookingId) {
+    res.status(409).json({ error: "A booking already exists for this lead", code: "EXISTS", bookingId });
+    return;
+  }
+  if (!bookingId) { res.status(500).json({ error: "Failed to create booking" }); return; }
+  res.status(201).json({ bookingId });
 });
 
 // ─────────────────────────────────────────────

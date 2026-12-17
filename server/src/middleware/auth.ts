@@ -36,6 +36,13 @@ export async function authenticate(
     return;
   }
 
+  // An admin-disabled account is refused at once, even with a token issued before the ban
+  const bannedUntil = (user as { banned_until?: string | null }).banned_until;
+  if (bannedUntil && new Date(bannedUntil).getTime() > Date.now()) {
+    res.status(403).json({ error: "This account has been disabled.", code: "ACCOUNT_DISABLED" });
+    return;
+  }
+
   const { data: profile } = await supabase
     .from("users")
     .select("role")

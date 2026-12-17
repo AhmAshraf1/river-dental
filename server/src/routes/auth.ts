@@ -186,6 +186,11 @@ authRouter.post("/signup", async (req, res) => {
     .eq("id", data.user.id);
   if (updateErr) console.error("[signup] profile update failed for", data.user.id, updateErr.message);
 
+  // NOTE (security): approved applications are deliberately NOT auto-linked to the new account by
+  // email. Signup auto-confirms emails (email_confirm: true, no verification), so anyone could register
+  // with an applicant's address and receive that applicant's booking. Admins link them explicitly with
+  // POST /admin/leads/:id/booking. Re-enable only once email ownership is verified before linking.
+
   // 4. Send welcome email
   const welcome = templates.welcomeEmail(d.firstName, d.role);
   await sendEmail({ to: d.email, ...welcome });
