@@ -1,0 +1,289 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  11pt,
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \setmainfont[]{DejaVu Sans}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{xcolor}
+\definecolor{rdnavy}{HTML}{0C1B33}\definecolor{rdgold}{HTML}{C9A84C}\definecolor{rdblue}{HTML}{1A3A6B}
+\usepackage{sectsty}\allsectionsfont{\color{rdnavy}\sffamily}
+\usepackage{fancyhdr}\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\sffamily\small\color{rdblue}River Dental}\fancyhead[R]{\sffamily\small\color{rdblue}Upcoming Updates, 17 Dec 2026}\fancyfoot[C]{\thepage}
+\usepackage{etoolbox}\AtBeginEnvironment{longtable}{\small}
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\IfFileExists{bookmark.sty}{\usepackage{bookmark}}{\usepackage{hyperref}}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  colorlinks=true,
+  linkcolor={rdblue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={rdblue},
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\hypertarget{river-dental-upcoming-updates-as-of-17-dec-2026}{%
+\section{River Dental --- Upcoming Updates (as of 17 Dec 2026)}\label{river-dental-upcoming-updates-as-of-17-dec-2026}}
+
+Repo: \texttt{AhmAshraf1/river-dental}, \texttt{main} (latest code commit \texttt{2a90753}). CI: GitHub Actions on every push. Detailed status tables are in
+\texttt{docs/River\_Dental\_Project\_Review.tex} / \texttt{.pdf}.
+
+\hypertarget{what-is-finished-no-action-needed}{%
+\subsection{1. What is finished (no action needed)}\label{what-is-finished-no-action-needed}}
+
+\textbf{Before this round (up to 14 Dec)}
+
+\begin{itemize}
+\tightlist
+\item
+  Backend on Cloudflare Workers; Plan A and Plan B (provider earnings, strict masking, withdraw, admin bookings/materials/concierge, provider pipeline UI, password reset, mock data removed).
+\item
+  Clinic role and portal removed; case logs recorded by an admin.
+\item
+  Reset password flow on sign-in (not on sign-up).
+\item
+  Form audit of every public and admin form.
+\item
+  Unified forms: Dentist, DSO and Provider applications share one page layout (\texttt{FormPageShell}); the DSO form is now a page at \texttt{/for-dsos/apply}; one searchable country picker with
+  automatic dial code in Apply, DSO, Sign-up and Provider.
+\end{itemize}
+
+\textbf{Phase D --- Quality and safety nets (done 17 Dec)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Notes
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+D1 GitHub Actions & Done & \texttt{.github/workflows/ci.yml}: type-check + build (frontend), type-check + tests (server). Passing on \texttt{main}. \\
+D2 API tests & Done & Vitest + Supertest, 140 tests, fake Supabase, network blocked in tests. Covers auth, applications, DSO, contact, provider flow, case logs, role guards, audit log, Turnstile,
+error handler. \\
+D3 Playwright smoke tests & Done & \texttt{e2e/}, read-only (never submits). Ran against the live site from GitHub: passed. Runs daily and on demand. Admin test runs only once you add the secrets. \\
+D4 Error monitoring & Done (Sentry optional) & Structured JSON error logs in Workers Logs with request id (\texttt{X-Request-Id}), no bodies or tokens. Branded 404 and error pages. Sentry switches on
+only when you add a DSN. \\
+D5 Audit log & Code done, \textbf{needs migration} & Admin changes are recorded (secrets removed). Admin → Audit Log page. Shows ``Run migration 0005'' until you run it. \\
+D6 Bot protection & Code done, \textbf{needs keys} & Turnstile on Apply, DSO, Provider, Contact and Sign-up; off until keys are set. WAF guide in \texttt{docs/cloudflare-waf.md}. \\
+\end{longtable}
+
+\textbf{Phase E --- Performance and experience (done 17 Dec)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Notes
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Code splitting and API client & Done & First-load JavaScript 2.68 MB → 0.82 MB (gzip 623 kB → 243 kB). Pages load on demand; one automatic reload if a page file is missing after a redeploy. API calls
+cancel on page leave and reuse data for 30 s, cleared after any change and on sign-out. \\
+Shared modal & Done & \texttt{AppModal}: focus trap, Escape, ``Discard changes?'' prompt. Used by Contact, provider proposal and case-log dialogs. \texttt{ReasonDialog} replaces both
+\texttt{window.prompt} calls in Provider Pipeline (stays open if the request fails). \\
+Shared country picker in sign-up and provider wizard & Done & Shipped 14 Dec (\texttt{0dcb4ef}). \\
+Accessibility and mobile & Done & Labels linked to fields, error messages announced, labelled icon buttons and calendar days, focus rings. Dashboards at phone width: tables scroll inside their card,
+mobile menu closes on Escape and returns focus. \\
+Provider notifications and timeline; CSV export & Done & Provider request timeline and a notifications bell (no new table). CSV export on Leads and Commissions (Excel-safe, Arabic names kept). \\
+\end{longtable}
+
+\hypertarget{your-actions-needed-in-this-order}{%
+\subsection{2. Your actions (needed, in this order)}\label{your-actions-needed-in-this-order}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Run \texttt{0005\_audit\_log.sql}} in the Supabase SQL Editor. Then Admin → Audit Log starts recording.
+\item
+  \textbf{Run migration \texttt{0003\_retire\_clinic\_role.sql}} steps 1, 2, 3a and 4 (still open from last round). Step 6 can follow.
+\item
+  \textbf{Run only the read-only Step 1 of \texttt{0004\_harden\_user\_roles.sql}} and tell me what it shows.
+\item
+  \textbf{Turnstile:} create a widget in Cloudflare (hostnames: the frontend \texttt{workers.dev} host and \texttt{localhost}), then set \texttt{VITE\_TURNSTILE\_SITE\_KEY} as a build variable on the
+  \texttt{river-dental} Worker and \texttt{TURNSTILE\_SECRET} as a secret on \texttt{river-dental-api}. Set \textbf{both together}; with only the secret, every form is rejected. Steps in
+  \texttt{docs/cloudflare-waf.md}.
+\item
+  \textbf{Sentry (optional):} create a free project and set \texttt{SENTRY\_DSN} (API secret) and \texttt{VITE\_SENTRY\_DSN} (frontend build variable). Without it, errors are still in Workers Logs.
+\item
+  \textbf{E2E admin test (optional):} add \texttt{E2E\_ADMIN\_EMAIL} and \texttt{E2E\_ADMIN\_PASSWORD} as GitHub repository secrets, using a dedicated test admin account.
+\item
+  In Supabase → Authentication → URL Configuration, add the \texttt{/reset-password} redirect URLs; set up custom SMTP (Resend).
+\item
+  Rotate or disable seed accounts listed in \texttt{backend-docs}.
+\item
+  Optional: run \texttt{0002\_provider\_earnings\_unique.sql}.
+\item
+  Tell me when to delete the test data (contact row ``TEST Claude Verification'', declined application \texttt{RDP-49920C} and its photo). Delete Railway when you are ready.
+\end{enumerate}
+
+\hypertarget{decisions-needed}{%
+\subsection{3. Decisions needed}\label{decisions-needed}}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Decision
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Why it matters
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Provider sees applicant names before approval?} & \texttt{/provider/projects} and \texttt{/provider/history} return the applicant's name once a proposal is submitted; only
+\texttt{/provider/requests} is masked. The new bell and timeline show this name. Mask both if identity must stay hidden until approval. \\
+Custom domain for the site & Cloudflare WAF rate-limit rules need a zone; \texttt{workers.dev} cannot have them. In-app rate limits stay on meanwhile. \\
+Free vs paid Workers plan (\textasciitilde\$5/month) & Cron-based refund auto-flagging, PDF auto-generation, higher CPU budget \\
+Migrations via Supabase CLI or manual SQL & Reproducible schema \\
+Who records case logs if instructors should self-submit later & Option: tokenised per-booking instructor link (no login) \\
+\end{longtable}
+
+\hypertarget{pinned-phase-c-money-no-work-until-you-say-go}{%
+\subsection{4. Pinned --- Phase C (Money): no work until you say go}\label{pinned-phase-c-money-no-work-until-you-say-go}}
+
+\begin{itemize}
+\tightlist
+\item
+  C1 Choose provider; design deposit and balance flow and webhooks.
+\item
+  C2 Checkout, webhook handler, payment status on bookings, emailed receipts.
+\item
+  C3 Commission accrual from paid bookings; provider payout records.
+\end{itemize}
+
+\hypertarget{smaller-follow-ups}{%
+\subsection{5. Smaller follow-ups}\label{smaller-follow-ups}}
+
+\textbf{New from Phase D/E reviews}
+
+\begin{itemize}
+\tightlist
+\item
+  Admin account creation (\texttt{POST\ /auth/register}) is not yet in the audit log; audit \texttt{changes} may hold names and notes from admin forms.
+\item
+  \texttt{/provider-applications/upload-url} has no Turnstile check (rate-limited only).
+\item
+  Thin loading bar when moving between pages (today the old page stays until the new one loads).
+\item
+  Apply and Provider forms: link step error messages to their fields for screen readers.
+\item
+  Audit log: confirm rows appear in production after the migration (depends on the response ``finish'' event in Workers).
+\item
+  GitHub Actions: move \texttt{actions/checkout} and \texttt{setup-node} to versions on Node 24 (deprecation notice).
+\item
+  Admin lists for DSO consultations and contact messages do not exist (they are emailed only); add them, with CSV export, if wanted.
+\end{itemize}
+
+\textbf{Still open from earlier}
+
+\begin{itemize}
+\tightlist
+\item
+  Real database columns for DSO organisation/associate count and DSO country/state (stored in notes today).
+\item
+  Apply: attach the user id only for dentist/DSO sessions; prefill email when signed in.
+\item
+  Refund auto-flag cron and an orphaned-upload cleanup job for \texttt{provider-media}; set bucket limits (5 MB, image/PDF).
+\item
+  Custom reset-email template using \texttt{token\_hash} + \texttt{verifyOtp}.
+\item
+  Keep users signed in on a brief \texttt{/auth/me} network failure.
+\item
+  Require acceptance of the user agreement at sign-up (product decision).
+\item
+  Unique index on \texttt{users.username} (check it exists).
+\item
+  Refresh the claude.ai Project docs: remove \texttt{ClinicPortal.tsx}, re-upload changed files.
+\end{itemize}
+
+\textbf{Done since the last list:} shared modal and \texttt{window.prompt} replacement; shared country picker in sign-up and provider wizard.
+
+\hypertarget{known-test-data-and-housekeeping}{%
+\subsection{6. Known test data and housekeeping}\label{known-test-data-and-housekeeping}}
+
+\begin{itemize}
+\tightlist
+\item
+  Production still contains the contact row ``TEST Claude Verification'' and the declined application \texttt{RDP-49920C} with its storage object. Not deleted --- awaiting your confirmation.
+\item
+  The live smoke tests are read-only and create no data.
+\end{itemize}
+
+\end{document}
