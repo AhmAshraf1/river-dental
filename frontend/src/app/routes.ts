@@ -80,6 +80,8 @@ export const router = createBrowserRouter([
       { path: "concierge",  lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
       { path: "materials",  lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
       { path: "report",     lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
+      { path: "programs",   lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
+      { path: "account",     lazy: lazyPage(() => import("./pages/shared/AccountSettings")) },
     ],
   },
   {
@@ -92,6 +94,8 @@ export const router = createBrowserRouter([
       { path: "cohorts",     lazy: lazyPage(() => import("./pages/dso/DSODashboard")) },
       { path: "completions", lazy: lazyPage(() => import("./pages/dso/DSODashboard")) },
       { path: "reports",     lazy: lazyPage(() => import("./pages/dso/DSODashboard")) },
+      { path: "requests",    lazy: lazyPage(() => import("./pages/dso/DSODashboard")) },
+      { path: "account",     lazy: lazyPage(() => import("./pages/shared/AccountSettings")) },
     ],
   },
   {
@@ -114,6 +118,7 @@ export const router = createBrowserRouter([
       { path: "users",       lazy: lazyPage(() => import("./pages/admin/AdminUsers")) },
       { path: "enquiries",   lazy: lazyPage(() => import("./pages/admin/AdminEnquiries")) },
       { path: "audit-log",   lazy: lazyPage(() => import("./pages/admin/AdminAuditLog")) },
+      { path: "account",     lazy: lazyPage(() => import("./pages/shared/AccountSettings")) },
     ],
   },
   {
@@ -128,6 +133,7 @@ export const router = createBrowserRouter([
       { path: "history",   lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
       { path: "earnings",  lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
       { path: "profile",   lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
+      { path: "account",   lazy: lazyPage(() => import("./pages/shared/AccountSettings")) },
     ],
   },
 ]);

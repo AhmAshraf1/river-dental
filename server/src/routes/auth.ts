@@ -63,12 +63,22 @@ authRouter.post("/login", async (req, res) => {
 });
 
 // ── Get current user ───────────────────────────────
+const ME_COLUMNS = "id, role, first_name, last_name, email, phone, country";
+const meShape = (p: any) => ({
+  id:        p.id,
+  email:     p.email,
+  role:      p.role,
+  firstName: p.first_name,
+  lastName:  p.last_name,
+  phone:     p.phone ?? null,
+  country:   p.country ?? null,
+});
 
 // GET /auth/me
 authRouter.get("/me", authenticate, async (req: AuthRequest, res) => {
   const { data: profile, error } = await supabase
     .from("users")
-    .select("id, role, first_name, last_name, email")
+    .select(ME_COLUMNS)
     .eq("id", req.user!.id)
     .single();
 
@@ -77,13 +87,51 @@ authRouter.get("/me", authenticate, async (req: AuthRequest, res) => {
     return;
   }
 
-  res.json({
-    id:        profile.id,
-    email:     profile.email,
-    role:      profile.role,
-    firstName: profile.first_name,
-    lastName:  profile.last_name,
-  });
+  res.json(meShape(profile));
+});
+
+// PUT /auth/me — update the caller's own profile (name, phone, country)
+const UpdateMeSchema = z.object({
+  firstName: z.string().trim().min(1, "First name is required").max(LIMITS.name).regex(nameRegex, "First name must contain letters only").optional(),
+  lastName:  z.string().trim().min(1, "Last name is required").max(LIMITS.name).regex(nameRegex, "Last name must contain letters only").optional(),
+  phone:     z.string().trim().min(1, "Phone number is required").regex(phoneRegex, "Valid phone number is required").optional(),
+  country:   z.string().trim().min(1, "Country is required").max(LIMITS.short).optional(),
+}).refine(
+  d => d.firstName !== undefined || d.lastName !== undefined || d.phone !== undefined || d.country !== undefined,
+  { message: "Provide at least one field to update" },
+);
+
+authRouter.put("/me", authenticate, async (req: AuthRequest, res) => {
+  const parsed = UpdateMeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    const flat = parsed.error.flatten();
+    res.status(400).json({
+      error:   "Validation failed",
+      details: flat.formErrors.length ? { ...flat.fieldErrors, _: flat.formErrors } : flat.fieldErrors,
+    });
+    return;
+  }
+
+  const d = parsed.data;
+  const patch: Record<string, string> = { updated_at: new Date().toISOString() };
+  if (d.firstName !== undefined) patch.first_name = d.firstName;
+  if (d.lastName  !== undefined) patch.last_name  = d.lastName;
+  if (d.phone     !== undefined) patch.phone      = d.phone;
+  if (d.country   !== undefined) patch.country    = d.country;
+
+  const { data: profile, error } = await supabase
+    .from("users")
+    .update(patch)
+    .eq("id", req.user!.id)
+    .select(ME_COLUMNS)
+    .single();
+
+  if (error || !profile) {
+    res.status(error ? 500 : 404).json({ error: error ? "Could not update profile" : "User profile not found" });
+    return;
+  }
+
+  res.json(meShape(profile));
 });
 
 // ── Logout ─────────────────────────────────────────

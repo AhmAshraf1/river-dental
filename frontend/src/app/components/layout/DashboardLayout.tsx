@@ -5,6 +5,7 @@ import {
   Users, BarChart2, LogOut, Menu, X, Layers,
   AlertTriangle, UserCheck, ClipboardList, DollarSign, Building2, FlaskConical,
   Inbox, UserCog, Briefcase, History, TrendingUp, ShieldCheck,
+  UserCircle, ListChecks, UserPlus,
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext.tsx";
 
@@ -19,18 +20,22 @@ interface NavItem {
 const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   dentist: [
     { label: "Overview",            href: "/dentist",            icon: LayoutDashboard },
+    { label: "My Programs",         href: "/dentist/programs",   icon: ListChecks },
     { label: "Program Details",     href: "/dentist/program",    icon: Calendar },
     { label: "Clinical Commitment", href: "/dentist/commitment", icon: ClipboardList },
     { label: "Payment",             href: "/dentist/payment",    icon: CreditCard },
     { label: "Concierge",           href: "/dentist/concierge",  icon: MapPin },
     { label: "Materials",           href: "/dentist/materials",  icon: BookOpen },
     { label: "My Report",           href: "/dentist/report",     icon: FileText },
+    { label: "Account", href: "/dentist/account", icon: UserCircle },
   ],
   dso: [
     { label: "Overview",     href: "/dso",             icon: LayoutDashboard },
     { label: "Cohorts",      href: "/dso/cohorts",     icon: Users },
+    { label: "Requests",     href: "/dso/requests",    icon: UserPlus },
     { label: "Completions",  href: "/dso/completions", icon: UserCheck },
     { label: "Reports",      href: "/dso/reports",     icon: BarChart2 },
+    { label: "Account", href: "/dso/account", icon: UserCircle },
   ],
   admin: [
     { label: "Dashboard",    href: "/admin",             icon: LayoutDashboard },
@@ -47,6 +52,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Provider Pipeline", href: "/admin/provider-pipeline", icon: Briefcase },
     { label: "Users",        href: "/admin/users",       icon: UserCog },
     { label: "Audit Log",    href: "/admin/audit-log",   icon: ShieldCheck },
+    { label: "Account", href: "/admin/account", icon: UserCircle },
   ],
   provider: [
     { label: "Overview",         href: "/provider",             icon: LayoutDashboard },
@@ -55,6 +61,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "History",          href: "/provider/history",     icon: History },
     { label: "Earnings",         href: "/provider/earnings",    icon: TrendingUp },
     { label: "Profile Status",   href: "/provider/profile",     icon: ShieldCheck },
+    { label: "Account", href: "/provider/account", icon: UserCircle },
   ],
 };
 
@@ -124,7 +131,7 @@ export function DashboardLayout({ role }: Props) {
 
   const isActive = (href: string) => {
     if (href === `/${role}`) return location.pathname === href;
-    return location.pathname.startsWith(href);
+    return location.pathname === href || location.pathname.startsWith(href + "/");
   };
 
   return (
