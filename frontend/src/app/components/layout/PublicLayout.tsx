@@ -1,7 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import { Menu, X, Facebook, Instagram, Youtube } from "lucide-react";
-import ContactFormModal from "../../pages/public/Contact";
+import { importWithReload } from "../../../lib/lazyWithReload";
+// Lazy: the modal pulls in libphonenumber-js and Radix Dialog, which the first page does not need.
+const ContactFormModal = lazy(() => importWithReload(() => import("../../pages/public/Contact")));
 import {TiktokIcon, XLogoIcon} from "./SocialIcons"
 import { ROLE_HOME } from "../../../lib/roles";
 import { useAuth } from "../../../context/AuthContext"
@@ -95,7 +97,9 @@ export function PublicLayout() {
 
       {/* ── Contact Modal ── */}
       {showContactModal && (
-        <ContactFormModal onClose={() => setShowContactModal(false)} />
+        <Suspense fallback={null}>
+          <ContactFormModal onClose={() => setShowContactModal(false)} />
+        </Suspense>
       )}
 
       {/* Navbar */}
@@ -179,7 +183,7 @@ export function PublicLayout() {
             )}
           </div>
 
-          <button className="md:hidden p-2" onClick={() => setMobileOpen(!mobileOpen)} style={{ color: "#0A1628" }}>
+          <button className="md:hidden p-2" aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)} style={{ color: "#0A1628" }}>
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>

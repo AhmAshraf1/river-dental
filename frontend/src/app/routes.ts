@@ -10,42 +10,21 @@ import { DashboardLayout } from "./components/layout/DashboardLayout";
 
 // src/app/pages/ — same level as routes.ts
 import Home         from "./pages/public/Home";
-import ForDentists  from "./pages/public/ForDentists";
-import ForDSOs      from "./pages/public/ForDSOs";
-import ForDSOsApply from "./pages/public/ForDSOsApply";
-import About        from "./pages/public/About";
-import Programs     from "./pages/public/Programs";
-import Destinations from "./pages/public/Destinations";
-import Apply        from "./pages/public/Apply";
-import ProviderApply from "./pages/public/ProviderApply";
-import Suppliers    from "./pages/public/Suppliers";
-import UserAgreement  from "./pages/public/UserAgreement"; 
-
-import Login from "./pages/auth/Login";
-import SignUp from "./pages/auth/SignUp";
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword  from "./pages/auth/ResetPassword";
-
-import DentistDashboard from "./pages/dentist/DentistDashboard";
-
-import DSODashboard from "./pages/dso/DSODashboard";
-
-import AdminOverview    from "./pages/admin/AdminOverview";
-import AdminLeads       from "./pages/admin/AdminLeads";
-import AdminPrograms    from "./pages/admin/AdminPrograms";
-import AdminCases       from "./pages/admin/AdminCases";
-import AdminRefunds     from "./pages/admin/AdminRefunds";
-import AdminCommissions from "./pages/admin/AdminCommissions";
-import AdminReps        from "./pages/admin/AdminReps";
-import AdminProviderApplications from "./pages/admin/AdminProviderApplications";
-import AdminBookings from "./pages/admin/AdminBookings";
-import AdminProviderPipeline from "./pages/admin/AdminProviderPipeline";
 
 
-import AdminAuditLog from "./pages/admin/AdminAuditLog";
+
+
+
+
 import RouteError, { NotFoundPage } from "./components/RouteError";
+import PageLoader from "./components/PageLoader";
+import { importWithReload } from "../lib/lazyWithReload";
 
-import ProviderDashboard from "./pages/provider/ProviderDashboard";
+// Route-level code splitting: every page except Home loads on demand.
+const lazyPage = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({
+  Component: (await importWithReload(load)).default,
+});
+
 
 // Role-specific layout wrappers — React.createElement used instead of JSX (file is .ts not .tsx)
 function DentistLayout() { return React.createElement(DashboardLayout, { role: "dentist" }); }
@@ -66,81 +45,86 @@ export const router = createBrowserRouter([
   {
     path: "/",
     Component: PublicLayout,
+    HydrateFallback: PageLoader,
     ErrorBoundary: RouteError,
     children: [
       { index: true,          Component: Home },
-      { path: "for-dentists", Component: ForDentists },
-      { path: "for-dsos",     Component: ForDSOs },
-      { path: "for-dsos/apply", Component: ForDSOsApply },
-      { path: "provider-apply", Component: ProviderApply },
-      { path: "programs",     Component: Programs },
-      { path: "about",        Component: About },
-      { path: "suppliers",    Component: Suppliers },
-      { path: "destinations", Component: Destinations },
-      { path: "apply",        Component: Apply },
-      { path: "user-agreement",  Component: UserAgreement },
+      { path: "for-dentists", lazy: lazyPage(() => import("./pages/public/ForDentists")) },
+      { path: "for-dsos",     lazy: lazyPage(() => import("./pages/public/ForDSOs")) },
+      { path: "for-dsos/apply", lazy: lazyPage(() => import("./pages/public/ForDSOsApply")) },
+      { path: "provider-apply", lazy: lazyPage(() => import("./pages/public/ProviderApply")) },
+      { path: "programs",     lazy: lazyPage(() => import("./pages/public/Programs")) },
+      { path: "about",        lazy: lazyPage(() => import("./pages/public/About")) },
+      { path: "suppliers",    lazy: lazyPage(() => import("./pages/public/Suppliers")) },
+      { path: "destinations", lazy: lazyPage(() => import("./pages/public/Destinations")) },
+      { path: "apply",        lazy: lazyPage(() => import("./pages/public/Apply")) },
+      { path: "user-agreement",  lazy: lazyPage(() => import("./pages/public/UserAgreement")) },
       { path: "*",               Component: NotFoundPage },
     ],
   },
-  { path: "/login", Component: Login, ErrorBoundary: RouteError },
-  { path: "/signup", Component: SignUp, ErrorBoundary: RouteError },
-  { path: "/forgot-password", Component: ForgotPassword },
-  { path: "/reset-password",  Component: ResetPassword },
+  { path: "/login", HydrateFallback: PageLoader, lazy: lazyPage(() => import("./pages/auth/Login")), ErrorBoundary: RouteError },
+  { path: "/signup", HydrateFallback: PageLoader, lazy: lazyPage(() => import("./pages/auth/SignUp")), ErrorBoundary: RouteError },
+  { path: "/forgot-password", HydrateFallback: PageLoader, lazy: lazyPage(() => import("./pages/auth/ForgotPassword")), ErrorBoundary: RouteError },
+  { path: "/reset-password", HydrateFallback: PageLoader, lazy: lazyPage(() => import("./pages/auth/ResetPassword")), ErrorBoundary: RouteError },
 
   {
     path: "/dentist",
+    HydrateFallback: PageLoader,
     ErrorBoundary: RouteError,
     element: protect(["dentist"], React.createElement(DentistLayout)),
     children: [
-      { index: true,        Component: DentistDashboard },
-      { path: "program",    Component: DentistDashboard },
-      { path: "commitment", Component: DentistDashboard },
-      { path: "payment",    Component: DentistDashboard },
-      { path: "concierge",  Component: DentistDashboard },
-      { path: "materials",  Component: DentistDashboard },
-      { path: "report",     Component: DentistDashboard },
+      { index: true,        lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
+      { path: "program",    lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
+      { path: "commitment", lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
+      { path: "payment",    lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
+      { path: "concierge",  lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
+      { path: "materials",  lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
+      { path: "report",     lazy: lazyPage(() => import("./pages/dentist/DentistDashboard")) },
     ],
   },
   {
     path: "/dso",
+    HydrateFallback: PageLoader,
     ErrorBoundary: RouteError,
     element: protect(["dso"], React.createElement(DSOLayout)),
     children: [
-      { index: true,         Component: DSODashboard },
-      { path: "cohorts",     Component: DSODashboard },
-      { path: "completions", Component: DSODashboard },
-      { path: "reports",     Component: DSODashboard },
+      { index: true,         lazy: lazyPage(() => import("./pages/dso/DSODashboard")) },
+      { path: "cohorts",     lazy: lazyPage(() => import("./pages/dso/DSODashboard")) },
+      { path: "completions", lazy: lazyPage(() => import("./pages/dso/DSODashboard")) },
+      { path: "reports",     lazy: lazyPage(() => import("./pages/dso/DSODashboard")) },
     ],
   },
   {
     path: "/admin",
+    HydrateFallback: PageLoader,
     ErrorBoundary: RouteError,
     element: protect(["admin"], React.createElement(AdminLayout)),
     children: [
-      { index: true,         Component: AdminOverview },
-      { path: "leads",       Component: AdminLeads },
-      { path: "programs",    Component: AdminPrograms },
-      { path: "bookings",    Component: AdminBookings },
-      { path: "cases",       Component: AdminCases },
-      { path: "refunds",     Component: AdminRefunds },
-      { path: "commissions", Component: AdminCommissions },
-      { path: "reps",        Component: AdminReps },
-      { path: "provider-applications", Component: AdminProviderApplications },
-      { path: "provider-pipeline", Component: AdminProviderPipeline },
-      { path: "audit-log",   Component: AdminAuditLog },
+      { index: true,         lazy: lazyPage(() => import("./pages/admin/AdminOverview")) },
+      { path: "leads",       lazy: lazyPage(() => import("./pages/admin/AdminLeads")) },
+      { path: "programs",    lazy: lazyPage(() => import("./pages/admin/AdminPrograms")) },
+      { path: "bookings",    lazy: lazyPage(() => import("./pages/admin/AdminBookings")) },
+      { path: "cases",       lazy: lazyPage(() => import("./pages/admin/AdminCases")) },
+      { path: "refunds",     lazy: lazyPage(() => import("./pages/admin/AdminRefunds")) },
+      { path: "commissions", lazy: lazyPage(() => import("./pages/admin/AdminCommissions")) },
+      { path: "reps",        lazy: lazyPage(() => import("./pages/admin/AdminReps")) },
+      { path: "provider-applications", lazy: lazyPage(() => import("./pages/admin/AdminProviderApplications")) },
+      { path: "provider-pipeline", lazy: lazyPage(() => import("./pages/admin/AdminProviderPipeline")) },
+      { path: "audit-log",   lazy: lazyPage(() => import("./pages/admin/AdminAuditLog")) },
     ],
   },
   {
     path: "/provider",
+    HydrateFallback: PageLoader,
     ErrorBoundary: RouteError,
     element: protect(["provider"], React.createElement(ProviderLayout)),
     children: [
-      { index: true,       Component: ProviderDashboard },
-      { path: "requests",  Component: ProviderDashboard },
-      { path: "projects",  Component: ProviderDashboard },
-      { path: "history",   Component: ProviderDashboard },
-      { path: "earnings",  Component: ProviderDashboard },
-      { path: "profile",   Component: ProviderDashboard },
+      { index: true,       lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
+      { path: "requests",  lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
+      { path: "projects",  lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
+      { path: "history",   lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
+      { path: "earnings",  lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
+      { path: "profile",   lazy: lazyPage(() => import("./pages/provider/ProviderDashboard")) },
     ],
   },
 ]);

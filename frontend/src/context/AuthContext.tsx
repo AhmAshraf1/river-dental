@@ -7,6 +7,7 @@ import {
 } from "react";
 import { API } from "../lib/api";
 import { supabase } from "../lib/supabase";
+import { clearApiCache } from "../hooks/useApi";
 import { AppRole, isAppRole } from "../lib/roles";
 
 // ── Types ──────────────────────────────────────────
@@ -135,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Logout
   async function logout() {
     await supabase.auth.signOut();
+    clearApiCache(); // drop cached GET data from this session on shared devices
     setUser(null);
   }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import { API } from "../lib/api";
 
@@ -8,32 +8,75 @@ async function getToken(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
+// ── Small in-memory GET cache ────────────────────────────────────────────────
+// Keyed by token suffix + path so a different signed-in user never sees cached data.
+const CACHE_TTL_MS = 30_000;
+const cache = new Map<string, { data: unknown; time: number }>();
+
+const cacheKey = (token: string | null, path: string) =>
+  `${token ? token.slice(-12) : "anon"}|${path}`;
+
+export function clearApiCache() {
+  cache.clear();
+}
+
 export function useApi<T>(path: string, deps: unknown[] = []) {
   const [data,    setData   ] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError  ] = useState<string | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
 
-  const fetch_ = useCallback(async () => {
-    setLoading(true);
+  const run = useCallback(async (bypassCache: boolean) => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    const { signal } = controller;
+
     setError(null);
+    let revalidating = false;
     try {
       const token = await getToken();
-      const res   = await fetch(`${API}${path}`, {
+      if (signal.aborted) return;
+      const key = cacheKey(token, path);
+
+      if (!bypassCache) {
+        const hit = cache.get(key);
+        if (hit && Date.now() - hit.time < CACHE_TTL_MS) {
+          setData(hit.data as T);
+          setLoading(false);
+          revalidating = true; // show cached data, refresh silently
+        }
+      }
+      if (!revalidating) setLoading(true);
+
+      const res = await fetch(`${API}${path}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal,
       });
       if (!res.ok) throw new Error(`${res.status}`);
-      setData(await res.json());
+      const json = await res.json();
+      if (signal.aborted) return;
+      cache.set(key, { data: json, time: Date.now() });
+      setData(json);
+      setLoading(false);
     } catch (e: any) {
+      if (signal.aborted || e?.name === "AbortError") return;
+      // A failed silent refresh keeps showing the cached data instead of an error
+      if (revalidating) { setLoading(false); return; }
       setError(e.message ?? "Failed to load");
-    } finally {
       setLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, ...deps]);
 
-  useEffect(() => { fetch_(); }, [fetch_]);
+  useEffect(() => {
+    run(false);
+    return () => controllerRef.current?.abort();
+  }, [run]);
 
-  return { data, loading, error, refetch: fetch_ };
+  const refetch = useCallback(() => run(true), [run]);
+
+  return { data, loading, error, refetch };
 }
 
 // One-off authenticated POST / PUT helper used by action buttons
@@ -53,7 +96,11 @@ export async function apiCall(
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json();
-    return res.ok ? { ok: true, data } : { ok: false, error: formatApiError(data), details: data?.details };
+    if (res.ok) {
+      clearApiCache(); // any mutation may invalidate cached GETs
+      return { ok: true, data };
+    }
+    return { ok: false, error: formatApiError(data), details: data?.details };
   } catch (e: any) {
     return { ok: false, error: e.message };
   }
