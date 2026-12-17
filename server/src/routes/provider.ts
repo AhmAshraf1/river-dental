@@ -311,8 +311,8 @@ providerRouter.get("/projects", async (req: AuthRequest, res) => {
   let query = supabase
     .from("provider_projects")
     .select(`
-      id, status, start_date, value, created_at,
-      proposals ( id, pricing, proposed_dates, terms ),
+      id, status, start_date, value, created_at, updated_at,
+      proposals ( id, pricing, proposed_dates, terms, status, submitted_at, sent_to_applicant_at ),
       users ( first_name, last_name )
     `)
     .eq("provider_id", providerId)
@@ -337,6 +337,10 @@ providerRouter.get("/projects", async (req: AuthRequest, res) => {
       startDate: p.start_date,
       value: p.value,
       createdAt: p.created_at,
+      updatedAt: p.updated_at ?? null,
+      proposalStatus: proposal?.status ?? null,
+      proposalSubmittedAt: proposal?.submitted_at ?? null,
+      proposalSentAt: proposal?.sent_to_applicant_at ?? null,
       proposalId: proposal?.id ?? null,
       proposedDates: proposal?.proposed_dates ?? null,
       terms: proposal?.terms ?? null,
@@ -358,7 +362,8 @@ providerRouter.get("/history", async (req: AuthRequest, res) => {
   const { data, error } = await supabase
     .from("provider_projects")
     .select(`
-      id, status, start_date, value, cancellation_reason, updated_at,
+      id, status, start_date, value, cancellation_reason, created_at, updated_at,
+      proposals ( status, submitted_at, sent_to_applicant_at ),
       users ( first_name, last_name )
     `)
     .eq("provider_id", providerId)
@@ -376,8 +381,15 @@ providerRouter.get("/history", async (req: AuthRequest, res) => {
 
   const shaped = (data ?? []).map((p: any) => {
     const applicant = Array.isArray(p.users) ? p.users[0] : p.users;
+    const proposal  = Array.isArray(p.proposals) ? p.proposals[0] : p.proposals;
     return {
       id: p.id,
+      status: p.status,
+      createdAt: p.created_at ?? null,
+      proposalStatus: proposal?.status ?? null,
+      proposalSubmittedAt: proposal?.submitted_at ?? null,
+      proposalSentAt: proposal?.sent_to_applicant_at ?? null,
+      startDate: p.start_date ?? null,
       outcome: outcomeMap[p.status] ?? p.status,
       reason: p.cancellation_reason ?? null,
       value: p.value,
