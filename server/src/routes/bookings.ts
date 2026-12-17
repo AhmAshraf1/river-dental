@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
 import { bookingStartDate, daysUntil, todayISO } from "../lib/bookingDates";
+import { isMissingSchema } from "../lib/migration";
 
 export const bookingsRouter = Router();
 
@@ -113,22 +114,33 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
     .single();
 
   // 3. Fetch concierge checklist
-  const { data: checklist, error: checklistError } = await supabase
+  // updated_at / released_at feed the dentist notification times. If a deployment lacks
+  // them, retry with the original columns so the dashboard still loads (times then fall back client-side).
+  let { data: checklist, error: checklistError } = await supabase
     .from("concierge_checklist")
-    .select("id, item, is_done")
+    .select("id, item, is_done, updated_at")
     .eq("booking_id", booking.id)
     .order("id");
+  if (checklistError && isMissingSchema(checklistError)) {
+    ({ data: checklist, error: checklistError } = await supabase
+      .from("concierge_checklist").select("id, item, is_done").eq("booking_id", booking.id).order("id") as any);
+  }
 
   if (checklistError) {
     console.error("[bookings/me] checklist error:", checklistError.message);
   }
 
   // 4. Fetch materials
-  const { data: materials, error: materialsError } = await supabase
+  let { data: materials, error: materialsError } = await supabase
     .from("materials")
-    .select("id, title, type, file_size, file_url, is_released")
+    .select("id, title, type, file_size, file_url, is_released, released_at")
     .eq("booking_id", booking.id)
     .order("created_at");
+  if (materialsError && isMissingSchema(materialsError)) {
+    ({ data: materials, error: materialsError } = await supabase
+      .from("materials").select("id, title, type, file_size, file_url, is_released")
+      .eq("booking_id", booking.id).order("created_at") as any);
+  }
 
   if (materialsError) {
     console.error("[bookings/me] materials error:", materialsError.message);
@@ -143,6 +155,7 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
 
   res.json({
     bookingId: booking.id,
+    bookingCreatedAt: booking.created_at ?? null,
     name:  `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim(),
     email: user?.email ?? "",
     program: {
@@ -170,20 +183,22 @@ bookingsRouter.get("/me", requireRole("dentist") as any, async (req: AuthRequest
       status:      booking.payment_status,
     },
     concierge: {
-      visa:          (checklist ?? []).map(c => ({ id: c.id, item: c.item, done: c.is_done })),
+      visa:          (checklist ?? []).map((c: any) => ({ id: c.id, item: c.item, done: c.is_done, updatedAt: c.updated_at ?? null })),
       accommodation: booking.accommodation,
       checkIn:       booking.check_in,
       checkOut:      booking.check_out,
       transfer:      booking.transfer_info,
       whatsapp:      booking.whatsapp_line,
     },
-    materials: (materials ?? []).map((m, i) => ({
+    materials: (materials ?? []).map((m: any, i) => ({
       id:       m.id,
       title:    m.title,
       type:     m.type,
       size:     m.file_size,
       fileUrl:  signedUrls[i],
       released: m.is_released,
+      // Set by the admin release toggle; null for unreleased (or legacy rows released before it existed).
+      releasedAt: m.is_released ? (m.released_at ?? null) : null,
     })),
   });
 });

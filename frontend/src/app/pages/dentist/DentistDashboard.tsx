@@ -8,6 +8,9 @@ import {
 import { useApi, apiCall } from "../../../hooks/useApi";
 import { supabase } from "../../../lib/supabase";
 import { API } from "../../../lib/api";
+import ProgramTimeline from "../../components/dentist/ProgramTimeline";
+import NotificationsBell, { buildCandidates } from "../../components/dentist/NotificationsBell";
+import SupportRequest from "../../components/dentist/SupportRequest";
 
 
 const TABS = [
@@ -299,7 +302,7 @@ export default function DentistDashboard() {
   }, [booking]);
 
   useEffect(() => {
-    if (tab !== "report" || !booking?.bookingId) return;
+    if (!booking?.bookingId) return;
     (async () => {
       setCertLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
@@ -313,7 +316,7 @@ export default function DentistDashboard() {
       } catch { setCert(null); }
       finally  { setCertLoading(false); }
     })();
-  }, [tab, booking?.bookingId]);
+  }, [booking?.bookingId]);
 
   const downloadCertificate = () => {
     if (cert?.id) openCertificatePdf({ certId: cert.id });
@@ -369,6 +372,7 @@ export default function DentistDashboard() {
     </div>
   );
   
+  const candidates = buildCandidates({ application, booking, certificate: cert });
   const prog     = booking.program;
   const payment  = booking.payment;
   const daysLeft = prog.daysUntil ?? "—";
@@ -387,11 +391,14 @@ export default function DentistDashboard() {
             {prog.title} · {prog.destination}
           </p>
         </div>
-        <div className="sm:text-right flex-shrink-0">
+        <div className="sm:text-right flex-shrink-0 flex items-start gap-3 sm:justify-end">
+          {me?.id && <NotificationsBell userId={me.id} candidates={candidates} />}
+          <div>
           <div className="px-4 py-1.5 rounded-full text-sm font-bold" style={{ background: "#C9A84C", color: "#0C1B33" }}>
             {daysLeft} Days Until Program
           </div>
           <p className="text-xs mt-1.5" style={{ color: "rgba(255,255,255,0.5)" }}>{prog.dates}</p>
+          </div>
         </div>
       </div>
 
@@ -481,6 +488,8 @@ export default function DentistDashboard() {
                   </div>
                 </div>
               </div>
+              <ProgramTimeline application={application} bookingStatus={prog.status} bookingCreatedAt={booking.bookingCreatedAt} checklist={checklist} certificate={cert} />
+              <SupportRequest bookingId={booking.bookingId} />
             </div>
           )}
 
@@ -627,6 +636,7 @@ export default function DentistDashboard() {
                   )}
                 </div>
               </div>
+              <SupportRequest bookingId={booking.bookingId} />
             </div>
           )}
 
