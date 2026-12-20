@@ -4,14 +4,14 @@ Three layers protect the public forms and auth endpoints:
 
 1. **Cloudflare Turnstile** on the public forms (this repo, optional until keys are set).
 2. **In-app rate limiters** (`server/src/middleware/rateLimiter.ts`), best-effort and per Worker instance.
-3. **Cloudflare WAF rate-limiting rules**, which need a zone (custom domain). See the limitation below.
+3. **Cloudflare WAF rate-limiting rules** on the `riverdentaltraining.co.uk` zone (possible once the domain's DNS is on Cloudflare).
 
 ## 1. Turnstile (works on workers.dev)
 
 Turnstile is free and does not need a custom domain.
 
 1. Cloudflare dashboard -> **Turnstile** -> **Add widget**.
-2. Widget name: `river-dental`. Hostnames: `river-dental.home-dashboard-381.workers.dev` and `localhost`.
+2. Widget name: `river-dental`. Hostnames: `riverdentaltraining.co.uk`, `river-dental.home-dashboard-381.workers.dev` (while it is still used) and `localhost`.
 3. Widget mode: **Managed**. Create it, then copy the **Site key** (public) and **Secret key** (private).
 4. Frontend Worker `river-dental` -> Settings -> **Build** -> Variables and secrets -> add build variable `VITE_TURNSTILE_SITE_KEY` = site key. This is read at build time, so trigger a new build/deploy afterwards.
 5. API Worker `river-dental-api` -> Settings -> Variables and secrets -> add **secret** `TURNSTILE_SECRET` = secret key. Never commit it.
@@ -41,13 +41,13 @@ Counts are held in Worker memory, so each isolate counts separately and counters
 
 **Limitation (important):** zone-level WAF features, including custom and rate-limiting rules, apply to a **zone**, meaning a domain you have added to Cloudflare. A `*.workers.dev` subdomain is not a zone you control, so these rules cannot be attached to `river-dental-api.home-dashboard-381.workers.dev`. Until a custom domain is attached to the API Worker (Workers -> Settings -> Domains & Routes -> Add custom domain, with the domain's DNS on Cloudflare), only layers 1 and 2 above are active.
 
-Once the API is served from a custom domain (for example `api.example.com`), add these under that zone: **Security -> WAF -> Rate limiting rules**. Match on the hostname as well as the path so the rules only affect the API.
+The API is served from `api.riverdentaltraining.co.uk` once Step 3 of the domain move is done, add these under that zone: **Security -> WAF -> Rate limiting rules**. Match on the hostname as well as the path so the rules only affect the API.
 
 | Rule name | Expression (edit hostname) | Characteristic | Rate | Action |
 |---|---|---|---|---|
-| auth-brute-force | `http.host eq "api.example.com" and http.request.method eq "POST" and http.request.uri.path in {"/auth/login" "/auth/signup"}` | IP | 5 requests / 1 min | Block 10 min |
-| public-forms | `http.host eq "api.example.com" and http.request.method eq "POST" and http.request.uri.path in {"/applications" "/dso-consultations" "/contact" "/provider-applications"}` | IP | 10 requests / 1 min | Block 1 min (or Managed Challenge) |
-| provider-upload-url | `http.host eq "api.example.com" and http.request.method eq "POST" and http.request.uri.path eq "/provider-applications/upload-url"` | IP | 20 requests / 1 min | Block 1 min |
+| auth-brute-force | `http.host eq "api.riverdentaltraining.co.uk" and http.request.method eq "POST" and http.request.uri.path in {"/auth/login" "/auth/signup"}` | IP | 5 requests / 1 min | Block 10 min |
+| public-forms | `http.host eq "api.riverdentaltraining.co.uk" and http.request.method eq "POST" and http.request.uri.path in {"/applications" "/dso-consultations" "/contact" "/provider-applications"}` | IP | 10 requests / 1 min | Block 1 min (or Managed Challenge) |
+| provider-upload-url | `http.host eq "api.riverdentaltraining.co.uk" and http.request.method eq "POST" and http.request.uri.path eq "/provider-applications/upload-url"` | IP | 20 requests / 1 min | Block 1 min |
 
 If the frontend is also on the custom domain, consider enabling Bot Fight Mode (Security -> Bots), which is available on the free plan.
 

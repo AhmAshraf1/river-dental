@@ -165,7 +165,7 @@ export const templates = {
                     text-transform:uppercase;letter-spacing:0.08em;">What to do next</p>
           <ol style="margin:0;padding-left:20px;color:#374151;font-size:14px;line-height:2;">
             <li>Sign in to your portal at <a href="${process.env.CLIENT_URL}/login"
-                style="color:#1A3A6B;font-weight:600;">riverdental.com/login</a></li>
+                style="color:#1A3A6B;font-weight:600;">${(process.env.CLIENT_URL ?? "").replace(/^https?:\/\//, "").replace(/\/+$/, "")}/login</a></li>
             <li>Complete your profile</li>
             <li>${role === "dso"
               ? 'Book a DSO consultation to design your team training plan'

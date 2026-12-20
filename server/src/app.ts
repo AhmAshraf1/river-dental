@@ -43,9 +43,13 @@ app.use((req, res, next) => {
 app.use(cors({
   origin: (origin, callback) => {
     // Read per request: on Cloudflare Workers env vars are not reliable at module load
-    const allowedOrigin = process.env.CLIENT_URL ?? "http://localhost:5173";
+    // CLIENT_URL is the main site; ALLOWED_ORIGINS (comma-separated, optional) keeps
+    // extra origins working, e.g. the old workers.dev address during a domain move.
+    const norm = (u: string) => u.trim().replace(/\/+$/, "");
+    const allowed = [process.env.CLIENT_URL ?? "http://localhost:5173", ...(process.env.ALLOWED_ORIGINS ?? "").split(",")]
+      .map(norm).filter(Boolean);
     if (!origin) return callback(null, true);
-    if (origin === allowedOrigin) return callback(null, true);
+    if (allowed.includes(norm(origin))) return callback(null, true);
     callback(new Error(`CORS: origin '${origin}' not allowed`));
   },
   credentials: true,

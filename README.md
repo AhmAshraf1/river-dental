@@ -51,10 +51,11 @@ Server `.env` or `.dev.vars`: see `server/.dev.vars.example`.
 | Where | Name | Notes |
 |---|---|---|
 | API Worker (secret) | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `RESEND_API_KEY` | Never in the frontend or in git |
-| API Worker (variable) | `CLIENT_URL` | Exact frontend origin, no trailing slash (CORS) |
+| API Worker (variable) | `CLIENT_URL` | Main site origin, no trailing slash: `https://riverdentaltraining.co.uk`. Used for CORS and links in emails |
+| API Worker (variable, optional) | `ALLOWED_ORIGINS` | Extra allowed origins, comma-separated (e.g. the old `workers.dev` address during the domain move) |
 | API Worker (variable) | `FROM_EMAIL`, `ADMIN_EMAIL` | Sender and admin notification address |
 | API Worker (variable, optional) | `CERT_AUTO_GENERATE` | `true` generates certificate PDFs on confirm (needs more CPU than the free plan); default is manual upload |
-| Frontend Worker (**build** variable) | `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Baked in at build time; rebuild after changing |
+| Frontend Worker (**build** variable) | `VITE_API_URL` (`https://api.riverdentaltraining.co.uk`), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Baked in at build time; rebuild after changing |
 
 ### Bot protection (Cloudflare Turnstile, optional)
 | Where | Name | Notes |

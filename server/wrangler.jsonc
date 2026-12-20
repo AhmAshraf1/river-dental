@@ -21,7 +21,8 @@
   //   npx wrangler secret put SUPABASE_SERVICE_KEY
   //   npx wrangler secret put RESEND_API_KEY
   // and set these as plain variables (dashboard → Settings → Variables and Secrets):
-  //   CLIENT_URL   = https://<your Cloudflare frontend origin>   (exact match, no trailing slash)
+  //   CLIENT_URL   = https://riverdentaltraining.co.uk   (main site, no trailing slash)
+  //   ALLOWED_ORIGINS = optional extra origins, comma-separated (e.g. the old workers.dev address)
   //   FROM_EMAIL   = no-reply@yourdomain.com
   //   ADMIN_EMAIL  = admin notifications address
 }

@@ -1,4 +1,4 @@
-# River Dental — Upcoming Updates (as of 17 Dec 2026)
+# River Dental — Upcoming Updates (as of 20 Dec 2026)
 
 Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `a1b54e7`). CI: GitHub Actions on every push. Detailed status tables are in `docs/River_Dental_Project_Review.tex` / `.pdf`. From 17 Dec this Markdown file is the plan of record (no LaTeX/PDF copies).
 
@@ -37,6 +37,23 @@ Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `a1b54e7`). CI: GitH
 
 ## 2. Your actions (needed, in this order)
 
+### Domain move: riverdentaltraining.co.uk (started 20 Dec)
+
+Main address `https://riverdentaltraining.co.uk` (www redirects to it), API at `https://api.riverdentaltraining.co.uk`. The code is ready: the API accepts both the new domain and the old `workers.dev` address during the move.
+
+- [ ] **Cloudflare → Add a domain** → `riverdentaltraining.co.uk` → Free plan; delete the imported Hostinger parking A records.
+- [ ] **Hostinger hPanel → Domains → riverdentaltraining.co.uk → DNS / Nameservers → Change nameservers** to the two Cloudflare nameservers. Wait for Cloudflare to show **Active**.
+- [ ] Workers → `river-dental` → Domains & Routes → Custom domain: `riverdentaltraining.co.uk` and `www.riverdentaltraining.co.uk`. Workers → `river-dental-api` → Custom domain: `api.riverdentaltraining.co.uk`.
+- [ ] Rules → Redirect Rules → "Redirect from WWW to root" (301).
+- [ ] `river-dental-api` variables: `CLIENT_URL` = `https://riverdentaltraining.co.uk`, `ALLOWED_ORIGINS` = `https://river-dental.home-dashboard-381.workers.dev`.
+- [ ] `river-dental` **build** variable: `VITE_API_URL` = `https://api.riverdentaltraining.co.uk`, then retry the latest build.
+- [ ] Supabase → Authentication → URL Configuration: Site URL = `https://riverdentaltraining.co.uk`; add `https://riverdentaltraining.co.uk/reset-password` to Redirect URLs.
+- [ ] Turnstile (if set up): add `riverdentaltraining.co.uk` to the widget's hostnames.
+- [ ] Email → Email Routing → Enable; create `team@riverdentaltraining.co.uk` forwarding to your inbox. Tell me when a test email arrives, and I switch the support addresses on the site.
+- [ ] After about a week: remove `ALLOWED_ORIGINS`, optionally turn off the `workers.dev` addresses, remove old Supabase redirect URLs, add the WAF rate-limit rule (`docs/cloudflare-waf.md`).
+
+### Other actions
+
 1. **Run `0005_audit_log.sql`** in the Supabase SQL Editor. Then Admin → Audit Log starts recording.
 2. **Run `0006_portal_improvements.sql`** (after 0005). It turns on enquiry status/notes, DSO associate requests, provider profile change requests and decline reasons.
 3. **Run migration `0003_retire_clinic_role.sql`** steps 1, 2, 3a and 4 (still open from last round). Step 6 can follow.
@@ -54,7 +71,7 @@ Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `a1b54e7`). CI: GitH
 | Decision | Why it matters |
 |---|---|
 | Email confirmation at sign-up | Sign-up creates accounts without verifying the email. Turning on confirmation would make email-based linking (bookings, cohort members, DSO owners) safe and allow automatic booking links. |
-| Custom domain for the site | Cloudflare WAF rate-limit rules need a zone; `workers.dev` cannot have them. In-app rate limits stay on meanwhile. |
+| Send email from the domain | `no-reply@riverdentaltraining.co.uk` via Resend (a few DNS records in Cloudflare) and the same sender as Supabase custom SMTP: better delivery and no reset-email limits. Not chosen yet. |
 | Free vs paid Workers plan (~$5/month) | Cron-based refund auto-flagging, PDF auto-generation, higher CPU budget |
 | Migrations via Supabase CLI or manual SQL | Reproducible schema |
 | Who records case logs if instructors should self-submit later | Option: tokenised per-booking instructor link (no login) |
