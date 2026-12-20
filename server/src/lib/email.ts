@@ -21,12 +21,19 @@ export async function sendEmail(payload: EmailPayload) {
 
 async function deliver(payload: EmailPayload) {
   try {
+    if (!payload.to) { console.error("[Email error] no recipient (is ADMIN_EMAIL set?)", payload.subject); return null; }
     const result = await getResend().emails.send({
       from: process.env.FROM_EMAIL ?? "no-reply@riverdental.com",
       to: payload.to,
       subject: payload.subject,
       html: payload.html,
     });
+    // Resend reports failures in the result (it does not throw), so log them
+    if ((result as { error?: unknown })?.error) {
+      console.error("[Email error]", JSON.stringify({ subject: payload.subject, error: (result as { error?: unknown }).error }));
+    } else {
+      console.log("[Email sent]", JSON.stringify({ subject: payload.subject, id: (result as { data?: { id?: string } })?.data?.id }));
+    }
     return result;
   } catch (err) {
     // Non-fatal — log but don't crash the request
