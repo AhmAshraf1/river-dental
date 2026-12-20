@@ -6,7 +6,7 @@ on:
       base_url:
         description: "Site to test"
         required: false
-        default: "https://riverdentaltraining.co.uk"
+        default: "https://river-dental.home-dashboard-381.workers.dev"
   schedule:
     - cron: "17 6 * * *"
 
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      BASE_URL: ${{ github.event.inputs.base_url || 'https://riverdentaltraining.co.uk' }}
+      BASE_URL: ${{ github.event.inputs.base_url || 'https://river-dental.home-dashboard-381.workers.dev' }}
       E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
       E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
     steps:

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const BASE_URL = process.env.BASE_URL || "https://riverdentaltraining.co.uk";
+const BASE_URL = process.env.BASE_URL || "https://river-dental.home-dashboard-381.workers.dev";
 const IS_CI = !!process.env.CI;
 
 export default defineConfig({
