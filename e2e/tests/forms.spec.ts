@@ -1,13 +1,9 @@
 import { test, expect, Page, Locator } from "@playwright/test";
 
-// The country picker trigger sits in the same wrapper as the "Country" label.
+// The country picker button is linked to its "Country" label (htmlFor/id),
+// so its accessible name is the label text, not "Select country…".
 function countryTrigger(page: Page): Locator {
-  return page
-    .locator("label")
-    .filter({ hasText: /^Country/ })
-    .first()
-    .locator("xpath=following-sibling::div//button")
-    .first();
+  return page.getByLabel(/^Country\b/).first();
 }
 
 async function pickCountry(page: Page, search: string, name: RegExp) {
@@ -28,7 +24,8 @@ for (const form of countryForms) {
       await page.goto(form.path);
       await expect(page.getByRole("heading", { level: 1, name: form.label })).toBeVisible();
       // Read-only: the picker is opened and closed; nothing is submitted.
-      await expect(page.getByRole("button", { name: "Select country…" })).toBeVisible();
+      await expect(countryTrigger(page)).toBeVisible();
+      await expect(countryTrigger(page)).toContainText("Select country…");
 
       const phone = page.locator("input[type=tel]").first();
 
