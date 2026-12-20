@@ -19,7 +19,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 
-const SUPPORT_EMAIL = "team@riverdental.com";
+const SUPPORT_EMAIL = "team@riverdentaltraining.co.uk";
 
 const TABS = [
   { id: "overview", label: "Overview",        icon: ShieldCheck },

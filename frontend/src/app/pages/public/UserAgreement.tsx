@@ -367,7 +367,7 @@ export default function UserAgreement() {
               <strong>Members:</strong> Contact your Customer Success Manager via your account dashboard, or by phone.
             </Clause>
             <Clause>
-              <strong>Non-members & customized training clients</strong>: Email <strong>team@riverdental.com</strong> or contact your program coordinator.
+              <strong>Non-members & customized training clients</strong>: Email <strong>team@riverdentaltraining.co.uk</strong> or contact your program coordinator.
             </Clause>
 
             <HighlightBox variant="warning">
@@ -379,7 +379,7 @@ export default function UserAgreement() {
             </HighlightBox>
 
             <HighlightBox variant="info">
-            For bank transfers, institutional invoicing, or custom payment plans, contact <strong>team@riverdental.com</strong> before enrolling to confirm terms in writing.
+            For bank transfers, institutional invoicing, or custom payment plans, contact <strong>team@riverdentaltraining.co.uk</strong> before enrolling to confirm terms in writing.
             </HighlightBox>
           </SectionBlock>
 
