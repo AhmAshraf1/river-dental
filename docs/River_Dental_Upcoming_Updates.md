@@ -10,6 +10,7 @@ Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `acf2077`). CI: GitH
 - **To change the wording:** edit `frontend/src/content/legal/*` and bump the version in `server/src/lib/terms.ts`.
 - **Privacy policy:** `/privacy-policy`, linked in the footer under Company.
 - **User Agreement:** hidden; `/user-agreement` redirects to `/terms/dentists`.
+- **Homepage:** new "How it works" section with a dentists / providers switch (`components/home/HowItWorksTabs.tsx`, photos in `public/how-it-works`). The Three Pillars and the older four-step section are hidden, not deleted: `SHOW_PILLARS` / `SHOW_OLD_STEPS` in `Home.tsx`.
 - **Name and logo:** River Dental Training everywhere (site, emails, certificates); `river-logo.png`, `river-logo-white.png`, `river-mark.png`.
 
 ## 1. What is finished (no action needed)

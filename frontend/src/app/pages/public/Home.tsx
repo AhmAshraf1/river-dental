@@ -2,6 +2,12 @@ import { useNavigate } from "react-router";
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, Star, Shield, Globe, Award, Users } from "lucide-react";
 import { destinations as DESTINATIONS } from "./Destinations";
+import HowItWorksTabs from "../../components/home/HowItWorksTabs";
+
+// The "Three Pillars" section is hidden, not deleted. Set to true to show it again.
+const SHOW_PILLARS: boolean = false;
+// Same for the older four-step "From Application to Certification" section.
+const SHOW_OLD_STEPS: boolean = false;
 
 const PILLAR_DATA = [
   {
@@ -199,7 +205,11 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── 3 PILLARS ── */}
+      {/* ── HOW IT WORKS (dentists / providers) ── */}
+      <HowItWorksTabs />
+
+      {/* ── 3 PILLARS (hidden, see SHOW_PILLARS) ── */}
+      {SHOW_PILLARS && (
       <section className="py-20 px-6" style={{ background: "white" }}>
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-14">
@@ -246,8 +256,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
-      {/* ── HOW IT WORKS / TIME SAVINGS ── */}
+      {/* ── OLD 4-STEP HOW IT WORKS (hidden, see SHOW_OLD_STEPS) ── */}
+      {SHOW_OLD_STEPS && (
       <section className="py-20 px-6" style={{ background: "#FAFBFF" }}>
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-14">
@@ -284,6 +296,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ── DESTINATIONS ── */}
 <section className="py-20 px-6" style={{ background: "white" }}>
