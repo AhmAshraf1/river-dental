@@ -13,6 +13,7 @@ import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
 import { requireTurnstile } from "../lib/turnstile";
+import { PROVIDER_TERMS_VERSION } from "../lib/terms";
 import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
 import { isMissingSchema, migrationRequired } from "../lib/migration";
@@ -21,7 +22,6 @@ export const providerApplicationsRouter = Router();
 export const adminProviderApplicationsRouter = Router();
 
 const BUCKET = "provider-media";
-const AGREEMENT_VERSION = "2026-03";
 const MAX_PHOTOS = 12;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const phoneRegex = /^\+?[0-9 ()-]{8,20}$/;
@@ -128,7 +128,7 @@ const ApplicationSchema = z.object({
 
   contactPerson:  optStr,
   contactRole:    optStr,
-  agreeTerms:     z.literal(true, { error: "You must accept the partner terms" }),
+  agreeTerms:     z.literal(true, { error: "You must accept the Terms and Conditions" }),
 
   email:          z.string().trim().email("Valid email required"),
   phone:          z.string().trim().min(1, "Phone required").regex(phoneRegex, "Valid phone required"),
@@ -205,7 +205,7 @@ providerApplicationsRouter.post("/", async (req, res) => {
       agreement_path:      d.agreementPath ?? null,
       agreement_accepted:  true,
       agreement_accepted_at: new Date().toISOString(),
-      agreement_version:   AGREEMENT_VERSION,
+      agreement_version:   PROVIDER_TERMS_VERSION,
       email,
       phone:               d.phone,
       website:             d.website ?? null,

@@ -6,7 +6,7 @@ const valid = {
   firstName: "Jane", lastName: "Doe", email: "Jane@Example.com", phone: "+201001234567",
   country: "Egypt", type: "Dentist", experience: "5-10 years", procedureInterest: "Implants",
   caseDescription: "Full arch rehabilitation cases", destination: "Istanbul",
-  dateStart: "2026-09-01", dateEnd: "2026-09-10", funded: "Self-funded", budget: 5000, currency: "USD",
+  dateStart: "2026-09-01", dateEnd: "2026-09-10", funded: "Self-funded", budget: 5000, currency: "USD", agreeTerms: true,
 };
 
 describe("POST /applications", () => {
@@ -19,6 +19,8 @@ describe("POST /applications", () => {
     expect(ins.email).toBe("jane@example.com");
     expect(ins.funded).toBe("self_funded");
     expect(ins.status).toBe("pending_review");
+    expect(ins.terms_version).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Date.parse(ins.terms_accepted_at)).not.toBeNaN();
     expect(sendEmailMock).toHaveBeenCalledTimes(2);
   });
 
@@ -30,6 +32,8 @@ describe("POST /applications", () => {
   });
 
   it.each([
+    ["terms not accepted", { agreeTerms: false }],
+    ["terms missing", { agreeTerms: undefined }],
     ["phone", { phone: "12" }],
     ["phone letters", { phone: "call-me-maybe" }],
     ["first name digits", { firstName: "J4ne" }],

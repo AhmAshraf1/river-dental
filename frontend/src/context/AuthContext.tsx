@@ -28,7 +28,7 @@ interface AuthContextValue {
 
 type ProfileResult = { profile: AuthUser } | { profile: null; retired?: boolean; error?: string };
 
-const RETIRED_MESSAGE = "This account type is no longer supported. Please contact RIVER Dental support.";
+const RETIRED_MESSAGE = "This account type is no longer supported. Please contact River Dental Training support.";
 
 // ── Context ────────────────────────────────────────
 const AuthContext = createContext<AuthContextValue | null>(null);

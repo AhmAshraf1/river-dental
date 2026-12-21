@@ -79,6 +79,7 @@ function Item({ kind, item, onSaved }: { kind: Kind; item: any; onSaved: () => v
                 <Row k="Email" v={item.email} /><Row k="Phone" v={item.phone} /><Row k="Locations" v={item.locationCount} />
                 <Row k="Associates" v={item.associateCount} /><Row k="Specialty focus" v={item.specialtyFocus} /><Row k="Timeline" v={item.timeline} />
                 <Row k="Budget" v={item.budget} /><Row k="Preferred destination" v={item.preferredDestination} /><Row k="Additional notes" v={item.additionalNotes} />
+                <Row k="Terms accepted" v={item.termsAcceptedAt ? `${new Date(item.termsAcceptedAt).toLocaleDateString()} (v${item.termsVersion})` : null} />
               </>
             ) : (
               <>
@@ -121,7 +122,7 @@ function Panel({ kind, filter, onChanged }: { kind: Kind; filter: string; onChan
   const items = data?.items ?? [];
 
   const exportCsv = () =>
-    downloadCsv(`river-dental-${kind === "dso" ? "dso-consultations" : "contact-messages"}-${localDateStamp()}.csv`,
+    downloadCsv(`river-dental-training-${kind === "dso" ? "dso-consultations" : "contact-messages"}-${localDateStamp()}.csv`,
       toCsv(items, kind === "dso" ? DSO_COLS : CONTACT_COLS));
 
   return (

@@ -2,7 +2,7 @@
   "name": "river-dental-e2e",
   "version": "1.0.0",
   "private": true,
-  "description": "Read-only Playwright smoke tests for the River Dental site",
+  "description": "Read-only Playwright smoke tests for the River Dental Training site",
   "scripts": {
     "test": "playwright test",
     "test:list": "playwright test --list",

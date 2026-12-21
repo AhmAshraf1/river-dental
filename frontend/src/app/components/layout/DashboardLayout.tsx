@@ -148,14 +148,9 @@ export function DashboardLayout({ role }: Props) {
       >
         {/* Logo */}
         <div className="h-16 flex items-center px-5 gap-2.5 border-b" style={{ borderColor: "#EAECF0" }}>
-          <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
-            style={{ background: "linear-gradient(135deg, #1A3A6B 0%, #0A1628 100%)" }}
-          >
-            A
-          </div>
+          <img src="/river-mark.png" alt="" width={36} height={36} className="flex-shrink-0" />
           <div className="min-w-0">
-            <p className="text-sm font-bold truncate" style={{ color: "#0A1628", letterSpacing: "-0.02em" }}>RIVER Dental</p>
+            <p className="text-sm font-bold truncate" style={{ color: "#0A1628", letterSpacing: "-0.02em" }}>River Dental Training</p>
             <p className="text-xs truncate" style={{ color: "#9CA3AF" }}>{ROLE_LABELS[role]}</p>
           </div>
           <button

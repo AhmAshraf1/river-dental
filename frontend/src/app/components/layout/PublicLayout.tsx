@@ -57,9 +57,9 @@ const SOCIAL_LINKS = [
 
 const COMPANY_LINKS = [
   { label: "About Us",         href: "/about"           },
-  { label: "User Agreement",   href: "/user-agreement"  },
   // { label: "Partners",         href: "/suppliers"       },
   { label: "Contact Us",       href: null               },
+  { label: "Privacy Policy",   href: "/privacy-policy"  },
 ];
 
 export function PublicLayout() {
@@ -113,17 +113,7 @@ export function PublicLayout() {
       >
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <div
-              className="w-32 h-16 flex items-center justify-center text-white font-bold text-sm"
-            >
-              <div className="flex items-center flex-1">
-              <img 
-                src="/River-trans.png" 
-                alt="River Logo" 
-                className="h-auto w-auto object-contain group-hover:scale-105 transition-transform drop-shadow-lg"
-              />
-          </div>
-            </div>
+            <img src="/river-logo.png" alt="River Dental Training" width={171} height={39} className="w-[171px] md:w-32 lg:w-[171px] h-auto" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">
@@ -239,13 +229,7 @@ export function PublicLayout() {
 
           {/* Brand column */}
           <div className="md:col-span-2">
-            <div className="flex items-center flex-1 mb-4">
-              <img
-                src="/River-white.png"
-                alt="River Logo"
-                className="h-42 w-42 object-contain transition-transform drop-shadow-lg"
-              />
-            </div>
+            <img src="/river-logo-white.png" alt="River Dental Training" className="mb-6" width={240} height={54} style={{ width: 240, height: "auto" }} />
 
             <p
               className="text-sm leading-relaxed mb-6"
@@ -364,7 +348,7 @@ export function PublicLayout() {
             color: "rgba(255,255,255,0.3)",
           }}
         >
-          © 2026 River Dental. All rights reserved. · CE credits through accredited partners.
+          © 2026 River Dental Training. All rights reserved. · CE credits through accredited partners.
         </div>
       </footer>
     </div>

@@ -48,7 +48,7 @@ export default function ForDentists() {
             <span style={{ color: "#1A3A6B" }}>You've Been Looking For</span>
           </h1>
           <p className="text-base mb-8 max-w-2xl mx-auto leading-relaxed" style={{ color: "#0A1628" }}>
-            Stop watching YouTube videos. Stop doing mannequin courses. River Dental places you chairside on real patients in accredited clinics — with expert instructors guiding every step.
+            Stop watching YouTube videos. Stop doing mannequin courses. River Dental Training places you chairside on real patients in accredited clinics — with expert instructors guiding every step.
           </p>
           <button
             onClick={() => navigate("/apply")}
@@ -64,7 +64,7 @@ export default function ForDentists() {
       <section className="py-20 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: "#1A3A6B" }}>Why River Dental</p>
+            <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: "#1A3A6B" }}>Why River Dental Training</p>
             <h2 style={{ color: "#0C1B33", fontSize: "1.75rem", fontWeight: 700 }}>Built for Practicing Dentists</h2>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

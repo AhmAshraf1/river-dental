@@ -30,7 +30,7 @@ export function About() {
               Trusted Clinical Education Provider
             </h2>
             <p style={{ fontSize: 15, color: "#6B7280", lineHeight: 1.8, marginBottom: 20 }}>
-              Founded by dental surgeons, RIVER Dental addresses a critical gap in modern dental education: the clinical volume void. While theory can be learned in short courses, true clinical proficiency requires exposure to high numbers of real patient cases—something many dentists take years to achieve in private practice.
+              Founded by dental surgeons, River Dental Training addresses a critical gap in modern dental education: the clinical volume void. While theory can be learned in short courses, true clinical proficiency requires exposure to high numbers of real patient cases—something many dentists take years to achieve in private practice.
             </p>
             <p style={{ fontSize: 15, color: "#6B7280", lineHeight: 1.8, marginBottom: 36 }}>
               We exist to compress that learning curve through customized clinical training programs delivered at our hubs in Cairo, Istanbul, São Paulo, Kuala Lumpur, and virtually worldwide.

@@ -243,7 +243,7 @@ export default function DSODashboard() {
         issuedOn:   cert ? localDateStamp(new Date(cert.issuedAt)) : "",
       };
     });
-    const filename = `river-dental-${slugify(`${cohort.program} ${cohort.dates ?? ""}`)}-${localDateStamp()}.csv`;
+    const filename = `river-dental-training-${slugify(`${cohort.program} ${cohort.dates ?? ""}`)}-${localDateStamp()}.csv`;
     downloadCsv(filename, toCsv(rows, columns));
   };
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { sendEmail, templates } from "../lib/email";
 import { requireTurnstile } from "../lib/turnstile";
+import { DENTIST_TERMS_VERSION } from "../lib/terms";
 import { nameRegex, phoneRegex, LIMITS } from "../lib/validators";
 
 export const dsoConsultationsRouter = Router();
@@ -24,6 +25,7 @@ const DSOConsultationSchema = z.object({
   budget:               z.string().trim().min(1, "Budget required").max(LIMITS.short),
   preferredDestination: z.string().trim().min(1, "Preferred destination required").max(LIMITS.short),
   additionalNotes:      z.string().trim().max(LIMITS.long).optional(),
+  agreeTerms:           z.literal(true, { error: "You must accept the Terms and Conditions" }),
   turnstileToken:       z.string().max(2048).nullish(),
 });
 
@@ -59,6 +61,8 @@ dsoConsultationsRouter.post("/", async (req, res) => {
       budget:                d.budget ?? null,
       preferred_destination: d.preferredDestination ?? null,
       additional_notes:      [d.country ? `Location: ${[d.state, d.country].filter(Boolean).join(", ")}` : null, d.additionalNotes || null].filter(Boolean).join("\n") || null,
+      terms_accepted_at:     new Date().toISOString(),
+      terms_version:         DENTIST_TERMS_VERSION,
     })
     .select()
     .single();

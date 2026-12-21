@@ -1,4 +1,4 @@
-# RIVER Dental Education Platform
+# River Dental Training Platform
 
 Multi-role dental training marketplace: public site and applications, plus portals for **admin**, **dentist**, **DSO** and **provider**.
 

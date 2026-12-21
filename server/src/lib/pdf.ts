@@ -42,7 +42,7 @@ export async function generateCertificatePDF(data: CertificateData): Promise<Uin
   // ── Left panel — branding ──
   page.drawText("RIVER",   { x: 30, y: height - 80,  size: 28, font: bold,    color: gold  });
   page.drawText("DENTAL",  { x: 30, y: height - 108, size: 28, font: bold,    color: white });
-  page.drawText("INSTITUTE",{ x: 30, y: height - 132, size: 11, font: regular, color: gold});
+  page.drawText("TRAINING",{ x: 30, y: height - 132, size: 11, font: regular, color: gold});
 
   // Divider
   page.drawLine({
@@ -127,7 +127,7 @@ export async function generateCertificatePDF(data: CertificateData): Promise<Uin
     thickness: 1, color: navy, opacity: 0.3,
   });
   page.drawText("Clinical Director",      { x: rx, y: 74, size: 9, font: regular, color: gray });
-  page.drawText("River Dental Institute", { x: rx, y: 60, size: 9, font: regular, color: gray });
+  page.drawText("River Dental Training", { x: rx, y: 60, size: 9, font: regular, color: gray });
 
   return doc.save();
 }

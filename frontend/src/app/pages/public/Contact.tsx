@@ -157,7 +157,7 @@ export default function ContactFormModal({ onClose }: Props) {
 
   // ── Form ──────────────────────────────────────────────────────────────────
   return (
-    <AppModal open onClose={onClose} title="Contact RIVER Dental" description="Get in touch. We reply within 24 hours."
+    <AppModal open onClose={onClose} title="Contact River Dental Training" description="Get in touch. We reply within 24 hours."
       dirty={dirty} busy={submitting}
       footer={
         <div className="flex items-center justify-between">

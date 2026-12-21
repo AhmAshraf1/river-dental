@@ -1,4 +1,4 @@
-# River Dental E2E smoke tests
+# River Dental Training E2E smoke tests
 
 Read-only Playwright smoke tests. They load public pages, check the country
 picker dial codes, check for sideways scroll on form pages, and (optionally)

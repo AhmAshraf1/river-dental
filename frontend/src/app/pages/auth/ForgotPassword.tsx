@@ -58,7 +58,7 @@ export default function ForgotPassword() {
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background:"#F8F9FB" }}>
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link to="/" style={{ fontSize:"1.8rem",fontWeight:900,color:"#1A3A6B",letterSpacing:"-0.04em" }}>RIVER Dental</Link>
+          <Link to="/" className="inline-block"><img src="/river-logo.png" alt="River Dental Training" width={220} height={50} style={{ width:220,height:"auto",margin:"0 auto" }} /></Link>
         </div>
         <div className="bg-white rounded-2xl shadow-sm border overflow-hidden" style={{ borderColor:"#E8EAED" }}>
           <div style={{ height:4,background:"linear-gradient(90deg,#1A3A6B,#4a90e2)" }}/>

@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
 import React from "react";
 
 // src/components/ — one level UP from src/app/
@@ -58,7 +58,11 @@ export const router = createBrowserRouter([
       { path: "suppliers",    lazy: lazyPage(() => import("./pages/public/Suppliers")) },
       { path: "destinations", lazy: lazyPage(() => import("./pages/public/Destinations")) },
       { path: "apply",        lazy: lazyPage(() => import("./pages/public/Apply")) },
-      { path: "user-agreement",  lazy: lazyPage(() => import("./pages/public/UserAgreement")) },
+      { path: "terms/dentists",  lazy: lazyPage(() => import("./pages/public/DentistTerms")) },
+      { path: "terms/providers", lazy: lazyPage(() => import("./pages/public/ProviderTerms")) },
+      { path: "privacy-policy",  lazy: lazyPage(() => import("./pages/public/PrivacyPolicy")) },
+      // The old User Agreement is replaced by the dentist terms; UserAgreement.tsx is kept but hidden.
+      { path: "user-agreement",  loader: () => redirect("/terms/dentists") },
       { path: "*",               Component: NotFoundPage },
     ],
   },

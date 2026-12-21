@@ -45,7 +45,7 @@ authRouter.post("/login", async (req, res) => {
     .single();
 
   if (!profile?.role || !["admin", "dentist", "dso", "provider"].includes(profile.role)) {
-    res.status(403).json({ error: "This account type is no longer supported. Please contact RIVER Dental support.", code: "ROLE_RETIRED" });
+    res.status(403).json({ error: "This account type is no longer supported. Please contact River Dental Training support.", code: "ROLE_RETIRED" });
     return;
   }
 

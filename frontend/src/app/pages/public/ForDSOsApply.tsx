@@ -8,6 +8,7 @@ import FormPageShell from "../../components/ui/FormPageShell";
 import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
 import { API } from "../../../lib/api";
 import TurnstileField, { isTurnstileEnabled, type TurnstileFieldHandle } from "../../components/ui/TurnstileField";
+import TermsCheckbox, { TERMS_REQUIRED_MSG } from "../../components/legal/TermsCheckbox";
 
 
 const DSO_STEPS = ["Organization Info", "Training Needs", "Logistics", "Review"];
@@ -80,6 +81,8 @@ export default function DSOConsultationPage() {
   const [turnstileToken, setTurnstileToken] = useState<string|null>(null);
   const turnstileRef = useRef<TurnstileFieldHandle>(null);
   const needsVerification = isTurnstileEnabled() && !turnstileToken;
+  const [agreeTerms,  setAgreeTerms]  = useState(false);
+  const [termsError,  setTermsError]  = useState("");
 
   const set = (field: keyof DSOForm, val: string) => {
     setForm(p=>({ ...p,[field]:val }));
@@ -123,12 +126,13 @@ export default function DSOConsultationPage() {
     let allOk = true;
     for (let s=0;s<3;s++) if (!validateStep(s)) allOk=false;
     if (!allOk) return;
+    if (!agreeTerms) { setTermsError(TERMS_REQUIRED_MSG); return; }
     setSubmitting(true); setSubmitError(null);
     try {
       const res = await fetch(`${API}/dso-consultations`, {
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({ ...form, email:form.email.trim().toLowerCase(), phone:normalizePhone(form.phone), locationCount:Number(form.locationCount), turnstileToken }),
+        body:JSON.stringify({ ...form, email:form.email.trim().toLowerCase(), phone:normalizePhone(form.phone), locationCount:Number(form.locationCount), agreeTerms, turnstileToken }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -176,7 +180,7 @@ export default function DSOConsultationPage() {
           </div>
           <h2 className="mb-3" style={{ color:"#0C1B33",fontSize:"1.75rem",fontWeight:700 }}>Request Received!</h2>
           <p className="mb-2 text-base" style={{ color:"#6B7280" }}>
-            Thank you, <strong>{form.contactName}</strong>. A River Dental DSO specialist will contact you at{" "}
+            Thank you, <strong>{form.contactName}</strong>. A River Dental Training DSO specialist will contact you at{" "}
             <span style={{ color:"#0C1B33" }}>{form.email}</span> within <strong>24 hours</strong>.
           </p>
           <p className="mb-6 text-sm" style={{ color:"#9CA3AF" }}>Organization: {form.orgName} · Associates: {form.associateCount}</p>
@@ -324,7 +328,7 @@ export default function DSOConsultationPage() {
           {/* Step 3 — Review */}
           {step===3&&(<>
             <p className="text-sm" style={{ color:"#6B7280" }}>
-              Please review your consultation request. A River Dental DSO specialist will reach out at{" "}
+              Please review your consultation request. A River Dental Training DSO specialist will reach out at{" "}
               <strong style={{ color:"#0C1B33" }}>{form.email}</strong> within 24 hours.
             </p>
             <div className="rounded-xl border overflow-hidden" style={{ borderColor:"#E8EAED" }}>
@@ -348,8 +352,10 @@ export default function DSOConsultationPage() {
               ))}
             </div>
             <div className="p-4 rounded-xl text-xs" style={{ background:"#F8F9FB",color:"#6B7280" }}>
-              By submitting, you confirm this information is accurate. River Dental will contact you within 24 hours.
+              By submitting, you confirm this information is accurate. River Dental Training will contact you within 24 hours.
             </div>
+            <TermsCheckbox id="dso-agree-terms" termsHref="/terms/dentists" checked={agreeTerms} error={termsError}
+              onChange={(v)=>{ setAgreeTerms(v); if (v) setTermsError(""); }}/>
           </>)}
         </div>
 

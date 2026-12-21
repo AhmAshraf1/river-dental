@@ -82,7 +82,7 @@ export default function AdminCommissions() {
           <button
             type="button"
             disabled={(commissions ?? []).length === 0}
-            onClick={() => downloadCsv(`river-dental-commissions-${localDateStamp()}.csv`, toCsv(commissions ?? [], COMMISSION_EXPORT_COLUMNS))}
+            onClick={() => downloadCsv(`river-dental-training-commissions-${localDateStamp()}.csv`, toCsv(commissions ?? [], COMMISSION_EXPORT_COLUMNS))}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg min-h-10 lg:min-h-0 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ background: "#0C1B3315", color: "#0C1B33" }}>
             <Download size={13} /> Export CSV

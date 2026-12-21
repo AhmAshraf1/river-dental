@@ -15,6 +15,9 @@ test.describe("public pages load", () => {
     { path: "/provider-apply", heading: /Partner Provider Application/i },
     { path: "/signup", heading: /Create your account/i },
     { path: "/login", heading: /Welcome back/i },
+    { path: "/terms/dentists", heading: /Terms and Conditions for Dentists/i },
+    { path: "/terms/providers", heading: /Training Provider Terms/i },
+    { path: "/privacy-policy", heading: /Privacy Policy/i },
   ];
 
   for (const p of pages) {
@@ -24,4 +27,13 @@ test.describe("public pages load", () => {
       await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
     });
   }
+
+  test("footer links to the privacy policy only; the old agreement redirects", async ({ page }) => {
+    await page.goto("/");
+    const footer = page.locator("footer");
+    await expect(footer.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
+    await expect(footer.getByRole("link", { name: /terms|agreement/i })).toHaveCount(0);
+    await page.goto("/user-agreement");
+    await expect(page).toHaveURL(/\/terms\/dentists$/);
+  });
 });

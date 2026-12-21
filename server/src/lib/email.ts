@@ -47,7 +47,7 @@ async function deliver(payload: EmailPayload) {
 export const templates = {
 
   applicationReceived: (firstName: string, procedure: string) => ({
-    subject: "Your River Dental Application — Received",
+    subject: "Your River Dental Training Application — Received",
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
         <h2 style="color:#0A1628;">Hi Dr. ${firstName},</h2>
@@ -66,7 +66,7 @@ export const templates = {
             <li>Upon approval — payment & portal access instructions</li>
           </ol>
         </div>
-        <p style="color:#9CA3AF;font-size:12px;">— River Dental Education Team</p>
+        <p style="color:#9CA3AF;font-size:12px;">— River Dental Training Team</p>
       </div>
     `,
   }),
@@ -157,12 +157,12 @@ export const templates = {
 
 
   welcomeEmail: (firstName: string, role: string) => ({
-    subject: "Welcome to RIVER Dental — Your Account is Ready",
+    subject: "Welcome to River Dental Training — Your Account is Ready",
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
         <h2 style="color:#0A1628;margin-bottom:4px;">Welcome, ${firstName}! 👋</h2>
         <p style="color:#4B5563;font-size:14px;margin-bottom:24px;">
-          Your RIVER Dental account has been created as a
+          Your River Dental Training account has been created as a
           <strong style="color:#1A3A6B;">${role === "dso" ? "DSO" : "Dentist"}</strong>.
           You're now part of a global network of clinical education.
         </p>
@@ -190,7 +190,7 @@ export const templates = {
           If you didn't create this account, please contact us at
           <a href="mailto:team@aplus-dentista.com" style="color:#1A3A6B;">team@aplus-dentista.com</a>
         </p>
-        <p style="color:#9CA3AF;font-size:12px;">— The RIVER Dental Team</p>
+        <p style="color:#9CA3AF;font-size:12px;">— The River Dental Training Team</p>
       </div>
     `,
   }),
@@ -204,7 +204,7 @@ providerNewRequest: (providerName: string, specialty: string) => ({
       <h2 style="color:#0A1628;">Hi ${providerName},</h2>
       <p style="color:#4B5563;line-height:1.7;">
         A new training request matching your specialty (<strong>${specialty}</strong>) has been
-        routed to you by the RIVER Dental admin team.
+        routed to you by the River Dental Training admin team.
       </p>
       <p style="color:#4B5563;line-height:1.7;">
         Log in to your provider dashboard to review the request and submit a proposal.
@@ -213,7 +213,7 @@ providerNewRequest: (providerName: string, specialty: string) => ({
          style="display:inline-block;margin-top:24px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
         View Request →
       </a>
-      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Training Team</p>
     </div>
   `,
 }),
@@ -238,7 +238,7 @@ providerProposalDecision: (providerName: string, decision: "approved" | "rejecte
          style="display:inline-block;margin-top:24px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
         View in Provider Dashboard →
       </a>
-      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Training Team</p>
     </div>
   `,
 }),
@@ -259,7 +259,7 @@ providerProjectCancelled: (providerName: string, reason: string) => ({
          style="display:inline-block;margin-top:12px;padding:12px 24px;background:#1A3A6B;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
         View in Provider Dashboard →
       </a>
-      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+      <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Training Team</p>
     </div>
   `,
 }),
@@ -267,19 +267,19 @@ providerProjectCancelled: (providerName: string, reason: string) => ({
   // ── Provider onboarding notifications ──────────────────────
 
   providerApplicationReceived: (name: string, reference: string) => ({
-    subject: "Your RIVER Dental Provider Application — Received",
+    subject: "Your River Dental Training Provider Application — Received",
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
         <h2 style="color:#0A1628;">Hi ${name},</h2>
         <p style="color:#4B5563;line-height:1.7;">
-          Thank you for applying to join the RIVER Dental partner network. Your application has been received
+          Thank you for applying to join the River Dental Training partner network. Your application has been received
           and our partnerships team will review it within <strong>48 hours</strong>.
         </p>
         <div style="background:#F5F7FA;border-radius:12px;padding:16px 20px;margin:24px 0;">
           <p style="margin:0;font-size:13px;color:#9CA3AF;">Reference</p>
           <p style="margin:4px 0 0;font-size:16px;color:#0A1628;font-weight:700;">${reference}</p>
         </div>
-        <p style="color:#9CA3AF;font-size:12px;">— River Dental Education Team</p>
+        <p style="color:#9CA3AF;font-size:12px;">— River Dental Training Team</p>
       </div>
     `,
   }),
@@ -309,8 +309,8 @@ providerProjectCancelled: (providerName: string, reason: string) => ({
 
   providerApplicationDecision: (name: string, decision: "approved" | "declined", note?: string) => ({
     subject: decision === "approved"
-      ? "Welcome to the RIVER Dental Partner Network"
-      : "Update on Your RIVER Dental Provider Application",
+      ? "Welcome to the River Dental Training Partner Network"
+      : "Update on Your River Dental Training Provider Application",
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
         <h2 style="color:#0A1628;">Hi ${name},</h2>
@@ -323,7 +323,7 @@ providerProjectCancelled: (providerName: string, reason: string) => ({
           Thank you for your interest. After review we're unable to approve your provider application at this time.
           ${note ? `<br/><br/><strong>Note from our team:</strong> ${note}` : ""}
         </p>`}
-        <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+        <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Training Team</p>
       </div>
     `,
   }),

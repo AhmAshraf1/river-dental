@@ -308,7 +308,7 @@ function ChangeRequestModal({ profile, onClose, onSubmitted }: { profile: any; o
 
   return (
     <AppModal open onClose={onClose} title="Request a profile change"
-      description="Changes are reviewed by the River Dental team before they appear on your profile."
+      description="Changes are reviewed by the River Dental Training team before they appear on your profile."
       dirty={dirty && !busy} busy={busy}
       footer={({ requestClose }) => (
         <div className="flex flex-wrap justify-end gap-2">

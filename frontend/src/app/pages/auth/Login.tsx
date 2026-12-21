@@ -92,13 +92,8 @@ export default function Login() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-block">
-            <span style={{ fontSize:"1.8rem",fontWeight:900,color:"#1A3A6B",letterSpacing:"-0.04em" }}>
-              RIVER Dental
-            </span>
+            <img src="/river-logo.png" alt="River Dental Training" width={220} height={50} style={{ width:220,height:"auto",margin:"0 auto" }} />
           </Link>
-          <p className="text-xs mt-1 font-semibold uppercase tracking-widest" style={{ color:"#9CA3AF" }}>
-            Dental Education
-          </p>
         </div>
 
         {/* Success banner */}
@@ -132,7 +127,7 @@ export default function Login() {
               Welcome back
             </h1>
             <p style={{ color:"#9CA3AF",fontSize:13,marginBottom:28 }}>
-              Sign in to access your RIVER portal.
+              Sign in to access your River Dental Training portal.
             </p>
 
             {/* Server / auth error */}
@@ -227,7 +222,7 @@ export default function Login() {
         </div>
 
         <p className="text-center text-xs mt-6" style={{ color:"#9CA3AF" }}>
-          © {new Date().getFullYear()} RIVER Dental Education. All rights reserved.
+          © {new Date().getFullYear()} River Dental Training. All rights reserved.
         </p>
       </div>
     </div>

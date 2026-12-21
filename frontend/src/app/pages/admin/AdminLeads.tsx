@@ -139,7 +139,7 @@ export default function AdminLeads() {
         <button
           type="button"
           disabled={filtered.length === 0}
-          onClick={() => downloadCsv(`river-dental-leads-${localDateStamp()}.csv`, toCsv(filtered, LEAD_EXPORT_COLUMNS))}
+          onClick={() => downloadCsv(`river-dental-training-leads-${localDateStamp()}.csv`, toCsv(filtered, LEAD_EXPORT_COLUMNS))}
           className="flex items-center gap-1.5 px-3 py-2 rounded-lg min-h-10 lg:min-h-0 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ background: "#0C1B3315", color: "#0C1B33" }}>
           <Download size={13} /> Export CSV
@@ -178,7 +178,7 @@ export default function AdminLeads() {
             Apply
           </button>
           <button type="button"
-            onClick={() => downloadCsv(`river-dental-leads-selected-${localDateStamp()}.csv`, toCsv(checkedRows, LEAD_EXPORT_COLUMNS))}
+            onClick={() => downloadCsv(`river-dental-training-leads-selected-${localDateStamp()}.csv`, toCsv(checkedRows, LEAD_EXPORT_COLUMNS))}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold min-h-10 lg:min-h-0" style={{ background: "#0C1B3315", color: "#0C1B33" }}>
             <Download size={13} /> Export selected
           </button>
@@ -278,6 +278,7 @@ export default function AdminLeads() {
               { label: "Destination", val: selectedLead.destination    },
               { label: "Funding",     val: selectedLead.funded         },
               { label: "Rep Code",    val: selectedLead.rep_code       },
+              { label: "Terms accepted", val: selectedLead.terms_accepted_at ? `${new Date(selectedLead.terms_accepted_at).toLocaleDateString()} (v${selectedLead.terms_version})` : "—" },
             ].map((r) => (
               <div key={r.label} className="flex justify-between py-1.5 text-xs border-b" style={{ borderColor: "#F3F4F6" }}>
                 <span style={{ color: "#9CA3AF" }}>{r.label}</span>

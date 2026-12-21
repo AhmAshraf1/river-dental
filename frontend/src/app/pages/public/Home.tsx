@@ -48,7 +48,7 @@ const PILLAR_DATA = [
 //   {
 //     name: "Dr. Michael Torres",
 //     title: "Implantologist, Texas",
-//     quote: "I did 6 full-arch cases in 5 days. Nothing in the US comes close to this level of supervised hands-on exposure. River Dental is the real deal.",
+//     quote: "I did 6 full-arch cases in 5 days. Nothing in the US comes close to this level of supervised hands-on exposure. River Dental Training is the real deal.",
 //     stars: 5,
 //     program: "Full Arch Rehabilitation",
 //     initials: "MT",
@@ -144,7 +144,7 @@ export default function Home() {
 
               <p className="text-lg mb-8 leading-relaxed" style={{ color: "#4B5563", maxWidth: "480px" }}>
                 {/* RIVER places elite dentists in accredited international training centers for immersive, high-volume, supervised clinical programs — with every detail handled for you. */}
-                River Dental Education provides fully customized, short-duration clinical programs in accredited centers worldwide. Built for dentists serious about clinical excellence.
+                River Dental Training provides fully customized, short-duration clinical programs in accredited centers worldwide. Built for dentists serious about clinical excellence.
                 </p>
 
               <div className="flex flex-wrap gap-3 mb-10">
@@ -210,7 +210,7 @@ export default function Home() {
               Built Around What Actually Matters
             </h2>
             <p className="mt-3 text-base max-w-lg mx-auto" style={{ color: "#6B7280" }}>
-              Every program, every destination, and every detail at River Dental is designed around three non-negotiables.
+              Every program, every destination, and every detail at River Dental Training is designed around three non-negotiables.
             </p>
           </div>
 

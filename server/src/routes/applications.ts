@@ -6,6 +6,7 @@ import { sendEmail, templates } from "../lib/email";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import { requireRole } from "../middleware/requireRole";
 import { requireTurnstile } from "../lib/turnstile";
+import { DENTIST_TERMS_VERSION } from "../lib/terms";
 import { nameRegex, phoneRegex, LIMITS } from "../lib/validators";
 
 export const applicationsRouter = Router();
@@ -60,6 +61,7 @@ const ApplicationSchema = z.object({
   budget:            z.coerce.number().positive().max(1_000_000),
   currency:          z.enum(["USD","EUR","GBP","CAD","AUD","AED","SAR","EGP","MAD","TRY","MYR"]).default("USD"),
   additionalNotes:   z.string().max(LIMITS.long).optional(),
+  agreeTerms:        z.literal(true, { error: "You must accept the Terms and Conditions" }),
   turnstileToken:    z.string().max(2048).nullish(),
   repCode:           z.string().trim().max(20).regex(/^[A-Za-z0-9-]+$/, "Invalid referral code").optional(), // from ?ref= query param
 }).superRefine((d, ctx) => {
@@ -150,6 +152,8 @@ applicationsRouter.post("/", async (req, res) => {
       rep_id:             repId,
       rep_code:           d.repCode ? d.repCode.toUpperCase() : null,
       status:             "pending_review",
+      terms_accepted_at:  new Date().toISOString(),
+      terms_version:      DENTIST_TERMS_VERSION,
     })
     .select()
     .single();

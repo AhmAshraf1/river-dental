@@ -56,7 +56,7 @@ export async function authenticate(
 
   if (!ACTIVE_ROLES.has(profile.role)) {
     res.status(403).json({
-      error: "This account type is no longer supported. Please contact RIVER Dental support.",
+      error: "This account type is no longer supported. Please contact River Dental Training support.",
       code: "ROLE_RETIRED",
     });
     return;

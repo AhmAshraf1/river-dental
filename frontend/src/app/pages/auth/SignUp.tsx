@@ -218,16 +218,15 @@ export default function SignUp() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-block">
-            <span style={{ fontSize:"1.8rem",fontWeight:900,color:"#1A3A6B",letterSpacing:"-0.04em" }}>RIVER</span>
+            <img src="/river-logo.png" alt="River Dental Training" width={220} height={50} style={{ width:220,height:"auto",margin:"0 auto" }} />
           </Link>
-          <p className="text-xs mt-1 font-semibold uppercase tracking-widest" style={{ color:"#9CA3AF" }}>Dental Education</p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border overflow-hidden" style={{ borderColor:"#E8EAED" }}>
           <div style={{ height:4,background:"linear-gradient(90deg,#1A3A6B,#4a90e2)" }}/>
           <div className="px-8 py-8">
             <h1 style={{ color:"#0C1B33",fontWeight:800,fontSize:"1.35rem",marginBottom:4,letterSpacing:"-0.03em" }}>Create your account</h1>
-            <p style={{ color:"#9CA3AF",fontSize:13,marginBottom:28 }}>Join RIVER Dental and start your clinical education journey.</p>
+            <p style={{ color:"#9CA3AF",fontSize:13,marginBottom:28 }}>Join River Dental Training and start your clinical education journey.</p>
 
             <form onSubmit={handleSubmit} noValidate>
               {/* Role */}
@@ -382,7 +381,7 @@ export default function SignUp() {
         </div>
 
         <p className="text-center text-xs mt-6" style={{ color:"#9CA3AF" }}>
-          © {new Date().getFullYear()} RIVER Dental Education. All rights reserved.
+          © {new Date().getFullYear()} River Dental Training. All rights reserved.
         </p>
       </div>
     </div>

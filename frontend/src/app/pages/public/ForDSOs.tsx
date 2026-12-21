@@ -5,13 +5,13 @@ const DSO_BENEFITS = [
   { icon: Users, title: "Cohort Booking", desc: "Book entire associate cohorts with volume pricing. Coordinate multiple associates across multiple programs under one DSO account." },
   { icon: BarChart2, title: "Completion Reporting", desc: "Real-time dashboard showing each associate's program status, case volume completed, and certificate issuance — shareable with clinical directors." },
   { icon: FileText, title: "Downloadable Reports", desc: "Generate PDF completion reports per associate or by cohort for internal compliance, credentialing, and performance tracking." },
-  { icon: Building2, title: "Dedicated Account Manager", desc: "DSO clients receive a dedicated River Dental account manager for scheduling, invoicing, and compliance coordination." },
+  { icon: Building2, title: "Dedicated Account Manager", desc: "DSO clients receive a dedicated River Dental Training account manager for scheduling, invoicing, and compliance coordination." },
   { icon: TrendingUp, title: "ROI in Procedure Revenue", desc: "Associates completing full-arch programs typically increase implant revenue by $15K–40K/month within 90 days of return." },
 ];
 
 const PROCESS_STEPS = [
   { step: "01", title: "Initial Consultation", desc: "We understand your DSO's clinical training gaps, associate levels, and timelines." },
-  { step: "02", title: "Custom Program Proposal", desc: "River Dental proposes a tailored training plan: programs, destinations, dates, and per-seat pricing." },
+  { step: "02", title: "Custom Program Proposal", desc: "River Dental Training proposes a tailored training plan: programs, destinations, dates, and per-seat pricing." },
   { step: "03", title: "Associate Registration", desc: "Associates are registered under your DSO account. You receive one consolidated invoice." },
   { step: "04", title: "DSO Dashboard Access", desc: "Track real-time status for each associate: Booked → Active → Completed → Certified." },
   { step: "05", title: "Completion Reports", desc: "Download individual or cohort-level PDF reports for credentialing, HR records, and performance tracking." },
@@ -33,7 +33,7 @@ export default function ForDSOs() {
             <span style={{ color: "#1A3A6B" }}>Across Your Entire Organization</span>
           </h1>
           <p className="text-base mb-8 max-w-2xl mx-auto leading-relaxed" style={{ color: "#0A1628" }}>
-            River Dental gives DSOs a structured, trackable, and repeatable way to elevate associate clinical skills — with the reporting tools your leadership team needs.
+            River Dental Training gives DSOs a structured, trackable, and repeatable way to elevate associate clinical skills — with the reporting tools your leadership team needs.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <button

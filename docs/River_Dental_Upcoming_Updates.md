@@ -1,6 +1,16 @@
-# River Dental — Upcoming Updates (as of 20 Dec 2026)
+# River Dental Training — Upcoming Updates (as of 22 Dec 2026)
 
 Repo: `AhmAshraf1/river-dental`, `main` (latest code commit `acf2077`). CI: GitHub Actions on every push. Detailed status tables are in `docs/River_Dental_Project_Review.tex` / `.pdf`. From 17 Dec this Markdown file is the plan of record (no LaTeX/PDF copies).
+
+## 0. Terms, privacy policy and rebrand (done 22 Dec)
+
+- **Form submission error fixed.** Every public form failed since 17 Dec with "expected string, received null": the site sends `turnstileToken: null` while Turnstile is off. The API now accepts it; `turnstileNullToken.test.ts` guards it.
+- **Terms:** `/terms/dentists` (Dentist and DSO forms) and `/terms/providers` (Provider form). Linked from the forms only, not the footer. Required checkbox on each form, also enforced by the API (`agreeTerms`).
+- **Acceptance record:** `terms_accepted_at` + `terms_version` on `applications` and `dso_consultations` (migration `0007_terms_acceptance.sql`, already run); providers use `agreement_accepted_at` / `agreement_version`. Shown in Admin.
+- **To change the wording:** edit `frontend/src/content/legal/*` and bump the version in `server/src/lib/terms.ts`.
+- **Privacy policy:** `/privacy-policy`, linked in the footer under Company.
+- **User Agreement:** hidden; `/user-agreement` redirects to `/terms/dentists`.
+- **Name and logo:** River Dental Training everywhere (site, emails, certificates); `river-logo.png`, `river-logo-white.png`, `river-mark.png`.
 
 ## 1. What is finished (no action needed)
 

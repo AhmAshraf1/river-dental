@@ -169,7 +169,7 @@ export async function issueCertificate(bookingId: string, caseLogId: string) {
   if (user?.email) {
     sendEmail({
       to:      user.email,
-      subject: "Your River Dental Certificate is Ready",
+      subject: "Your River Dental Training Certificate is Ready",
       html: `
         <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;">
           <h2 style="color:#0A1628;">Congratulations, ${dentistName}!</h2>
@@ -184,7 +184,7 @@ export async function issueCertificate(bookingId: string, caseLogId: string) {
              style="display:inline-block;margin-top:24px;padding:12px 24px;background:#0C1B33;color:white;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
             Download Certificate →
           </a>
-          <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Education Team</p>
+          <p style="color:#9CA3AF;font-size:12px;margin-top:32px;">— River Dental Training Team</p>
         </div>
       `,
     }).catch(err => console.error("[cert email error]", err));

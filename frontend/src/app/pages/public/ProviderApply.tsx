@@ -8,6 +8,7 @@ import { API } from "../../../lib/api";
 import FormPageShell from "../../components/ui/FormPageShell";
 import { CountryPicker } from "../../components/ui/CountrySelect";
 import TurnstileField, { isTurnstileEnabled, type TurnstileFieldHandle } from "../../components/ui/TurnstileField";
+import TermsCheckbox, { TERMS_REQUIRED_MSG } from "../../components/legal/TermsCheckbox";
 
 const DRAFT_KEY = "provider_draft_v1";
 const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -159,7 +160,7 @@ export default function ProviderApply() {
       if (!form.quoteTime) e.quoteTime = "Please select a turnaround time.";
     }
     if (idx === 8) {
-      if (!form.agreeTerms) e.agreeTerms = "You must accept the terms to submit.";
+      if (!form.agreeTerms) e.agreeTerms = TERMS_REQUIRED_MSG;
     }
     if (idx === 9) {
       if (!isRequired(form.email)) e.email = "Contact email is required.";
@@ -559,25 +560,22 @@ export default function ProviderApply() {
             {/* Step 9 */}
             {step === 8 && (
               <div className="space-y-4">
-                <p className="text-sm mb-2" style={{ color: "#9CA3AF" }}>Terms for operating as a RIVER Dental partner provider</p>
+                <p className="text-sm mb-2" style={{ color: "#6B7280" }}>The terms for delivering training through River Dental Training</p>
                 <div className="rounded-xl p-4 text-sm leading-relaxed" style={{ background: "#EEF2FF", border: "1px solid #C7D2FE", color: "#0C1B33" }}>
-                  By joining the network you agree to:
+                  <strong>Key points</strong>
                   <ul className="mt-2 space-y-1 pl-5" style={{ listStyle: "disc" }}>
-                    <li>Respond to incoming requests within your selected quotation window.</li>
-                    <li>Honor the pricing and treatment details quoted to the patient/dentist.</li>
-                    <li>Keep your profile, capacity and specialities up to date.</li>
-                    <li>Pay the platform's agreed referral / commission fee on completed cases.</li>
-                    <li>Maintain valid licensing and accreditation documents on file.</li>
+                    <li>River Dental Training sells the training to the dentist; you deliver it as an independent provider.</li>
+                    <li>River Dental Training keeps 20% of the booking price. Your 80% share is subject to refunds, chargebacks, agreed payment processing charges and other agreed adjustments.</li>
+                    <li>You are paid after the training is completed.</li>
+                    <li>To cancel a confirmed booking you must give at least 60 calendar days' written notice.</li>
+                    <li>Keep your registrations, licences and insurance valid, and tell us at once if any of them change.</li>
+                    <li>Do not redirect dentists introduced by the platform to avoid the commission.</li>
                   </ul>
-                </div>
-                <div className="rounded-xl p-4 text-sm leading-relaxed" style={{ background: "#F8F9FB", border: "1px solid #E8EAED", color: "#0C1B33" }}>
-                  <strong>Commission &amp; pricing policy (fixed, non-negotiable):</strong>
-                  <ul className="mt-2 space-y-1 pl-5" style={{ listStyle: "disc" }}>
-                    <li>RIVER Dental takes a 20% cut of your fees on every case booked through the platform.</li>
-                    <li>You must offer the same pricing to platform-referred patients as you would to anyone contacting you directly — no markup and no discount to bypass the commission.</li>
-                    <li>Quoting different prices to a platform patient than to a direct patient, or redirecting a platform lead to pay you directly, is a violation of this agreement.</li>
-                    <li><strong>Any confirmed violation results in permanent, irreversible removal from the platform.</strong></li>
-                  </ul>
+                  <p className="mt-3">
+                    This is only a summary.{" "}
+                    <a href="/terms/providers" target="_blank" rel="noopener" className="underline" style={{ color: "#1A3A6B", fontWeight: 600 }}>Read the full Terms and Conditions</a>
+                    {" "}before you accept.
+                  </p>
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
@@ -606,14 +604,10 @@ export default function ProviderApply() {
                   )}
                   {fileError && <p className="text-xs mt-1" style={{ color: "#DC2626" }}>{fileError}</p>}
                 </div>
-                <label className="flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: "#374151" }}>
-                  <input type="checkbox" checked={form.agreeTerms} onChange={(e) => set("agreeTerms", e.target.checked)}
-                    className="mt-1" style={{ accentColor: "#1A3A6B", width: 16, height: 16 }} />
-                  <span>
-                    I confirm the information above is accurate and I agree to RIVER Dental's partner terms &amp; conditions, including the 20% commission and pricing-parity policy above.<Req />
-                  </span>
-                </label>
-                <Err msg={errors.agreeTerms} />
+                <TermsCheckbox id="provider-agree-terms" termsHref="/terms/providers" checked={form.agreeTerms}
+                  onChange={(v) => set("agreeTerms", v)} error={errors.agreeTerms}>
+                  I confirm the information above is accurate.{" "}
+                </TermsCheckbox>
               </div>
             )}
 

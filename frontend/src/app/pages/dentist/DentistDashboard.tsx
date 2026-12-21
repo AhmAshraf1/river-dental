@@ -41,7 +41,7 @@ function NoBookingState({ name, applicationStatus }: { name: string; application
       <div className="rounded-2xl p-8 mb-6 text-center"
         style={{ background: "linear-gradient(135deg, #0C1B33 0%, #1A3A5C 100%)" }}>
         <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "#C9A84C" }}>
-          Welcome to RIVER Dental
+          Welcome to River Dental Training
         </p>
         <h2 className="text-white mb-2" style={{ fontSize: "1.4rem", fontWeight: 700 }}>
           Welcome{name ? `, ${name}` : ""} 👋

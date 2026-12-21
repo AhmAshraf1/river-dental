@@ -10,6 +10,7 @@ import { API } from "../../../lib/api";
 import FormPageShell from "../../components/ui/FormPageShell";
 import CountryPhoneFields from "../../components/ui/CountryPhoneFields";
 import TurnstileField, { isTurnstileEnabled, type TurnstileFieldHandle } from "../../components/ui/TurnstileField";
+import TermsCheckbox, { TERMS_REQUIRED_MSG } from "../../components/legal/TermsCheckbox";
 
 
 const STEPS = ["Personal Info","Experience","Learning Objectives","Timeline & Funding","Review"];
@@ -83,6 +84,8 @@ export default function Apply() {
   const [turnstileToken, setTurnstileToken] = useState<string|null>(null);
   const turnstileRef = useRef<TurnstileFieldHandle>(null);
   const needsVerification = isTurnstileEnabled() && !turnstileToken;
+  const [agreeTerms,  setAgreeTerms]  = useState(false);
+  const [termsError,  setTermsError]  = useState("");
   const [errors,      setErrors]      = useState<Partial<Record<keyof FormData,string>>>({});
   const [touched,     setTouched]     = useState<Partial<Record<keyof FormData,boolean>>>({});
   const [searchParams] = useSearchParams();
@@ -187,6 +190,7 @@ export default function Apply() {
     let allOk = true;
     for (let s=0;s<4;s++) if (!validateStep(s)) allOk=false;
     if (!allOk) return;
+    if (!agreeTerms) { setTermsError(TERMS_REQUIRED_MSG); return; }
     setSubmitting(true); setSubmitError(null);
     try {
       const { data:{ session } } = await supabase.auth.getSession();
@@ -209,6 +213,7 @@ export default function Apply() {
         dateStart: ymd(form.dateStart),
         dateEnd:   ymd(form.dateEnd),
         ...(ref ? { repCode: ref } : {}),
+        agreeTerms,
         turnstileToken,
       };
       const res = await fetch(`${API}/applications`, {
@@ -532,7 +537,11 @@ export default function Apply() {
                   ))}
                 </div>
                 <div className="mt-5 p-4 rounded-xl text-xs" style={{ background:"#F8F9FB",color:"#6B7280" }}>
-                  By submitting, you confirm the information above is accurate. River Dental will contact you within 48 hours. Your data is handled securely.
+                  By submitting, you confirm the information above is accurate. River Dental Training will contact you within 48 hours. Your data is handled securely.
+                </div>
+                <div className="mt-4">
+                  <TermsCheckbox id="apply-agree-terms" termsHref="/terms/dentists" checked={agreeTerms} error={termsError}
+                    onChange={(v)=>{ setAgreeTerms(v); if (v) setTermsError(""); }}/>
                 </div>
               </div>
             )}

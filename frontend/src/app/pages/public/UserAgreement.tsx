@@ -134,7 +134,7 @@ export default function UserAgreement() {
           </h1>
           <p className="text-base mb-6"
             style={{ color: "rgba(255,255,255,0.6)", maxWidth: "560px", lineHeight: 1.7 }}>
-            This Agreement governs your use of the River Dental Education website, platform, and all training programs and services. Please read it carefully before registering or enrolling.
+            This Agreement governs your use of the River Dental Training website, platform, and all training programs and services. Please read it carefully before registering or enrolling.
           </p>
           <div className="flex flex-wrap gap-4 text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>
             <span className="flex items-center gap-1.5"><Clock size={12} /> Last updated: March 2026</span>
@@ -217,7 +217,7 @@ export default function UserAgreement() {
           {/* Preamble */}
           <div className="p-5 rounded-xl mb-10" style={{ background: "#F8F9FB", border: "1px solid #E5E7EB" }}>
             <p className="text-sm leading-relaxed" style={{ color: "#4B5563" }}>
-              This User Agreement ("Agreement") is between <strong style={{ color: "#0A1628" }}>River Dental Education</strong> and the person or organization that clicks "AGREE" or enrolls in any service ("you"). It governs your use of the River Dental Education website and all associated products, services, and programs. By proceeding, you confirm you have read and agree to every term below.
+              This User Agreement ("Agreement") is between <strong style={{ color: "#0A1628" }}>River Dental Training</strong> and the person or organization that clicks "AGREE" or enrolls in any service ("you"). It governs your use of the River Dental Training website and all associated products, services, and programs. By proceeding, you confirm you have read and agree to every term below.
             </p>
           </div>
 
@@ -227,7 +227,7 @@ export default function UserAgreement() {
               By clicking "AGREE," creating an account, or enrolling in any program, you agree to comply with all terms of this Agreement.
             </Clause>
             <Clause>
-              River Dental Education may update this Agreement from time to time. Changes will be posted on the website at least <strong>30 days before they take effect</strong> — unless a shorter period is required by law or an urgent business need. Your continued use of the platform after any change constitutes your acceptance.
+              River Dental Training may update this Agreement from time to time. Changes will be posted on the website at least <strong>30 days before they take effect</strong> — unless a shorter period is required by law or an urgent business need. Your continued use of the platform after any change constitutes your acceptance.
             </Clause>
             <Clause>
               If you are registering on behalf of an organization, you confirm you have the authority to bind that organization to these terms.
@@ -243,16 +243,16 @@ export default function UserAgreement() {
               To access platform features — including uploading, downloading, and streaming content — you must register and create a personal account ("Account") by providing accurate and complete information, including your name, address, payment details, and email address ("Practice Information").
             </Clause>
             <Clause>
-              You agree to keep your Practice Information current and notify River Dental Education immediately of any changes.
+              You agree to keep your Practice Information current and notify River Dental Training immediately of any changes.
             </Clause>
             <Clause>
               Your Account is personal to you. You may not share it or allow others to use it. You are solely responsible for all activity carried out under your Account.
             </Clause>
             <Clause>
-              Keep your email and password confidential. You agree to indemnify River Dental Education against any losses arising from unauthorized use of your credentials.
+              Keep your email and password confidential. You agree to indemnify River Dental Training against any losses arising from unauthorized use of your credentials.
             </Clause>
             <Clause>
-              You agree to enter accurate information into your user profile. River Dental Education may verify your credentials and suspend or terminate accounts found to contain false information.
+              You agree to enter accurate information into your user profile. River Dental Training may verify your credentials and suspend or terminate accounts found to contain false information.
             </Clause>
             <HighlightBox variant="warning">
               Sharing account access with non-members is a material breach of this Agreement and may result in penalties, additional fees, and immediate account suspension.
@@ -263,7 +263,7 @@ export default function UserAgreement() {
           <SectionBlock id="fees" number="03" title="Fees & Payment" icon={CreditCard}>
             <SubHeading>General Fees</SubHeading>
             <Clause>
-              All fees are listed on the enrollment page and are billed in <strong>US Dollars (USD)</strong>. River Dental Education is not responsible for exchange rate differences or third-party transaction charges.
+              All fees are listed on the enrollment page and are billed in <strong>US Dollars (USD)</strong>. River Dental Training is not responsible for exchange rate differences or third-party transaction charges.
             </Clause>
             <Clause>
               Fees may be updated at any time. Changes apply immediately to new enrollments and at renewal for active programs.
@@ -296,7 +296,7 @@ export default function UserAgreement() {
               <strong>Institutional invoicing & purchase </strong>- available for group or corporate training engagements upon prior written agreement.
             </Clause>
             <Clause>
-              Checks and cash are not accepted. You are responsible for keeping your payment method current; RIVER Dental Education is not liable for interruptions caused by expired or invalid payment details.
+              Checks and cash are not accepted. You are responsible for keeping your payment method current; River Dental Training is not liable for interruptions caused by expired or invalid payment details.
             </Clause>
             <Clause>
               You are solely responsible for any applicable taxes unless a valid tax exemption certificate is provided.
@@ -326,7 +326,7 @@ export default function UserAgreement() {
               <strong>Less than 60 days before start:</strong> No refund. All fees are forfeited.
             </Clause>
             <Clause>
-              <strong>Cancelled by River Dental Education:</strong> You will be offered an alternative date. If none is agreed upon, a full refund - including the $500 deposit - will be issued.
+              <strong>Cancelled by River Dental Training:</strong> You will be offered an alternative date. If none is agreed upon, a full refund - including the $500 deposit - will be issued.
             </Clause>
             <Clause>
               <strong>No-shows</strong> are not eligible for a refund or rescheduling.
@@ -342,10 +342,10 @@ export default function UserAgreement() {
               All eligible refunds are processed to the original payment method within <strong> 10-14 business days</strong> of approval.
             </Clause>
             <Clause>
-            Any fees charged by banks, payment processors, or third-party platforms — including wire transfer fees, currency conversion charges, and card processing fees — will be deducted from the refund amount. River Dental Education bears no responsibility for such deductions.
+            Any fees charged by banks, payment processors, or third-party platforms — including wire transfer fees, currency conversion charges, and card processing fees — will be deducted from the refund amount. River Dental Training bears no responsibility for such deductions.
             </Clause>
             <Clause>
-            The refunded amount reflects the net sum received by River Dental Education after any transaction fees, not the gross amount originally paid.
+            The refunded amount reflects the net sum received by River Dental Training after any transaction fees, not the gross amount originally paid.
             </Clause>
             
             <SubHeading>Rescheduling</SubHeading>
@@ -371,11 +371,11 @@ export default function UserAgreement() {
             </Clause>
 
             <HighlightBox variant="warning">
-              All cancellation requests must be submitted in writing. The date River Dental Education receives your written request determines refund eligibility.
+              All cancellation requests must be submitted in writing. The date River Dental Training receives your written request determines refund eligibility.
             </HighlightBox>
 
             <HighlightBox variant="info">
-            Refunds are issued net of all bank, payment processor, and third-party transaction fees. River Dental Education holds no liability for any amount withheld by financial institutions during the refund process.
+            Refunds are issued net of all bank, payment processor, and third-party transaction fees. River Dental Training holds no liability for any amount withheld by financial institutions during the refund process.
             </HighlightBox>
 
             <HighlightBox variant="info">
@@ -390,18 +390,18 @@ export default function UserAgreement() {
               The website includes educational materials, streaming video, discussion boards, and a blog ("River Dental Online"). Access is subject to payment of applicable fees and compliance with this Agreement.
             </Clause>
             <Clause>
-              Stock photographs and video content ("Stock Material") are owned by River Dental Education or its licensors. If you have paid applicable fees, you are granted a limited, non-exclusive, non-transferable license to use Stock Material at your dental office solely to assist patient consultations — and only in the format provided, without modification.
+              Stock photographs and video content ("Stock Material") are owned by River Dental Training or its licensors. If you have paid applicable fees, you are granted a limited, non-exclusive, non-transferable license to use Stock Material at your dental office solely to assist patient consultations — and only in the format provided, without modification.
             </Clause>
 
             <SubHeading>Your Postings & Commentary</SubHeading>
             <Clause>
-              You may submit text, photos, videos, and comments ("Postings" and "Commentary") to the platform. By doing so, you grant River Dental Education a worldwide, royalty-free, irrevocable license to use, reproduce, and distribute that content for its business purposes.
+              You may submit text, photos, videos, and comments ("Postings" and "Commentary") to the platform. By doing so, you grant River Dental Training a worldwide, royalty-free, irrevocable license to use, reproduce, and distribute that content for its business purposes.
             </Clause>
             <Clause>
               You must have all necessary rights before submitting any content. Do not post material that is illegal, hateful, obscene, copyrighted by a third party without permission, or that contains identifiable patient health information (PHI).
             </Clause>
             <Clause>
-              River Dental Education may remove any content at any time and for any reason, without notice.
+              River Dental Training may remove any content at any time and for any reason, without notice.
             </Clause>
 
             <SubHeading>Prohibited Activities</SubHeading>
@@ -412,7 +412,7 @@ export default function UserAgreement() {
 
             <SubHeading>External Links</SubHeading>
             <Clause>
-              Links to third-party websites are provided for convenience only. River Dental Education does not endorse or take responsibility for content on external sites. Your use of those sites is at your own risk.
+              Links to third-party websites are provided for convenience only. River Dental Training does not endorse or take responsibility for content on external sites. Your use of those sites is at your own risk.
             </Clause>
 
             <HighlightBox variant="info">
@@ -436,15 +436,15 @@ export default function UserAgreement() {
             <SubHeading>How We Use It</SubHeading>
             <Clause>To deliver and improve services, process payments, and communicate with you about your account.</Clause>
             <Clause>To personalize your experience and send relevant updates or promotional offers (which you can opt out of at any time).</Clause>
-            <Clause>River Dental Education does <strong>not sell your personal information</strong> to third parties.</Clause>
+            <Clause>River Dental Training does <strong>not sell your personal information</strong> to third parties.</Clause>
             <Clause>
               Information may be shared with service providers (e.g., payment processors, email delivery) who are contractually bound to protect it, and only as needed to operate the platform.
             </Clause>
             <Clause>
-              River Dental Education may disclose your information if required by law, court order, or to protect its rights and the safety of users.
+              River Dental Training may disclose your information if required by law, court order, or to protect its rights and the safety of users.
             </Clause>
             <Clause>
-              By providing your phone number and opting in to SMS, you consent to receive text messages from River Dental Education. Reply STOP to opt out at any time. SMS opt-in data is not shared with third parties.
+              By providing your phone number and opting in to SMS, you consent to receive text messages from River Dental Training. Reply STOP to opt out at any time. SMS opt-in data is not shared with third parties.
             </Clause>
             <Clause>
               Voice and video calls may be recorded for quality assurance and training. You will be notified before any recording begins.
@@ -452,23 +452,23 @@ export default function UserAgreement() {
 
             <SubHeading>Children's Privacy</SubHeading>
             <Clause>
-              This platform is for healthcare professionals only. River Dental Education does not knowingly collect information from anyone under 13. If discovered, such data will be deleted promptly.
+              This platform is for healthcare professionals only. River Dental Training does not knowingly collect information from anyone under 13. If discovered, such data will be deleted promptly.
             </Clause>
 
             <SubHeading>Security</SubHeading>
             <Clause>
-              River Dental Education uses industry-standard security practices to protect your data. However, no system is 100% secure, and transmission of data over the internet carries inherent risk. You accept that risk by using the platform.
+              River Dental Training uses industry-standard security practices to protect your data. However, no system is 100% secure, and transmission of data over the internet carries inherent risk. You accept that risk by using the platform.
             </Clause>
 
             <HighlightBox variant="info">
-              River Dental Education is not a HIPAA-covered entity. Do not submit individually identifiable patient health information (PHI) to the platform.
+              River Dental Training is not a HIPAA-covered entity. Do not submit individually identifiable patient health information (PHI) to the platform.
             </HighlightBox>
           </SectionBlock>
 
           {/* ── 07 Copyright (DMCA) ── */}
           <SectionBlock id="copyright" number="07" title="Copyright (DMCA)" icon={Shield}>
             <Clause>
-              River Dental Education respects intellectual property rights and does not permit copyright infringement on its platform. Infringing content will be removed without notice.
+              River Dental Training respects intellectual property rights and does not permit copyright infringement on its platform. Infringing content will be removed without notice.
             </Clause>
             <Clause>
               If you believe content on the platform infringes your copyright, submit a written notice to our contact form at <a href="/about" style={{ color: "#1A3A6B", fontWeight: 600 }}>About Us</a> Page and we will contact you as soon as poosible.
@@ -482,20 +482,20 @@ export default function UserAgreement() {
               The website and all services are provided <strong>"as is"</strong> without any warranty, express or implied, including warranties of merchantability, fitness for a particular purpose, or non-infringement.
             </Clause>
             <Clause>
-              You acknowledge that you are solely responsible for maintaining the knowledge and training required to operate your dental practice. River Dental Education's content supplements — but does not replace — your own professional judgment and qualifications.
+              You acknowledge that you are solely responsible for maintaining the knowledge and training required to operate your dental practice. River Dental Training's content supplements — but does not replace — your own professional judgment and qualifications.
             </Clause>
 
             <SubHeading>Limitation of Liability</SubHeading>
             <Clause>
-              River Dental Education is not liable for any indirect, special, incidental, consequential, or punitive damages arising from your use of the platform or services.
+              River Dental Training is not liable for any indirect, special, incidental, consequential, or punitive damages arising from your use of the platform or services.
             </Clause>
             <Clause>
-              River Dental Education's total liability under this Agreement is capped at <strong>$1,000 USD</strong>. Some jurisdictions do not allow such limits, so this cap may not apply to you.
+              River Dental Training's total liability under this Agreement is capped at <strong>$1,000 USD</strong>. Some jurisdictions do not allow such limits, so this cap may not apply to you.
             </Clause>
 
             <SubHeading>Release</SubHeading>
             <Clause>
-              Any dispute you have with other platform users — including disputes over Postings or Commentary — is solely between you and that user. You release River Dental Education and its affiliates from all claims, losses, and liabilities arising from such disputes.
+              Any dispute you have with other platform users — including disputes over Postings or Commentary — is solely between you and that user. You release River Dental Training and its affiliates from all claims, losses, and liabilities arising from such disputes.
             </Clause>
 
             <HighlightBox variant="warning">
@@ -506,22 +506,22 @@ export default function UserAgreement() {
           {/* ── 09 Term & Termination ── */}
           <SectionBlock id="term" number="09" title="Term & Termination" icon={Clock}>
             <Clause>
-              This Agreement remains in effect for as long as River Dental Education provides services to you.
+              This Agreement remains in effect for as long as River Dental Training provides services to you.
             </Clause>
             <Clause>
-              River Dental Education may terminate this Agreement at any time, with or without notice and with or without cause.
+              River Dental Training may terminate this Agreement at any time, with or without notice and with or without cause.
             </Clause>
             <Clause>
               Termination does not release you from outstanding payment obligations or liability for any prior breach.
             </Clause>
             <Clause>
-              If your account is suspended or cancelled, you must resolve all outstanding issues before River Dental Education will reinstate your access.
+              If your account is suspended or cancelled, you must resolve all outstanding issues before River Dental Training will reinstate your access.
             </Clause>
             <Clause>
               Any provisions that by their nature should survive termination — including payment obligations, liability clauses, and intellectual property rights — will continue to apply after this Agreement ends.
             </Clause>
             <HighlightBox variant="info">
-              Any legal claim you have against River Dental Education must be brought within <strong>one year</strong> of the event giving rise to that claim. Claims filed after that window are permanently barred.
+              Any legal claim you have against River Dental Training must be brought within <strong>one year</strong> of the event giving rise to that claim. Claims filed after that window are permanently barred.
             </HighlightBox>
           </SectionBlock>
 
@@ -531,19 +531,19 @@ export default function UserAgreement() {
               <strong>Governing Law:</strong> This Agreement is governed by the laws of England and Wales. The courts of England and Wales have sole and exclusive jurisdiction over any disputes.
             </Clause>
             <Clause>
-              <strong>Assignment:</strong> You may not assign your rights under this Agreement without River Dental Education's prior written consent. River Dental Education may assign its rights without notice.
+              <strong>Assignment:</strong> You may not assign your rights under this Agreement without River Dental Training's prior written consent. River Dental Training may assign its rights without notice.
             </Clause>
             <Clause>
-              <strong>Entire Agreement:</strong> This Agreement is the complete and exclusive agreement between you and River Dental Education on this subject matter and supersedes all prior communications or agreements.
+              <strong>Entire Agreement:</strong> This Agreement is the complete and exclusive agreement between you and River Dental Training on this subject matter and supersedes all prior communications or agreements.
             </Clause>
             <Clause>
               <strong>Severability:</strong> If any part of this Agreement is found to be unenforceable, the rest remains in full force.
             </Clause>
             <Clause>
-              <strong>No Waiver:</strong> River Dental Education's failure to enforce any right does not constitute a waiver of that right.
+              <strong>No Waiver:</strong> River Dental Training's failure to enforce any right does not constitute a waiver of that right.
             </Clause>
             <Clause>
-              <strong>Indemnification:</strong> You agree to defend and hold River Dental Education harmless from any third-party claims arising from your breach of this Agreement, violation of any law, or infringement of any third-party right.
+              <strong>Indemnification:</strong> You agree to defend and hold River Dental Training harmless from any third-party claims arising from your breach of this Agreement, violation of any law, or infringement of any third-party right.
             </Clause>
           </SectionBlock>
         </article>

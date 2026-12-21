@@ -15,7 +15,7 @@ adminEnquiriesRouter.use(requireRole("admin") as any);
 const STATUSES = ["new", "contacted", "closed"] as const;
 const StatusQuery = z.object({ status: z.enum(STATUSES).optional() });
 
-const DSO_BASE = "id, org_name, contact_name, contact_role, email, phone, location_count, associate_count, specialty_focus, timeline, budget, preferred_destination, additional_notes, created_at";
+const DSO_BASE = "id, org_name, contact_name, contact_role, email, phone, location_count, associate_count, specialty_focus, timeline, budget, preferred_destination, additional_notes, terms_accepted_at, terms_version, created_at";
 const CONTACT_BASE = "id, full_name, email, phone, subject, message, created_at";
 const DSO_COLS = `${DSO_BASE}, status, admin_notes`;
 const CONTACT_COLS = `${CONTACT_BASE}, user_id, booking_id, status, admin_notes`;
@@ -34,6 +34,8 @@ const dsoOut = (r: any) => ({
   budget: r.budget ?? null,
   preferredDestination: r.preferred_destination ?? null,
   additionalNotes: r.additional_notes ?? null,
+  termsAcceptedAt: r.terms_accepted_at ?? null,
+  termsVersion: r.terms_version ?? null,
   status: r.status ?? "new",
   adminNotes: r.admin_notes ?? null,
   createdAt: r.created_at,

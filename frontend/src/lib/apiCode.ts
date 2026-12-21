@@ -28,4 +28,4 @@ export async function apiCallCoded<T = any>(
 
 export const MIGRATION_MSG = "Run migration 0006_portal_improvements.sql in Supabase to enable this.";
 /** Shown to DSOs and providers instead of the admin-facing migration hint. */
-export const NOT_AVAILABLE_MSG = "This feature isn't available yet. Please try again later or contact the River Dental team.";
+export const NOT_AVAILABLE_MSG = "This feature isn't available yet. Please try again later or contact the River Dental Training team.";
