@@ -165,7 +165,7 @@ const SignUpSchema = z.object({
   country:   z.string().trim().min(1,  "Country is required"),
   role:      z.enum(["dentist", "dso"], { error: "Role must be dentist or dso" }),
   password:  passwordSchema,
-  turnstileToken: z.string().max(2048).optional(),
+  turnstileToken: z.string().max(2048).nullish(),
 });
 
 // POST /auth/signup  — public, no authenticate middleware

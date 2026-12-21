@@ -141,7 +141,7 @@ const ApplicationSchema = z.object({
   mediaPaths:     z.array(z.string()).max(MAX_PHOTOS).default([]),
   agreementPath:  optStr,
 
-  turnstileToken: z.string().max(2048).optional(),
+  turnstileToken: z.string().max(2048).nullish(),
 });
 
 function validStoragePath(p: string) {

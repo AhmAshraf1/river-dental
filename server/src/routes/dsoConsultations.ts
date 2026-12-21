@@ -24,7 +24,7 @@ const DSOConsultationSchema = z.object({
   budget:               z.string().trim().min(1, "Budget required").max(LIMITS.short),
   preferredDestination: z.string().trim().min(1, "Preferred destination required").max(LIMITS.short),
   additionalNotes:      z.string().trim().max(LIMITS.long).optional(),
-  turnstileToken:       z.string().max(2048).optional(),
+  turnstileToken:       z.string().max(2048).nullish(),
 });
 
 // POST /dso-consultations

@@ -22,7 +22,7 @@ const ContactSchema = z.object({
   phone:    z.string().trim().min(1, "Phone number is required").regex(phoneRegex, "Valid phone number is required"),
   subject:  z.enum(SUBJECTS, { error: "Please select a valid subject" }),
   message:  z.string().trim().min(10, "Message must be at least 10 characters").max(LIMITS.message),
-  turnstileToken: z.string().max(2048).optional(),
+  turnstileToken: z.string().max(2048).nullish(),
 });
 
 // POST /contact
