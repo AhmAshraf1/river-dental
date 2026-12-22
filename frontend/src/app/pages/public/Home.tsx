@@ -89,6 +89,15 @@ const TRUST_ITEMS = [
   "ADA CERP"
 ];
 
+// Fades the hero picture into the page background (left, top and bottom edges).
+const HERO_CSS = `
+.hero-picture { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 88%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 9%, #000 88%, transparent 100%); }
+@media (min-width: 1024px) { .hero-picture {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to bottom, transparent 0, #000 9%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to bottom, transparent 0, #000 9%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+} }`;
+
 export default function Home() {
   const navigate = useNavigate();
   const [destIndex, setDestIndex] = useState(0);
@@ -96,6 +105,7 @@ export default function Home() {
     <div style={{ fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" }}>
 
       {/* ── HERO ── */}
+      <style>{HERO_CSS}</style>
       <section className="relative overflow-hidden" style={{ background: "#FAFBFF", borderBottom: "1px solid #EAECF0" }}>
         {/* Background grid pattern */}
         <div
@@ -105,15 +115,10 @@ export default function Home() {
             backgroundSize: "32px 32px",
           }}
         />
-        {/* Blue gradient blob */}
-        <div
-          className="absolute top-0 right-0 w-1/2 h-full opacity-10"
-          style={{ background: "radial-gradient(ellipse at right top, #1A3A6B 0%, transparent 70%)" }}
-        />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-6 py-20 md:py-28">
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            <div>
+        <div className="relative z-10 pt-16 pb-12 lg:py-16">
+          {/* Text keeps the page margin on the left; the picture runs to the right edge of the screen */}
+          <div className="grid lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] gap-y-10 items-center">
+            <div className="relative z-10 px-6 lg:pr-0 lg:pl-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
               {/* Badge */}
               <div
                 className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold mb-6"
@@ -186,19 +191,23 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Right: Cards */}
-            <div className="hidden md:flex flex-col gap-3">
-              {/* Stats row */}
-              <div className="grid grid-cols-4 gap-3 mb-1">
-                {STATS.map((s) => {
-                  const Icon = s.icon;
-                  return (
-                    <div key={s.label} className="rounded-2xl p-4 text-center" style={{ background: "white", border: "1px solid #EAECF0", boxShadow: "0 1px 8px rgba(0,0,0,0.04)" }}>
-                      <p className="text-2xl font-extrabold mb-0.5" style={{ color: "#0A1628", letterSpacing: "-0.04em" }}>{s.value}</p>
-                      <p className="text-xs" style={{ color: "#9CA3AF" }}>{s.label}</p>
-                    </div>
-                  );
-                })}
+            {/* Right: picture blended into the background, stats below it */}
+            <div>
+              <img
+                src="/hero-dentists.webp"
+                srcSet="/hero-dentists-900.webp 900w, /hero-dentists.webp 1600w"
+                sizes="(min-width: 1024px) 62vw, 100vw"
+                width={1600} height={900} fetchPriority="high"
+                alt="Two dentists planning training abroad on a laptop, with destinations in the UK, Brazil, Turkey and Egypt"
+                className="hero-picture block h-auto w-full max-w-none lg:w-[calc(100%+7vw)] lg:-ml-[7vw]"
+              />
+              <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 px-6 lg:pl-4 lg:pr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
+                {STATS.map((s) => (
+                  <div key={s.label} className="rounded-2xl p-4 text-center" style={{ background: "white", border: "1px solid #EAECF0", boxShadow: "0 1px 8px rgba(0,0,0,0.04)" }}>
+                    <p className="text-2xl font-extrabold mb-0.5" style={{ color: "#0A1628", letterSpacing: "-0.04em" }}>{s.value}</p>
+                    <p className="text-xs" style={{ color: "#6B7280" }}>{s.label}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
