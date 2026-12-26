@@ -14,7 +14,12 @@
   "vars": {
     "NODE_ENV": "production"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  // Domain move done (Dec 2026): the API is only served at api.riverdentaltraining.co.uk.
+  // Keep the old workers.dev address and preview URLs off on every deploy.
+  "workers_dev": false,
+  "preview_urls": false
 
   // Secrets are NOT stored here. Set them once with:
   //   npx wrangler secret put SUPABASE_URL
